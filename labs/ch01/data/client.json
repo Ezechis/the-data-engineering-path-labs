@@ -1,0 +1,7 @@
+{
+  "client_no": "0004127",
+  "name": "Adaeze Obi",
+  "client_type": "individual",
+  "emails": ["adaeze.obi@example.com", "a.obi@example.org"],
+  "risk_profile": {"code": 2, "label": "balanced", "assessed_on": "2025-11-03"}
+}

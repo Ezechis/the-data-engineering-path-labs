@@ -1,0 +1,292 @@
+Lab 5 expected output.
+Captured on 23 December 2026 from the DuckDB Web Shell (shell.duckdb.org),
+which reported "DuckDB v2.0.1 (Cyanoptera)", after running setup.sql.
+Only each query's output is shown, not the query as echoed by the shell.
+
+Checked on the same day against the DuckDB command-line program, v2.0.1, for
+Windows x64. Every result table is identical in the program. Only the error
+messages are laid out differently; the program's versions are at the end.
+
+== Step 1: a first answer
+┌─────────┐
+│ (2 + 3) │
+│  int32  │
+├─────────┤
+│       5 │
+└─────────┘
+
+== Step 2: a piece of text, with a heading
+┌───────────────┐
+│   greeting    │
+│    varchar    │
+├───────────────┤
+│ Hello, Adaeze │
+└───────────────┘
+
+== Step 3: did all the rows arrive?
+┌──────────┐
+│ how_many │
+│  int64   │
+├──────────┤
+│       24 │
+└──────────┘
+
+== Step 4: every column, five rows
+┌──────────┬────────────┬───────────┬────────────┬─────────┬──────────┬───────────────┐
+│ trade_id │ trade_date │ client_no │   symbol   │  side   │ quantity │   price_ngn   │
+│ varchar  │    date    │  varchar  │  varchar   │ varchar │  int32   │ decimal(10,2) │
+├──────────┼────────────┼───────────┼────────────┼─────────┼──────────┼───────────────┤
+│ T-1001   │ 2026-01-12 │ 0004127   │ DELTAFOODS │ BUY     │    20000 │         12.40 │
+│ T-1002   │ 2026-01-12 │ 0013350   │ CHIBANK    │ SELL    │     1500 │         61.25 │
+│ T-1003   │ 2026-01-13 │ 0004127   │ DELTAFOODS │ BUY     │    10000 │         12.60 │
+│ T-1004   │ 2026-01-15 │ 0020981   │ BETAOIL    │ BUY     │      300 │         97.10 │
+│ T-1005   │ 2026-01-15 │ 0013350   │ DELTAFOODS │ SELL    │     5000 │         12.50 │
+└──────────┴────────────┴───────────┴────────────┴─────────┴──────────┴───────────────┘
+
+== Step 5: choose the columns you need
+┌──────────┬────────────┬────────────┬──────────┐
+│ trade_id │ trade_date │   symbol   │ quantity │
+│ varchar  │    date    │  varchar   │  int32   │
+├──────────┼────────────┼────────────┼──────────┤
+│ T-1001   │ 2026-01-12 │ DELTAFOODS │    20000 │
+│ T-1002   │ 2026-01-12 │ CHIBANK    │     1500 │
+│ T-1003   │ 2026-01-13 │ DELTAFOODS │    10000 │
+│ T-1004   │ 2026-01-15 │ BETAOIL    │      300 │
+│ T-1005   │ 2026-01-15 │ DELTAFOODS │     5000 │
+└──────────┴────────────┴────────────┴──────────┘
+
+== Step 6: choose a different two
+┌───────────┬──────────┐
+│ client_no │ trade_id │
+│  varchar  │ varchar  │
+├───────────┼──────────┤
+│ 0004127   │ T-1001   │
+│ 0013350   │ T-1002   │
+│ 0004127   │ T-1003   │
+└───────────┴──────────┘
+
+== Step 7: keep the DELTAFOODS trades
+┌──────────┬───────────┬─────────┬──────────┐
+│ trade_id │ client_no │  side   │ quantity │
+│ varchar  │  varchar  │ varchar │  int32   │
+├──────────┼───────────┼─────────┼──────────┤
+│ T-1001   │ 0004127   │ BUY     │    20000 │
+│ T-1003   │ 0004127   │ BUY     │    10000 │
+│ T-1005   │ 0013350   │ SELL    │     5000 │
+│ T-1007   │ 0031544   │ BUY     │     7500 │
+│ T-1011   │ 0047720   │ BUY     │     3000 │
+│ T-1014   │ 0052216   │ BUY     │    12000 │
+│ T-1017   │ 0047720   │ SELL    │     3000 │
+│ T-1019   │ 0031544   │ BUY     │     5000 │
+│ T-1021   │ 0020981   │ BUY     │     9000 │
+└──────────┴───────────┴─────────┴──────────┘
+
+== Step 8: of those, keep the purchases
+┌──────────┬──────────┐
+│ trade_id │ quantity │
+│ varchar  │  int32   │
+├──────────┼──────────┤
+│ T-1001   │    20000 │
+│ T-1003   │    10000 │
+│ T-1007   │     7500 │
+│ T-1011   │     3000 │
+│ T-1014   │    12000 │
+│ T-1019   │     5000 │
+│ T-1021   │     9000 │
+└──────────┴──────────┘
+
+== Step 9: the head of trading's whole question
+┌──────────┬────────────┬───────────┬──────────┬───────────────┐
+│ trade_id │ trade_date │ client_no │ quantity │   price_ngn   │
+│ varchar  │    date    │  varchar  │  int32   │ decimal(10,2) │
+├──────────┼────────────┼───────────┼──────────┼───────────────┤
+│ T-1001   │ 2026-01-12 │ 0004127   │    20000 │         12.40 │
+│ T-1014   │ 2026-01-22 │ 0052216   │    12000 │         12.80 │
+│ T-1003   │ 2026-01-13 │ 0004127   │    10000 │         12.60 │
+│ T-1021   │ 2026-01-29 │ 0020981   │     9000 │         13.00 │
+│ T-1007   │ 2026-01-19 │ 0031544   │     7500 │         12.55 │
+│ T-1019   │ 2026-01-27 │ 0031544   │     5000 │         12.85 │
+└──────────┴────────────┴───────────┴──────────┴───────────────┘
+
+== Step 10: the three largest trades in the table
+┌──────────┬────────────┬──────────┐
+│ trade_id │   symbol   │ quantity │
+│ varchar  │  varchar   │  int32   │
+├──────────┼────────────┼──────────┤
+│ T-1001   │ DELTAFOODS │    20000 │
+│ T-1014   │ DELTAFOODS │    12000 │
+│ T-1003   │ DELTAFOODS │    10000 │
+└──────────┴────────────┴──────────┘
+
+== Step 11: which shares were traded?
+┌────────────┐
+│   symbol   │
+│  varchar   │
+├────────────┤
+│ ALPHACEM   │
+│ BETAOIL    │
+│ CHIBANK    │
+│ DELTAFOODS │
+└────────────┘
+
+== Step 12: which clients should she call?
+┌───────────┐
+│ client_no │
+│  varchar  │
+├───────────┤
+│ 0004127   │
+│ 0020981   │
+│ 0031544   │
+│ 0052216   │
+└───────────┘
+
+== Step 13: an error on purpose: a misspelt column
+Binder Error:
+Referenced column "symbl" not found in FROM clause!
+Candidate bindings: "symbol"
+
+LINE 1: SELECT symbl FROM trades ORDER BY trade_id LIMIT 2;
+               ^^^^^
+
+== Step 14: the same question, corrected
+┌────────────┐
+│   symbol   │
+│  varchar   │
+├────────────┤
+│ DELTAFOODS │
+│ CHIBANK    │
+└────────────┘
+
+== Step 15: an error on purpose: text without quotes
+Binder Error:
+Referenced column "DELTAFOODS" not found in FROM clause!
+Candidate bindings: "client_no"
+
+LINE 1: SELECT trade_id FROM trades WHERE symbol = DELTAFOODS;
+                                                   ^^^^^^^^^^
+
+== Step 16: no error, and no rows
+┌──────────┐
+│ trade_id │
+│ varchar  │
+└──────────┘
+   0 rows
+
+== Step 17: "more than" in place of "at least"
+┌──────────┬───────────┬──────────┐
+│ trade_id │ client_no │ quantity │
+│ varchar  │  varchar  │  int32   │
+├──────────┼───────────┼──────────┤
+│ T-1001   │ 0004127   │    20000 │
+│ T-1014   │ 0052216   │    12000 │
+│ T-1003   │ 0004127   │    10000 │
+│ T-1021   │ 0020981   │     9000 │
+│ T-1007   │ 0031544   │     7500 │
+└──────────┴───────────┴──────────┘
+
+== Step 18: the people to call, with the same slip
+┌───────────┐
+│ client_no │
+│  varchar  │
+├───────────┤
+│ 0004127   │
+│ 0020981   │
+│ 0031544   │
+│ 0052216   │
+└───────────┘
+
+== Step 19: say which dates you mean
+┌──────────┬────────────┬───────────┬──────────┐
+│ trade_id │ trade_date │ client_no │ quantity │
+│ varchar  │    date    │  varchar  │  int32   │
+├──────────┼────────────┼───────────┼──────────┤
+│ T-1001   │ 2026-01-12 │ 0004127   │    20000 │
+│ T-1014   │ 2026-01-22 │ 0052216   │    12000 │
+│ T-1003   │ 2026-01-13 │ 0004127   │    10000 │
+│ T-1021   │ 2026-01-29 │ 0020981   │     9000 │
+│ T-1007   │ 2026-01-19 │ 0031544   │     7500 │
+│ T-1019   │ 2026-01-27 │ 0031544   │     5000 │
+└──────────┴────────────┴───────────┴──────────┘
+
+== Step 20: one client's trades
+┌──────────┬────────────┐
+│ trade_id │   symbol   │
+│ varchar  │  varchar   │
+├──────────┼────────────┤
+│ T-1001   │ DELTAFOODS │
+│ T-1003   │ DELTAFOODS │
+│ T-1010   │ ALPHACEM   │
+│ T-1013   │ BETAOIL    │
+│ T-1023   │ CHIBANK    │
+└──────────┴────────────┘
+
+== Step 21: the same, without the quotes
+┌──────────┬────────────┐
+│ trade_id │   symbol   │
+│ varchar  │  varchar   │
+├──────────┼────────────┤
+│ T-1001   │ DELTAFOODS │
+│ T-1003   │ DELTAFOODS │
+│ T-1010   │ ALPHACEM   │
+│ T-1013   │ BETAOIL    │
+│ T-1023   │ CHIBANK    │
+└──────────┴────────────┘
+
+== Step 22: what did DuckDB compare?
+┌─────────────┬───────────┐
+│ same_number │ same_text │
+│   boolean   │  boolean  │
+├─────────────┼───────────┤
+│ true        │ false     │
+└─────────────┴───────────┘
+
+== Experiment 1: put the same trade in twice
+Constraint Error:
+Duplicate key "trade_id: T-1001" violates primary key constraint.
+
+== Experiment 2: forget one comma
+┌──────────┐
+│ quantity │
+│ varchar  │
+├──────────┤
+│ T-1001   │
+│ T-1002   │
+└──────────┘
+
+== Experiment 3: misspell FROM
+Parser Error:
+syntax error at or near "trades"
+
+== The analyst's list at the start of the chapter: step 9 with an old filter left on, trade_date >= '2026-01-19'
+┌──────────┬────────────┬───────────┬──────────┐
+│ trade_id │ trade_date │ client_no │ quantity │
+│ varchar  │    date    │  varchar  │  int32   │
+├──────────┼────────────┼───────────┼──────────┤
+│ T-1014   │ 2026-01-22 │ 0052216   │    12000 │
+│ T-1021   │ 2026-01-29 │ 0020981   │     9000 │
+│ T-1007   │ 2026-01-19 │ 0031544   │     7500 │
+│ T-1019   │ 2026-01-27 │ 0031544   │     5000 │
+└──────────┴────────────┴───────────┴──────────┘
+
+== The DuckDB program's layout: Step 13
+Binder Error: Referenced column "symbl" not found in FROM clause!
+Candidate bindings: "symbol"
+
+LINE 1: SELECT symbl FROM trades ORDER BY trade_id LIMIT 2;
+               ^^^^^
+
+== The DuckDB program's layout: Step 15
+Binder Error: Referenced column "DELTAFOODS" not found in FROM clause!
+Candidate bindings: "client_no"
+
+LINE 1: SELECT trade_id FROM trades WHERE symbol = DELTAFOODS;
+                                                   ^^^^^^^^^^
+
+== The DuckDB program's layout: Experiment 1
+Constraint Error: Duplicate key "trade_id: T-1001" violates primary key constraint.
+
+== The DuckDB program's layout: Experiment 3
+Parser Error: syntax error at or near "trades"
+
+LINE 1: SELECT trade_id FORM trades;
+                             ^^^^^^
