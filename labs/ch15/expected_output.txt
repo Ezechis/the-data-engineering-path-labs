@@ -302,7 +302,7 @@ ORDER BY symbol;
 
 ==== 15.9 Proving it ====
 
-$ python3 parts.py
+$ python parts.py
 whole: 4294305.00
 by trade_date: 4294305.00
 by client_no: 4294305.00
@@ -337,7 +337,7 @@ SELECT 'more than once', trade_id FROM report GROUP BY trade_id HAVING count(*) 
 │ more than once │ A        │
 └────────────────┴──────────┘
 
-$ python3 every_trade.py
+$ python every_trade.py
 beside the rates: 0 trades are wrong
 beside the addresses: 9 trades are wrong
     T-1002 missing
@@ -350,7 +350,7 @@ beside the addresses: 9 trades are wrong
     T-1013 more than once
     T-1023 more than once
 
-$ python3 -m pytest -q
+$ python -m pytest -q
 .......                                                                  [100%]
 7 passed
 

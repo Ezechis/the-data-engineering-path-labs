@@ -16,7 +16,7 @@ Each line says what is measured, how much is still good, and when it counts. `py
 
 ## Kept, and checked by hand
 
-- "If this computer is stolen, nothing is lost." `python src/second_copy.py check` says so, but only while the stick is plugged in and its depot is open. So `promises.py` cannot ask, and a person does, every Friday. The way back was tried on 26 December 2026.
+- "If this computer is stolen, only what came after the last copy is lost." `python src/second_copy.py check` fetches every file of `raw/`, and names each commit and each file that is only here. It can do that only while the stick is plugged in and its depot is open. So `promises.py` cannot ask, and a person does, every Friday. The way back was tried on 26 December 2026.
 
 ## Wanted, and not measured yet
 

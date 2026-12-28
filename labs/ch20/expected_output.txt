@@ -193,7 +193,7 @@ EXPLAIN ANALYZE SELECT sum(quantity) AS shares FROM trades_sorted WHERE trade_da
 
 ==== 20.7 Ask once ====
 
-$ python3 three_ways.py
+$ python three_ways.py
 100 questions, without an index   (time)
 100 questions, with an index   (time)
 one question   (time)
@@ -201,7 +201,7 @@ the three answers are the same: True
 
 ==== 20.8 Two tellers, one account ====
 
-$ python3 two_tellers.py
+$ python two_tellers.py
 1. read_then_write
    left in the account: 50,000
 2. database_does_the_sum
@@ -215,7 +215,7 @@ $ python3 two_tellers.py
 
 ==== 20.10 Proving it ====
 
-$ python3 -m pytest -q
+$ python -m pytest -q
 ......                                                                   [100%]
 6 passed
 
@@ -226,7 +226,7 @@ CREATE UNIQUE INDEX one_trade_a_day ON trades (client_no, trade_date);
 INSERT INTO trades VALUES ('T-2000000', DATE '2025-06-16', '0004127', 'CHIBANK', 100, 57.25);
 Constraint Error: Duplicate key "client_no: 0004127, trade_date: 2025-06-16" violates unique constraint.
 
-$ python3 two_programs.py
+$ python two_programs.py
 while the first program has the file: IO Error
 when the first program has finished:   2000000
 
@@ -284,28 +284,28 @@ EXPLAIN ANALYZE SELECT count(*) AS trades FROM trades WHERE quantity = 500;
 
 (answers.sql, Question 2)
 CREATE TABLE seats (seat_no INTEGER PRIMARY KEY, passenger VARCHAR);
-INSERT INTO seats VALUES (13, 'Kola Bello'), (14, NULL);
-UPDATE seats SET passenger = 'Ada Obi' WHERE seat_no = 14 AND passenger IS NULL RETURNING seat_no;
+INSERT INTO seats VALUES (13, 'Obinna Kalu'), (14, NULL);
+UPDATE seats SET passenger = 'Yetunde Cole' WHERE seat_no = 14 AND passenger IS NULL RETURNING seat_no;
 ┌─────────┐
 │ seat_no │
 │  int32  │
 ├─────────┤
 │      14 │
 └─────────┘
-UPDATE seats SET passenger = 'Musa Garba' WHERE seat_no = 14 AND passenger IS NULL RETURNING seat_no;
+UPDATE seats SET passenger = 'Osaze Ogbebor' WHERE seat_no = 14 AND passenger IS NULL RETURNING seat_no;
 ┌─────────┐
 │ seat_no │
 │  int32  │
 └─────────┘
   0 rows 
 SELECT * FROM seats ORDER BY seat_no;
-┌─────────┬────────────┐
-│ seat_no │ passenger  │
-│  int32  │  varchar   │
-├─────────┼────────────┤
-│      13 │ Kola Bello │
-│      14 │ Ada Obi    │
-└─────────┴────────────┘
+┌─────────┬──────────────┐
+│ seat_no │  passenger   │
+│  int32  │   varchar    │
+├─────────┼──────────────┤
+│      13 │ Obinna Kalu  │
+│      14 │ Yetunde Cole │
+└─────────┴──────────────┘
 
 SELECT t.client_no, count(*) AS trades, sum(t.quantity * t.price_ngn) AS worth_ngn
 FROM clients AS c

@@ -1,23 +1,23 @@
 ==== 27.1 Half of the clients ====
 
-$ python3 changes.py
+$ python changes.py
 0001329 2576347.38
 0001437 1488306.25
 0001961 1535322.10
 
-$ python3 whole_file.py
+$ python whole_file.py
 before: 2,000 clients in 37,552 bytes
 after:  1,001 clients
 To save 20,000 changes like this, 751 MB must be written.
 
-$ python3 whole_file.py --beside
+$ python whole_file.py --beside
 before: 2,000 clients in 37,552 bytes
 after:  2,000 clients
 To save 20,000 changes like this, 751 MB must be written.
 
 ==== 27.3 Write at the end ====
 
-$ python3 try_book.py
+$ python try_book.py
 three changes:                              79 bytes,     2 tabs
 93fc1d4a	0004127	82000.00
 6309d156	0000815	19500.50
@@ -32,32 +32,32 @@ opened again:                               52 bytes,     2 tabs
 
 ==== 27.4 A line that is only half there ====
 
-$ python3 cut.py --no-check
+$ python cut.py --no-check
 559 cuts, 174 of them with an amount that was wrong
 
-$ python3 cut.py
+$ python cut.py
 559 cuts, 0 of them with an amount that was wrong
 
 ==== 27.5 Three stations ====
 
-$ python3 stations.py
+$ python stations.py
 after write: 0 bytes in the file
 after flush: 18 bytes in the file
 after fsync: 18 bytes in the file
 
-$ python3 power.py
+$ python power.py
 killed 5 times while it was saving, 0 confirmed changes lost
 
 ==== 27.6 Tidy up ====
 
-$ python3 tidy.py
+$ python tidy.py
 before: 555,623 bytes for 2,000 clients
 after:   55,552 bytes for 2,000 clients
 every balance is the same: True
 
 ==== 27.7 Books in order ====
 
-$ python3 sorted_books.py
+$ python sorted_books.py
 every balance is right: True
 before:   14 books, 262,894 bytes,  1.6 opened to find one client
 after:     1 books,  37,571 bytes,  0.8 opened to find one client
@@ -65,7 +65,7 @@ every balance is right: True
 
 ==== 27.8 In its place, with a diary ====
 
-$ python3 pages.py
+$ python pages.py
 200 clients: 12,288 bytes in pages, 0 in the diary
 2 changes:   12,288 bytes in pages, 2,426 in the diary
 
@@ -73,7 +73,7 @@ The light goes while a page is written.
 In the pages:          199 clients, and 0000099 has 100.00
 With the diary again:  200 clients, and 0000099 has 1200.00
 
-$ python3 duck_diary.py
+$ python duck_diary.py
 after 5 commits: 274,432 bytes in the database, about 1,000 in the diary
 each commit made the diary longer: True
 the whole diary                commits [1, 2, 3, 4, 5]
@@ -84,7 +84,7 @@ somebody deletes the diary     commits []
 
 ==== 27.9 What each of them costs ====
 
-$ python3 compare.py
+$ python compare.py
                             written       kept     tabs   to find one client
 the whole file          751,040,000     37,552        0   read everything
 a book with tabs            555,623    555,623    2,000   1 line
@@ -93,33 +93,33 @@ pages and a diary         3,196,659     86,016       21   1 page
 
 ==== 27.10 Proving it ====
 
-$ python3 -m pytest -q
+$ python -m pytest -q
 ..........                                                               [100%]
 10 passed
 
 ==== Lab 27, Part B ====
 
-$ python3 history.py 0001329
+$ python history.py 0001329
 in the book:   2576347.38 2839705.75 4693910.40 2161810.04 1528442.67 619404.18 2813630.14
 after tidying: 2813630.14
 
 ==== Break it on purpose ====
 
-$ python3 break_it.py
+$ python break_it.py
 93fc1d4a	0004127	82000.00
 62599a26	0004127	15006309d156	0000815	19500.50
 0000815 has None
 
 ==== Second reading A. Certainly not here ====
 
-$ python3 bloom.py
+$ python bloom.py
 14 books of 1,000 clients, and 1,250 bytes of bits for each book
 a client who is in a book is told so: True
 1,000 clients who do not exist: 14,000 books opened without the bits, 111 with them
 
 ==== Second reading B. One trip for many ====
 
-$ python3 commits.py
+$ python commits.py
 one by one     200 trips to the disk, 5,554 bytes
 all together     1 trips to the disk, 5,554 bytes
 

@@ -32,10 +32,10 @@ section "15.8 A group with nobody in it"
 step 19 20 21
 
 section "15.9 Proving it"
-run 'python3 parts.py'
+run 'python parts.py'
 step 22 23
-run 'python3 every_trade.py'
-run 'python3 -m pytest -q'
+run 'python every_trade.py'
+run 'python -m pytest -q'
 
 section "Break it on purpose"
 broken 1 2 3

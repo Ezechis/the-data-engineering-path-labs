@@ -1,18 +1,18 @@
 ==== 21.1 One report, and two totals ====
 
-$ python3 by_hand.py
+$ python by_hand.py
 trades:       24
 earned:       19324.350000000002
 average rate: 1332.8333333333333
 
-$ python3 in_sql.py
+$ python in_sql.py
 trades:       24
 earned:       19324.40
 average rate: 1454.0
 
 ==== 21.3 Running SQL from Python ====
 
-$ python3 first_steps.py
+$ python first_steps.py
 columns:   ['client_no', 'name', 'city']
 fetchone:  ('0004127', 'Adaeze Obi', 'Lagos')
 fetchmany: [('0013350', 'Kola Bello', 'Ibadan'), ('0020981', 'Harmattan Logistics Ltd', 'Kano')]
@@ -21,7 +21,7 @@ again:     None
 
 ==== 21.4 Never build a question out of somebody's text ====
 
-$ python3 search.py
+$ python search.py
 ---- glued ----
 Halima Yusuf
     ['halima.yusuf@example.com']
@@ -44,7 +44,7 @@ x'; DROP TABLE newsletter; --
 
 ==== 21.5 What arrives in Python ====
 
-$ python3 values.py
+$ python values.py
 trade_id   VARCHAR        str       T-1010
 trade_date DATE           date      2026-01-20
 quantity   INTEGER        int       2000
@@ -61,20 +61,20 @@ price / rate               TypeError: unsupported operand type(s) for /: 'decima
 
 ==== 21.6 Who does what ====
 
-$ python3 carried.py
+$ python carried.py
 python_adds     500,000 rows carried   (time)
 database_adds         4 rows carried   (time)
 the same totals: True
 
 ==== 21.7 A query can be tested ====
 
-$ python3 -m pytest -q
+$ python -m pytest -q
 ................                                                         [100%]
 16 passed
 
 ==== 21.8 Ten tasks, both ways ====
 
-$ python3 ten_tasks.py
+$ python ten_tasks.py
     task                                                               SQL  Python  same
  1  Trades of more than 5,000 shares.                                    1       1  yes
  2  Trades in each company.                                              1       4  yes
@@ -89,7 +89,7 @@ $ python3 ten_tasks.py
 
 ==== Break it on purpose ====
 
-$ python3 break_it.py
+$ python break_it.py
 1. SELECT name FROM clients WHERE city = ?   with ['Lagos', 'Kano']
    InvalidInputException: Invalid Input Error: Parameter argument/count mismatch, identifiers of the excess parameters: 2
 2. SELECT count(*) FROM ?   with ['clients']
@@ -99,19 +99,19 @@ $ python3 break_it.py
 
 ==== Lab 21, Part B ====
 
-$ python3 answers/by_hand_repaired.py
+$ python answers/by_hand_repaired.py
 trades:       24
 earned:       19324.40
 average rate: 1454.0000 from 22 trades
 
-$ python3 answers/find_clients.py
+$ python answers/find_clients.py
 [('Halima Yusuf', 2), ('Ifeoma Udo', 1)]
 [('Halima Yusuf', 2), ('Ifeoma Udo', 1)]
 no such order: 'name; DROP TABLE clients'
 
 ==== Second reading B. A long answer in pieces ====
 
-$ python3 in_pieces.py
+$ python in_pieces.py
 all_at_once  164,760,000, and it needed more than 10 megabytes
 in_pieces    164,760,000, and it needed less than 10 megabytes
 

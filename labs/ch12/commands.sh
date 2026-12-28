@@ -20,9 +20,8 @@ export PYTEST_ADDOPTS="-p no:cacheprovider"
 export DUCKDB_AGENT_MODE=0
 DATABASE=brokerage.duckdb
 NARROW=''
-# In Git Bash on Windows, the environment's Python is called python, not python3.
+# In Git Bash on Windows, pytest makes its lines one character shorter.
 if [ -x "${VIRTUAL_ENV:-}/Scripts/python.exe" ]; then
-    python3() { python "$@"; }
     export COLUMNS=81
     NARROW='s/ \[100%\]$/[100%]/'
 fi
@@ -83,8 +82,8 @@ section "12.9 No order, and sometimes twice"
 step 22 23
 
 section "12.10 Proving it"
-run 'python3 from_python.py'
-run 'python3 -m pytest -q'
+run 'python from_python.py'
+run 'python -m pytest -q'
 
 section "Break it on purpose"
 
@@ -109,4 +108,4 @@ section "Lab 12, Part B"
 for number in 1 2; do ask answers/questions.sql "Question $number"; done
 note "Write pricebook.sql until the tests pass. This is the answer in the folder answers"
 cp answers/pricebook.sql pricebook.sql
-run 'python3 -m pytest -q tests/pricebook.py'
+run 'python -m pytest -q tests/pricebook.py'

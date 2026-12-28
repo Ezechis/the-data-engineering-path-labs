@@ -1,6 +1,6 @@
 """Read price lists. What can be read goes into prices.csv, and the rest into refused.csv, with the reason.
 
-    python3 read_prices.py FOLDER LIST [LIST ...]
+    python read_prices.py FOLDER LIST [LIST ...]
 """
 
 import csv

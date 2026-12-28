@@ -8,9 +8,9 @@ EXPLAIN ANALYZE SELECT count(*) AS trades FROM trades WHERE quantity = 500;
 
 -- Question 2: sell a seat once
 CREATE TABLE seats (seat_no INTEGER PRIMARY KEY, passenger VARCHAR);
-INSERT INTO seats VALUES (13, 'Kola Bello'), (14, NULL);
-UPDATE seats SET passenger = 'Ada Obi' WHERE seat_no = 14 AND passenger IS NULL RETURNING seat_no;
-UPDATE seats SET passenger = 'Musa Garba' WHERE seat_no = 14 AND passenger IS NULL RETURNING seat_no;
+INSERT INTO seats VALUES (13, 'Obinna Kalu'), (14, NULL);
+UPDATE seats SET passenger = 'Yetunde Cole' WHERE seat_no = 14 AND passenger IS NULL RETURNING seat_no;
+UPDATE seats SET passenger = 'Osaze Ogbebor' WHERE seat_no = 14 AND passenger IS NULL RETURNING seat_no;
 SELECT * FROM seats ORDER BY seat_no;
 
 -- Question 3: one question for all the clients in Jos

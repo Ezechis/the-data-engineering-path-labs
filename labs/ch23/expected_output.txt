@@ -1,6 +1,6 @@
 ==== 23.1 The dividend that tripled ====
 
-$ python3 flatten.py
+$ python flatten.py
 5 documents became 18 lines
 ALPHACEM     255.00
 CHIBANK        5.40
@@ -31,7 +31,7 @@ DESCRIBE SELECT unnest(dividends[1]) FROM 'data/disclosures.json';
 │ payment   struct(date date, currency varchar) │
 └───────────────────────────────────────────────┘
 
-$ python3 paths.py data/disclosures.json
+$ python paths.py data/disclosures.json
 symbol                         5 of 5   text
 name                           5 of 5   text
 sector                         5 of 5   null, text
@@ -73,7 +73,7 @@ ORDER BY symbol;
 ├────────────┼─────────┼────────────┼──────────────┤
 │ ALPHACEM   │ Premium │ 2009-07-14 │ Adaeze Nwosu │
 │ BETAOIL    │ Main    │ 2012-03-01 │ Emeka Udo    │
-│ CHIBANK    │ NULL    │ 2005-11-21 │ Ngozi Eze    │
+│ CHIBANK    │ NULL    │ 2005-11-21 │ Ebele Ike    │
 │ DELTAFOODS │ Growth  │ 2018-02-05 │ Bisi Okon    │
 │ GREENAGRO  │ Growth  │ 2021-09-13 │ Halima Sani  │
 └────────────┴─────────┴────────────┴──────────────┘
@@ -102,8 +102,8 @@ ORDER BY c.symbol, d.person.name;
 │ ALPHACEM   │ Kunle Ajayi    │ Managing Director    │
 │ BETAOIL    │ Emeka Udo      │ Chair                │
 │ BETAOIL    │ Funmi Lawal    │ Managing Director    │
+│ CHIBANK    │ Ebele Ike      │ Chair                │
 │ CHIBANK    │ Musa Garba     │ Managing Director    │
-│ CHIBANK    │ Ngozi Eze      │ Chair                │
 │ DELTAFOODS │ Bisi Okon      │ Chair                │
 │ DELTAFOODS │ Yakubu Danjuma │ Managing Director    │
 │ GREENAGRO  │ Halima Sani    │ Chair                │
@@ -173,7 +173,7 @@ All items,14.8,15.0,15.3*,15.4,15.2,15.6*
 * Not final. It may still be changed.,,,,,,
 Invented for teaching.,,,,,,
 
-$ python3 read_sheet.py data/prices_sheet.csv > prices.csv
+$ python read_sheet.py data/prices_sheet.csv > prices.csv
 
 $ head -n 8 prices.csv
 region,item,month,change,is_final
@@ -203,7 +203,7 @@ ORDER BY item, region;
 │ Transport │ South   │   17.3 │ false    │
 └───────────┴─────────┴────────┴──────────┘
 
-$ python3 read_sheet.py data/prices_sheet_april.csv
+$ python read_sheet.py data/prices_sheet_april.csv
 REFUSED: line 7, South, Apr 2026: 'n.a.' is not a figure
 
 ==== 23.7 Headings that are really values ====
@@ -308,7 +308,7 @@ in addition to the interim dividend of ₦10.00, which was paid on
 16 October 2023.
 
 
-$ python3 check_facts.py
+$ python check_facts.py
 revenue 2023               388.1 NGN billion  page 6   found
 final dividend 2023        40.00 NGN a share  page 14  found
 interim dividend 2023      10.00 NGN a share  page 14  found
@@ -317,7 +317,7 @@ share of Alpha Logistics      60 per cent     page 85  THERE IS NO SUCH PAGE
 
 ==== 23.9 Proving it ====
 
-$ python3 round_trip.py
+$ python round_trip.py
 ALPHACEM
     directors are in another order
     tags is gone
@@ -327,7 +327,6 @@ BETAOIL
 CHIBANK
     listing.board was not there, and is null now
     regulator is gone
-    directors are in another order
     dividends[2].per_share was 1.5, and is "1.50" now
     tags is gone
 DELTAFOODS
@@ -335,7 +334,7 @@ DELTAFOODS
 GREENAGRO
     tags is gone
 
-$ python3 -m pytest -q
+$ python -m pytest -q
 .........                                                                [100%]
 9 passed
 

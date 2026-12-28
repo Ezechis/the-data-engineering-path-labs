@@ -1,7 +1,7 @@
 """Save the same 200 changes one by one, and then all together.
 
-    python3 commits.py           counts the trips to the disk
-    python3 commits.py --time    measures them as well
+    python commits.py           counts the trips to the disk
+    python commits.py --time    measures them as well
 """
 
 import os

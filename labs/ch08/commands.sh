@@ -9,7 +9,7 @@ set -u
 cd "$(dirname "$0")" || exit 1
 export PYTHONDONTWRITEBYTECODE=1 PYTHONUTF8=1 NO_COLOR=1
 
-# In Git Bash on Windows, the environment's Python is called python, not python3.
+# The first half of the chapter types python3. In Git Bash on Windows, an environment has only python.
 if [ -x "${VIRTUAL_ENV:-}/Scripts/python.exe" ]; then
     python3() { python "$@"; }
 fi
@@ -63,16 +63,16 @@ run 'python3 average.py data/cbn_samples.csv "US DOLLAR"'
 run 'python3 average.py data/cbn_sample.csv "us dollar"'
 
 section "8.9 Two tools"
-run 'python3 ask.py; echo $?'
-run 'python3 same_question.py'
+run 'python ask.py; echo $?'
+run 'python same_question.py'
 
 section "8.10 Prove it"
-run 'python3 check.py; echo $?'
-run 'python3 check.py answers; echo $?'
+run 'python check.py; echo $?'
+run 'python check.py answers; echo $?'
 
 section "Lab 8"
-run 'python3 tally.py data/cbn_sample.csv'
-run 'python3 tally.py data/cbn_short.csv'
+run 'python tally.py data/cbn_sample.csv'
+run 'python tally.py data/cbn_short.csv'
 
 section "Break it on purpose"
 run 'cat broken_indent.py'

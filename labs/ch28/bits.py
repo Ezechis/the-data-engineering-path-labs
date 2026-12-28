@@ -1,6 +1,6 @@
 """Store small numbers in as few bits as possible.
 
-    python3 bits.py 4127 5000
+    python bits.py 4127 5000
 """
 
 import sys

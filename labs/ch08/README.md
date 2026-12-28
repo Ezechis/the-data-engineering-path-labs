@@ -68,7 +68,7 @@ source .venv/bin/activate
 python -m pip install -r requirements.txt
 ```
 
-The download is about 25 MB. Your prompt now begins with `(.venv)`. **Whenever you open a new terminal for this lab, type the second of those three lines again.**
+The download is about 25 MB. Your prompt now begins with `(.venv)`, and while it does, you type `python` and not `python3`. **Whenever you open a new terminal for this lab, type the second of those three lines again.**
 
 ## Part B — Five functions
 
@@ -76,7 +76,7 @@ Open `my_answers.py`, write one function, save it, and check:
 
 ```
 nano my_answers.py
-python3 check.py
+python check.py
 ```
 
 Each function has a line that says what it should do. Replace `return None` with your own lines, and keep the four spaces in front. When `check.py` says `9 of 9 checks passed`, you have finished.
@@ -142,6 +142,7 @@ The book's own output came from Python 3.12.3 on Ubuntu 24.04. It is identical o
 | What you see | What to do |
 | --- | --- |
 | `python3: command not found` | On Git Bash, type `python`. Elsewhere, go back to Lab 6, "Part A" |
+| `pip` stops with `not enough bytes were received`, `Read timed out` or `Connection broken` | The connection broke off. Nothing is damaged. Type the same line again, and once more if need be |
 | `The virtual environment was not created successfully because ensurepip is not available` | `sudo apt install -y python3-venv`, delete the folder `.venv`, and make it again |
 | `ModuleNotFoundError: No module named 'duckdb'` | The environment is not switched on. `source .venv/bin/activate` |
 | `can't open file` | You are in another folder. `cd ~/the-data-engineering-path-labs/labs/ch08` |

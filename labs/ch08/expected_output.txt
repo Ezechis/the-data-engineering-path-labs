@@ -229,14 +229,14 @@ ZeroDivisionError: division by zero
 
 ==== 8.9 Two tools ====
 
-$ python3 ask.py; echo $?
+$ python ask.py; echo $?
 Every trade                     24  agrees
 Trades in DELTAFOODS             9  agrees
 Large purchases of DELTAFOODS    6  agrees
 Clients to call                  4  agrees
 0
 
-$ python3 same_question.py
+$ python same_question.py
 ('T-1001', '0004127', 20000)
 ('T-1003', '0004127', 10000)
 ('T-1007', '0031544', 7500)
@@ -247,7 +247,7 @@ The two answers are the same: True
 
 ==== 8.10 Prove it ====
 
-$ python3 check.py; echo $?
+$ python check.py; echo $?
 to_naira(100, 1548.20): not answered yet
 is_large(7500): not answered yet
 is_large(5000): not answered yet
@@ -261,7 +261,7 @@ tally("data/cbn_short.csv"): not answered yet
 0 of 9 checks passed.
 1
 
-$ python3 check.py answers; echo $?
+$ python check.py answers; echo $?
 to_naira(100, 1548.20): PASS
 is_large(7500): PASS
 is_large(5000): PASS
@@ -277,14 +277,14 @@ tally("data/cbn_short.csv"): PASS
 
 ==== Lab 8 ====
 
-$ python3 tally.py data/cbn_sample.csv
+$ python tally.py data/cbn_sample.csv
 EURO             3
 POUNDS STERLING  3
 US DOLLAR        3
 YUAN/RENMINBI    3
 Total            12
 
-$ python3 tally.py data/cbn_short.csv
+$ python tally.py data/cbn_short.csv
 EURO             2
 POUNDS STERLING  3
 US DOLLAR        3

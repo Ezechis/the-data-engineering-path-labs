@@ -80,9 +80,9 @@ made work/markets.duckdb
 inflation               nothing found
 
 (.venv) $ python -m pytest -q
-........................................................................ [ 75%]
-.......................                                                  [100%]
-95 passed in 9.03s
+........................................................................ [ 70%]
+..............................                                           [100%]
+102 passed in 20.74s
 
 (.venv) $ git add make_db.sh src sql checks docs tests
 
@@ -94,8 +94,8 @@ Switched to branch 'main'
 (.venv) $ git merge -q inflation
 
 (.venv) $ git branch -d inflation
-Deleted branch inflation (was 4454a88).
+Deleted branch inflation (was df8b53a).
 
 (.venv) $ git log --oneline -1
-4454a88 (HEAD -> main) Bring in the inflation figures, one row for each
+df8b53a (HEAD -> main) Bring in the inflation figures, one row for each
 

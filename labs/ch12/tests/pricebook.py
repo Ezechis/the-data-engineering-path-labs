@@ -1,6 +1,6 @@
 """Lab 12, Part B. Does your pricebook.sql keep the trader's rules, and no others?
 
-    python3 -m pytest -q tests/pricebook.py
+    python -m pytest -q tests/pricebook.py
 """
 
 from pathlib import Path

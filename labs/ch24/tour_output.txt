@@ -96,9 +96,9 @@ dollar_five.sql         nothing found
 trades_beside_close.sql nothing found
 
 (.venv) $ python -m pytest -q
-........................................................................ [ 66%]
-.....................................                                    [100%]
-109 passed in 16.72s
+........................................................................ [ 62%]
+............................................                             [100%]
+116 passed in 18.41s
 
 (.venv) $ git add make_db.sh src sql checks reports docs tests
 
@@ -110,8 +110,8 @@ Switched to branch 'main'
 (.venv) $ git merge -q prices
 
 (.venv) $ git branch -d prices
-Deleted branch prices (was ee6e232).
+Deleted branch prices (was 7d5e748).
 
 (.venv) $ git log --oneline -1
-ee6e232 (HEAD -> main) Read the price lists, and refuse what cannot be read
+7d5e748 (HEAD -> main) Read the price lists, and refuse what cannot be read
 

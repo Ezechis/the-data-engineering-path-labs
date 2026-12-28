@@ -12,6 +12,22 @@
 
 set -u
 cd "$(dirname "$0")" || exit 1
+
+# The chapter prints these names, so this script needs them too, and deletes them at the end.
+# If one is taken, it may be something of yours. Then nothing is touched.
+taken=""
+for name in box-one box-two sleeper; do
+    if docker container inspect "$name" > /dev/null 2>&1; then taken="$taken    docker rm -f $name"$'\n'; fi
+done
+for name in lab11-leak lab11-order lab11-leaky; do
+    if docker image inspect "$name" > /dev/null 2>&1; then taken="$taken    docker image rm $name"$'\n'; fi
+done
+if [ -n "$taken" ]; then
+    printf 'Nothing was done. These names are taken, perhaps because you have typed the chapter.\n'
+    printf 'If you do not need them any more, type these lines, and start again:\n%s' "$taken"
+    exit 1
+fi
+
 PLACE="${TMPDIR:-/tmp}"
 case "$(uname -s)" in
 MINGW* | MSYS*)

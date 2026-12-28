@@ -66,7 +66,7 @@ Newer versions of Git sometimes change the wording of a message. That is harmles
 | **Folder** | `~/naija-markets`. Type `pwd` first. `git init` in the wrong folder makes a history of the wrong things |
 | **Should match the book** | The five names in the list, and `Your project is in order.` |
 | **May differ** | Every code, because your name and the time are part of it. The numbers of lines, if you have filled in more than Ada |
-| **If it goes wrong** | Before the first commit, `rm -rf .git` takes the history away and leaves your pages, and you can begin again. After it, `git restore` and the file's name brings a page back |
+| **If it goes wrong** | `git restore` and the file's name brings back a page that you have committed. If you made the repository in the wrong folder, leave it as it is, and begin again in the right one. The README shows how to look first |
 | **If you skipped Lab 6** | Do its Part C now. It takes ten minutes |
 
 **1. Make the folder a repository**, and give it a front page and a list of what to ignore:
@@ -140,7 +140,7 @@ What each screen shows is not printed here, because the website changes. If this
 | An editor has opened that you do not know | Git wants a message. If it is `vim`, type `:q!` and Enter. Then commit again, with `-m "Your message"` |
 | `nothing to commit` | You have not saved the file in nano, or not typed `git add` |
 | `CONFLICT` | Section 7.9. `git merge --abort` takes you back to where you were before the merge |
-| `git status` lists more files than you expect | You are in the wrong folder. Before the first commit, `rm -rf .git` *in that folder* takes the history away and leaves the files |
+| `git status` lists more files than you expect | You are in the wrong folder, or a folder above yours is a repository. Look before you touch anything: `git rev-parse --show-toplevel` prints the folder that the repository begins in, and `git log --oneline -3` shows whether it has a history. Then go to the right folder with `cd`, and begin there. A `.git` that you did not expect may hold somebody's work, so do not delete it |
 | The practice has got into a muddle | Delete `~/practice/rate-page`, and begin section 7.4 again. Nothing else depends on it |
 
 ## If you skipped something

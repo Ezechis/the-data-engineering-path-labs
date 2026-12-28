@@ -1,6 +1,6 @@
 """Read a sheet that was laid out for people, and make one line of each figure.
 
-    python3 read_sheet.py data/prices_sheet.csv
+    python read_sheet.py data/prices_sheet.csv
 """
 
 import csv

@@ -39,7 +39,7 @@ cat tables.sql load.sql published.sql | duckdb brokerage.duckdb
 duckdb brokerage.duckdb
 ```
 
-**In Git Bash on Windows**, write `source ../ch12/.venv/Scripts/activate`, and `python` for `python3`.
+**In Git Bash on Windows**, write `source ../ch12/.venv/Scripts/activate`.
 
 **To begin again**, leave DuckDB with `.quit`, delete `brokerage.duckdb`, and type the `cat` line once more. You will need that if you run Step 9 or Step 19 twice, because a view can be made only once under the same name.
 
@@ -62,16 +62,18 @@ Answer the three questions in the chapter. Write the steps in words first. Quest
 | --- | --- |
 | **You need** | The project as Lab 15 left it, with everything committed on `main`. Ada's last commit there is called *Answer the question: each day's trades in dollars*, and `git log --oneline -1` shows yours |
 | **Folder** | `~/naija-markets` |
-| **Environment** | The project's own. Type `deactivate` to leave the lab's, then `cd ~/naija-markets` and `source .venv/bin/activate` |
+| **Environment** | The project's own. The first lines below go to the project and switch it on |
 | **Should match the book** | The two reports on January, and `49 passed` |
 | **May differ** | 63,034 and 62,840, and the list of rates that disagree. A newer list has more of all of them, and the saved list of Lab 14 has far fewer |
 | **If it goes wrong** | `bash make_db.sh` makes the database new. You are on a branch, so `main` is safe. `labs/project/README.md` shows how to begin a step again |
 | **If you skipped Lab 15** | `labs/project/README.md` gives you the project as it stood at the end of Lab 15 |
 
-With the project's environment switched on:
+Go to your project, switch its environment on, and make a branch:
 
 ```
 LAB=~/the-data-engineering-path-labs/labs/ch16
+cd ~/naija-markets
+source .venv/bin/activate
 git switch -c compare
 cp $LAB/project/{published,history,views}.sql sql/
 cp $LAB/project/make_db.sh .
@@ -95,10 +97,11 @@ Then run the tests, commit and merge, as the chapter shows.
 | What you see | What to do |
 | --- | --- |
 | `duckdb: command not found`, or `No module named …` | The environment is off. Switch it on, as in the first table. You have to do that in every new window |
+| `pip` stops with `not enough bytes were received`, `Read timed out` or `Connection broken` | The connection broke off. Nothing is damaged. Type the same line again, and once more if need be |
 | `../ch12/.venv/bin/activate: No such file or directory` | You have not made the environment of Lab 12. Make one here: `python3 -m venv .venv`, `source .venv/bin/activate`, `python -m pip install -r requirements.txt` |
 | `Table with name … already exists` | The database has been made already. Leave DuckDB with `.quit`, delete the lab's `.duckdb` file, and make it again |
 | `Could not set lock on file`, or `being used by another process` | The database is open in another window. Type `.quit` there |
-| `diff` prints lines | Look at the first one. If it is about a version, `python -m pip install -r requirements.txt` gives you the book's. If it is a file, `git status` shows whether you have changed it, and `git restore .` in the lab's folder takes that back |
+| `diff` prints lines | Look at the first one. If it is about a version, `python -m pip install -r requirements.txt` gives you the book's. If it is a file, `git status` shows whether you have changed it. `git restore`, with the name of that file, puts the book's back and **throws your changes away**. So copy the file to another folder first, if there is something of yours in it |
 | `cp: cannot stat …` in Part C | `LAB` is not set in this window, or your lab files are somewhere else. Type the `LAB=` line again, and look with `ls $LAB` |
 | `a branch named … already exists` | You have begun this step before. `labs/project/README.md` shows how to begin it again |
 

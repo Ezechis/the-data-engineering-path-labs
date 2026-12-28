@@ -41,8 +41,8 @@ section "16.10 How does the day compare?"
 step 24
 
 section "16.11 Proving it"
-run 'python3 five.py'
-run 'python3 -m pytest -q'
+run 'python five.py'
+run 'python -m pytest -q'
 
 section "Break it on purpose"
 broken 1 2 3 4

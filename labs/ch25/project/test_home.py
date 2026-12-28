@@ -47,6 +47,20 @@ def test_a_file_that_was_forgotten_in_the_old_folder_is_found():
     assert land.without_a_copy(Path("came")) == (2, ["came/two.csv"])
 
 
+def test_two_days_with_the_same_contents_are_two_deliveries():
+    """On a public holiday the bank sends yesterday's list again. Both days must be kept, each as its own."""
+    Path("came").mkdir()
+    monday, tuesday = (Path("came", f"cbn_2026-12-{day}.json") for day in (21, 22))
+    for file in (monday, tuesday):
+        file.write_bytes(b"the same list")
+    land.keep(b"the same list", "cbn_day", date(2026, 12, 21), monday.name)
+    assert land.without_a_copy(Path("came")) == (2, [tuesday.as_posix()])
+    land.keep(b"the same list", "cbn_day", date(2026, 12, 21), tuesday.name)
+    assert land.without_a_copy(Path("came")) == (2, [tuesday.as_posix()]), "kept for the wrong day"
+    land.keep(b"the same list", "cbn_day", date(2026, 12, 22), tuesday.name)
+    assert land.without_a_copy(Path("came")) == (2, [])
+
+
 def test_a_list_that_has_not_changed_is_not_kept_twice(monkeypatch, capsys):
     Path("agreements").mkdir()
     Path("agreements/rates.json").write_text('{"address": "https://example.com/rates"}', encoding="utf-8")

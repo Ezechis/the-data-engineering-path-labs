@@ -49,7 +49,7 @@ source .venv/bin/activate
 python -m pip install -r requirements.txt
 ```
 
-**On Git Bash.** Type `python` wherever the book says `python3`, and switch the environment on with `source .venv/Scripts/activate`.
+**On Git Bash.** Switch the environment on with `source .venv/Scripts/activate`.
 
 ## Two windows
 
@@ -58,7 +58,7 @@ Open a second terminal window. Go to the same folder, switch the environment on,
 ```
 cd ~/the-data-engineering-path-labs/labs/ch10
 source .venv/bin/activate
-python3 publisher.py
+python publisher.py
 ```
 
 It stays there, and prints a line for every request. Ctrl+C closes it. You type everything else in the first window, and there you begin with this:
@@ -90,7 +90,7 @@ The first word of the path tells the publisher how to behave:
 Read sections 10.1 to 10.11 with both windows open, and type as you go. Then run the tests:
 
 ```
-python3 -m pytest -q
+python -m pytest -q
 ```
 
 You should see `18 passed`.
@@ -99,6 +99,14 @@ Do the four mistakes of "Break it on purpose" by hand, in nano. After each one, 
 
 ```
 git restore fetcher
+```
+
+**If you did Part B first, keep your work.** `git restore` throws away every change that you have not committed, and nobody can bring it back. Put your two files outside the lab before you restore anything, and look whether they have arrived:
+
+```
+mkdir -p ~/my-answers/ch10
+cp fetcher/download.py tests/test_sign_in.py ~/my-answers/ch10/
+ls ~/my-answers/ch10
 ```
 
 ## Part B — A page that is not a file
@@ -119,7 +127,9 @@ A hotel's sign-in page comes with a 200. The fetcher must not save it. **Write t
 4. Now write the rule, in `download_day`, between fetching and saving. Every file of rates begins with the line `rate_date,currency,buying,central,selling`. The body is bytes, so compare it with bytes: `b"rate_date,…\n"`. If it does not begin like that, raise a `FetchError`.
 5. Run the tests again. You should see `19 passed`.
 
-One answer is in `answers/`. To put the lab back as it was, delete your test file and type `git restore fetcher`.
+One answer is in `answers/`. Compare it with yours. If all nineteen tests pass, yours is as good.
+
+**Take your rule to the project before you put the lab back.** Part C does that. Then copy your two files to `~/my-answers/ch10`, as in Part A. Only after that, delete your test file from the lab, and type `git restore fetcher`.
 
 ## Part C — Your project fetches a real day
 
@@ -127,7 +137,7 @@ One answer is in `answers/`. To put the lab back as it was, delete your test fil
 | --- | --- |
 | **You need** | `~/naija-markets` with the package from Lab 9, and the internet |
 | **Folder** | `~/naija-markets` |
-| **Environment** | The project's. Type `deactivate` to leave the lab's, then `cd ~/naija-markets` and `source .venv/bin/activate` |
+| **Environment** | The project's. Type `deactivate` to leave the lab's. You switch the project's on below |
 | **Should match the book** | `38 passed`, the line of `.gitignore` that covers `.env`, and the names of the thirteen currencies |
 | **May differ** | The dates, and so every rate. The number of currencies, if the bank adds one or drops one |
 | **If it goes wrong** | You are on a branch, so `main` is safe. The README has a table of messages, and `labs/project/README.md` shows how to begin a step again |
@@ -192,6 +202,14 @@ git branch -d fetch-rates
 
 Once a day is enough. It is somebody else's server.
 
+**If the bank does not answer at all**, or you have no internet today, you can still go on. Two real days are saved in Lab 12. Look first with `ls work`, so that you do not write over a day of your own. Then copy them:
+
+```
+cp ~/the-data-engineering-path-labs/labs/ch12/project/saved/cbn_2026-12-2*.csv work/
+```
+
+They are the finished tables, and not the bank's own page. Lab 25 looks after the bank's pages, in `raw/`, and says what to do without them.
+
 ## Check the whole lab
 
 Close the publisher in the other window first. Then, with the environment on, in this folder:
@@ -223,8 +241,10 @@ The book's output came from Python 3.12.3 on Ubuntu 24.04. It is identical on 3.
 | What you see | What to do |
 | --- | --- |
 | `Address already in use` | A publisher is still open somewhere. Find its window, and press Ctrl+C |
+| `pip` stops with `not enough bytes were received`, `Read timed out` or `Connection broken` | The connection broke off. Nothing is damaged. Type the same line again, and once more if need be |
 | `gave up after 4 tries: the connection was lost`, at once each time | The publisher is not running. Start it in the other window |
 | `RATES_URL is not set` | Switch the settings on: `set -a; source .env; set +a` |
 | `No module named requests` | Switch your environment on: `source .venv/bin/activate` |
 | `NOT ON THE LIST`, and two dates | The day is a weekend or a holiday, or it is too old. Today's rates come in the evening. Choose a working day between the two dates that the message names |
+| `gave up after 4 tries`, when you ask the bank | The bank does not answer, or your internet is off. Try later, or use the two saved days, as at the end of Part C |
 | `could not prove who it is` | Read section 10.9. Look at your computer's clock first |

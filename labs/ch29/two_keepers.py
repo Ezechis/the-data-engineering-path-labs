@@ -1,7 +1,7 @@
 """Two people change the same table at the same moment.
 
-    python3 two_keepers.py                       a page is written only if its number is free
-    python3 two_keepers.py --without-asking      and if nobody looks whether it is?
+    python two_keepers.py                       a page is written only if its number is free
+    python two_keepers.py --without-asking      and if nobody looks whether it is?
 """
 
 import sys

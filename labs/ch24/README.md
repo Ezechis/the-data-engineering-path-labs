@@ -12,6 +12,7 @@ Time: about 1 hour 15 minutes. You need Lab 23, which made the environment for t
 | --- | --- |
 | `data/quiet_day.csv` | How much twelve shares changed on a day when only seven were traded |
 | `books.py`, `data/partners_old.csv` | One file, and four code books |
+| `which_bytes.py` | Which bytes three old code books refuse |
 | `data/names.csv` | One name, written down four times |
 | `amounts.py`, `dashes.py` | A reader for amounts, and the four short lines that look alike |
 | `moments.py` | Turns a time on somebody's wall into a moment, or refuses |
@@ -41,12 +42,12 @@ cd labs/ch24
 source ../ch23/.venv/bin/activate
 ```
 
-**In Git Bash on Windows**, write `source ../ch23/.venv/Scripts/activate`, and `python` for `python3`.
+**In Git Bash on Windows**, write `source ../ch23/.venv/Scripts/activate`.
 
 Steps 1 to 11 and Step 15 work in any DuckDB that you start in this folder. Steps 12 to 14 need the table:
 
 ```
-python3 read_prices.py read data/price_list_2026-03-16.csv data/price_list_2026-03-17.csv
+python read_prices.py read data/price_list_2026-03-16.csv data/price_list_2026-03-17.csv
 cat tables.sql load.sql | duckdb prices.duckdb
 duckdb prices.duckdb
 ```
@@ -74,16 +75,18 @@ Answer the three questions in the chapter. The answers are in `answers.sql`.
 | --- | --- |
 | **You need** | The project as Lab 23 left it, with everything committed on `main`. Ada's last commit there is called *Bring in the inflation figures, one row for each*, and `git log --oneline -1` shows yours |
 | **Folder** | `~/naija-markets` |
-| **Environment** | The project's own. Type `deactivate` to leave the lab's, then `cd ~/naija-markets` and `source .venv/bin/activate` |
-| **Should match the book** | 118 lines accepted and 2 refused, the same two holes, and `109 passed` |
+| **Environment** | The project's own. The first lines below go to the project and switch it on |
+| **Should match the book** | 118 lines accepted and 2 refused, the same two holes, and `116 passed` |
 | **May differ** | The two months that look alike, if the list has been put right since |
 | **If it goes wrong** | `bash make_db.sh` reads all the lists again. You are on a branch, so `main` is safe. `labs/project/README.md` shows how to begin a step again |
 | **If you skipped Lab 23** | `labs/project/README.md` gives you the project as it stood at the end of Lab 23 |
 
-With the project's environment switched on:
+Go to your project, switch its environment on, and make a branch:
 
 ```
 LAB=~/the-data-engineering-path-labs/labs/ch24
+cd ~/naija-markets
+source .venv/bin/activate
 git switch -c prices
 cp -r $LAB/project/price_lists raw/
 cp $LAB/{amounts,read_prices}.py $LAB/project/check_answers.py src/
@@ -107,10 +110,11 @@ Then look at what was refused, ask the questions in the chapter, run the tests, 
 | What you see | What to do |
 | --- | --- |
 | `duckdb: command not found`, or `No module named …` | The environment is off. Switch it on, as in the first table. You have to do that in every new window |
+| `pip` stops with `not enough bytes were received`, `Read timed out` or `Connection broken` | The connection broke off. Nothing is damaged. Type the same line again, and once more if need be |
 | `../ch23/.venv/bin/activate: No such file or directory` | You have not made the environment of Lab 23. Make one here: `python3 -m venv .venv`, `source .venv/bin/activate`, `python -m pip install -r requirements.txt` |
 | `Table with name … already exists` | The database has been made already. Leave DuckDB with `.quit`, delete the lab's `.duckdb` file, and make it again |
 | `Could not set lock on file`, or `being used by another process` | The database is open in another window. Type `.quit` there |
-| `diff` prints lines | Look at the first one. If it is about a version, `python -m pip install -r requirements.txt` gives you the book's. If it is a file, `git status` shows whether you have changed it, and `git restore .` in the lab's folder takes that back |
+| `diff` prints lines | Look at the first one. If it is about a version, `python -m pip install -r requirements.txt` gives you the book's. If it is a file, `git status` shows whether you have changed it. `git restore`, with the name of that file, puts the book's back and **throws your changes away**. So copy the file to another folder first, if there is something of yours in it |
 | `cp: cannot stat …` in Part C | `LAB` is not set in this window, or your lab files are somewhere else. Type the `LAB=` line again, and look with `ls $LAB` |
 | `a branch named … already exists` | You have begun this step before. `labs/project/README.md` shows how to begin it again |
 

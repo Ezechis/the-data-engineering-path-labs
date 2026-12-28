@@ -32,8 +32,8 @@ section "13.8 A list with a blank in it"
 step 23 24
 
 section "13.9 Proving it"
-run 'python3 roll_call.py'
-run 'python3 -m pytest -q'
+run 'python roll_call.py'
+run 'python -m pytest -q'
 
 section "Break it on purpose"
 broken 1 2 3 4

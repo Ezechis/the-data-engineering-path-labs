@@ -2,7 +2,7 @@
 CREATE TABLE decided AS SELECT * FROM sheet;
 
 -- What people decided, after asking. The names and dates are in the chapter.
-UPDATE decided SET extension = '214' WHERE broker = 'Ngozi Eze';
+UPDATE decided SET extension = '214' WHERE broker = 'Nkiru Eke';
 UPDATE decided SET city = 'Asaba' WHERE client = 'Chidinma Okeke';
 UPDATE decided SET company = 'Beta Oil Plc' WHERE symbol = 'BETAOIL';
 

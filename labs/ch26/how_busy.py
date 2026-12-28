@@ -1,7 +1,7 @@
 """One server, and requests that come when they like. How long do they wait?
 
-    python3 how_busy.py              from half busy to nearly full
-    python3 how_busy.py 40 42        only these, in requests per second
+    python how_busy.py              from half busy to nearly full
+    python how_busy.py 40 42        only these, in requests per second
 
 One request needs 20 milliseconds of the server's time on average, so it can do 50 in a second.
 --needs 10 makes the work half as long.
@@ -19,7 +19,8 @@ def percentile(waits: list[float], share: float) -> float:
     return sorted(waits)[math.ceil(share * len(waits)) - 1]
 
 
-def one_server(per_second: float, needs_ms: float = 20, requests: int = REQUESTS) -> list[tuple[float, float]]:
+def one_server(per_second: float, needs_ms: float = 20, requests: int = REQUESTS,
+               varies: bool = True) -> list[tuple[float, float]]:
     """Return when each request came and when it was done, in milliseconds."""
     chance = random.Random(26)
     now = free = 0.0
@@ -27,7 +28,7 @@ def one_server(per_second: float, needs_ms: float = 20, requests: int = REQUESTS
     for _ in range(requests):
         now += chance.expovariate(per_second / 1000)
         # It begins when it has come and the one before it is done, whichever is later.
-        free = max(now, free) + chance.expovariate(1 / needs_ms)
+        free = max(now, free) + (chance.expovariate(1 / needs_ms) if varies else needs_ms)
         done.append((now, free))
     return done
 

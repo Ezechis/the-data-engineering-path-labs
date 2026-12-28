@@ -1,6 +1,6 @@
 """Read an amount as somebody has written it, or say why not.
 
-    python3 amounts.py        shows what becomes of ten amounts
+    python amounts.py        shows what becomes of ten amounts
 """
 
 import re

@@ -4,8 +4,8 @@
 -- Step 1: the sheet, or as much of it as fits
 SELECT line, client, city, broker, extension AS ext, symbol, quantity FROM sheet ORDER BY line;
 
--- Step 2: which extension does Ngozi Eze have?
-SELECT extension, count(*) AS lines FROM sheet WHERE broker = 'Ngozi Eze' GROUP BY extension ORDER BY lines DESC;
+-- Step 2: which extension does Nkiru Eke have?
+SELECT extension, count(*) AS lines FROM sheet WHERE broker = 'Nkiru Eke' GROUP BY extension ORDER BY lines DESC;
 
 -- Step 3: a new broker, who has not traded yet
 BEGIN;
@@ -47,9 +47,9 @@ INSERT INTO brokers VALUES (3, 'Tola Ajayi', '233');
 DELETE FROM trades WHERE trade_id = 'K-0010';
 SELECT name, city FROM clients WHERE name = 'Nkechi Umeh';
 
--- Step 12: Ngozi Eze gets another extension
+-- Step 12: Nkiru Eke gets another extension
 .changes on
-UPDATE brokers SET extension = '219' WHERE name = 'Ngozi Eze';
+UPDATE brokers SET extension = '219' WHERE name = 'Nkiru Eke';
 .changes off
 SELECT DISTINCT broker, extension FROM sheet_again ORDER BY broker;
 

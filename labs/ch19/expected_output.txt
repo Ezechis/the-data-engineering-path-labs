@@ -5,28 +5,28 @@ SELECT line, client, city, broker, extension AS ext, symbol, quantity FROM sheet
 │ line  │     client     │  city   │   broker   │   ext   │   symbol   │ quantity │
 │ int32 │    varchar     │ varchar │  varchar   │ varchar │  varchar   │  int32   │
 ├───────┼────────────────┼─────────┼────────────┼─────────┼────────────┼──────────┤
-│     1 │ Chidinma Okeke │ Asaba   │ Ngozi Eze  │ 214     │ BETAOIL    │      400 │
+│     1 │ Chidinma Okeke │ Asaba   │ Nkiru Eke  │ 214     │ BETAOIL    │      400 │
 │     2 │ Musa Danjuma   │ Zaria   │ Sadiq Bala │ 230     │ DELTAFOODS │     5000 │
-│     3 │ Grace Effiong  │ Calabar │ Ngozi Eze  │ 214     │ CHIBANK    │     1000 │
-│     4 │ Chidinma Okeke │ Asaba   │ Ngozi Eze  │ 214     │ DELTAFOODS │     3000 │
+│     3 │ Grace Effiong  │ Calabar │ Nkiru Eke  │ 214     │ CHIBANK    │     1000 │
+│     4 │ Chidinma Okeke │ Asaba   │ Nkiru Eke  │ 214     │ DELTAFOODS │     3000 │
 │     5 │ Bashir Lawal   │ Sokoto  │ Sadiq Bala │ 230     │ ALPHACEM   │      200 │
 │     6 │ Chidinma Okeke │ Asaba   │ Sadiq Bala │ 230     │ CHIBANK    │      800 │
-│     7 │ Grace Effiong  │ Calabar │ Ngozi Eze  │ 214     │ BETAOIL    │      250 │
+│     7 │ Grace Effiong  │ Calabar │ Nkiru Eke  │ 214     │ BETAOIL    │      250 │
 │     8 │ Musa Danjuma   │ Zaria   │ Sadiq Bala │ 230     │ DELTAFOODS │     2000 │
-│     9 │ Chidinma Okeke │ Asaba   │ Ngozi Eze  │ 241     │ BETAOIL    │      300 │
-│    10 │ Nkechi Umeh    │ Enugu   │ Ngozi Eze  │ 214     │ ALPHACEM   │      150 │
+│     9 │ Chidinma Okeke │ Asaba   │ Nkiru Eke  │ 241     │ BETAOIL    │      300 │
+│    10 │ Nkechi Umeh    │ Enugu   │ Nkiru Eke  │ 214     │ ALPHACEM   │      150 │
 │    11 │ Musa Danjuma   │ Zaria   │ Sadiq Bala │ 230     │ CHIBANK    │     1200 │
-│    12 │ Chidinma Okeke │ Onitsha │ Ngozi Eze  │ 214     │ ALPHACEM   │      100 │
-│    13 │ Grace Effiong  │ Calabar │ Ngozi Eze  │ 241     │ DELTAFOODS │     4000 │
-│    14 │ Chidinma Okeke │ Asaba   │ Ngozi Eze  │ 214     │ DELTAFOODS │     1000 │
+│    12 │ Chidinma Okeke │ Onitsha │ Nkiru Eke  │ 214     │ ALPHACEM   │      100 │
+│    13 │ Grace Effiong  │ Calabar │ Nkiru Eke  │ 241     │ DELTAFOODS │     4000 │
+│    14 │ Chidinma Okeke │ Asaba   │ Nkiru Eke  │ 214     │ DELTAFOODS │     1000 │
 │    15 │ Bashir Lawal   │ Sokoto  │ Sadiq Bala │ 230     │ BETAOIL    │      500 │
 │    16 │ Musa Danjuma   │ Zaria   │ Sadiq Bala │ 230     │ BETAOIL    │      350 │
-│    17 │ Chidinma Okeke │ Asaba   │ Ngozi Eze  │ 214     │ CHIBANK    │      300 │
-│    18 │ Grace Effiong  │ Calabar │ Ngozi Eze  │ 214     │ CHIBANK    │      500 │
+│    17 │ Chidinma Okeke │ Asaba   │ Nkiru Eke  │ 214     │ CHIBANK    │      300 │
+│    18 │ Grace Effiong  │ Calabar │ Nkiru Eke  │ 214     │ CHIBANK    │      500 │
 └───────┴────────────────┴─────────┴────────────┴─────────┴────────────┴──────────┘
   18 rows                                                               7 columns
 
-SELECT extension, count(*) AS lines FROM sheet WHERE broker = 'Ngozi Eze' GROUP BY extension ORDER BY lines DESC;
+SELECT extension, count(*) AS lines FROM sheet WHERE broker = 'Nkiru Eke' GROUP BY extension ORDER BY lines DESC;
 ┌───────────┬───────┐
 │ extension │ lines │
 │  varchar  │ int64 │
@@ -66,7 +66,7 @@ FROM sheet GROUP BY broker HAVING count(DISTINCT extension) > 1;
 │  broker   │ extensions │  which  │
 │  varchar  │   int64    │ varchar │
 ├───────────┼────────────┼─────────┤
-│ Ngozi Eze │          2 │ 214 241 │
+│ Nkiru Eke │          2 │ 214 241 │
 └───────────┴────────────┴─────────┘
 
 SELECT client, count(DISTINCT city) AS cities, count(DISTINCT broker) AS brokers
@@ -124,7 +124,7 @@ SELECT * FROM brokers ORDER BY broker_id;
 │ broker_id │    name    │ extension │
 │   int32   │  varchar   │  varchar  │
 ├───────────┼────────────┼───────────┤
-│         1 │ Ngozi Eze  │ 214       │
+│         1 │ Nkiru Eke  │ 214       │
 │         2 │ Sadiq Bala │ 230       │
 └───────────┴────────────┴───────────┘
 SELECT * FROM clients ORDER BY client_no;
@@ -165,7 +165,7 @@ SELECT name, city FROM clients WHERE name = 'Nkechi Umeh';
 
 (questions.sql, Step 12)
 .changes on
-UPDATE brokers SET extension = '219' WHERE name = 'Ngozi Eze';
+UPDATE brokers SET extension = '219' WHERE name = 'Nkiru Eke';
 changes:   1   total_changes: 1
 .changes off
 SELECT DISTINCT broker, extension FROM sheet_again ORDER BY broker;
@@ -173,7 +173,7 @@ SELECT DISTINCT broker, extension FROM sheet_again ORDER BY broker;
 │   broker   │ extension │
 │  varchar   │  varchar  │
 ├────────────┼───────────┤
-│ Ngozi Eze  │ 219       │
+│ Nkiru Eke  │ 219       │
 │ Sadiq Bala │ 230       │
 └────────────┴───────────┘
 
@@ -228,7 +228,7 @@ ORDER BY line;
 │    16 │ Zaria, 230, Beta Oil Plc, 33375.00       │ Zaria, 230, Beta Oil Plc, 33775.00      │
 └───────┴──────────────────────────────────────────┴─────────────────────────────────────────┘
 
-$ python3 -m pytest -q
+$ python -m pytest -q
 ...........                                                              [100%]
 11 passed
 
@@ -317,7 +317,7 @@ SELECT * FROM brokers ORDER BY broker_id;
 │ broker_id │     name     │ extension │
 │   int32   │   varchar    │  varchar  │
 ├───────────┼──────────────┼───────────┤
-│         1 │ Ngozi Eze    │ 214       │
+│         1 │ Nkiru Eke    │ 214       │
 │         2 │ Sadiq Bala   │ 230       │
 │         4 │ Uche Nna     │ 234       │
 │         6 │ Amaka Obiora │ 236       │

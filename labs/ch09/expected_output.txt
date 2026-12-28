@@ -144,13 +144,13 @@ line 12: buying '1,596.23' is not a number
 
 ==== 9.9 Tests ====
 
-$ python3 -m pytest -q
+$ python -m pytest -q
 ..................                                                       [100%]
 18 passed
 
 (In nano, in ratesparser/summary.py: change sum(rates) / len(rates) to sum(rates[:2]) / 2)
 
-$ python3 -m pytest -q --tb=short
+$ python -m pytest -q --tb=short
 .F................                                                       [100%]
 =================================== FAILURES ===================================
 _______________________ test_the_average_uses_every_rate _______________________
@@ -165,7 +165,7 @@ FAILED tests/test_ratesparser.py::test_the_average_uses_every_rate
 
 ==== 9.10 Messages for the night ====
 
-$ python3 -m ratesparser data/cbn_sample.csv --verbose > averages.txt
+$ python -m ratesparser data/cbn_sample.csv --verbose > averages.txt
 INFO ratesparser.parse: read 12 rows from cbn_sample.csv
 
 $ cat averages.txt
@@ -178,7 +178,7 @@ YUAN/RENMINBI    3 rates, average 211.1333
 
 (Write the test, in tests/test_duplicates.py)
 
-$ python3 -m pytest -q --tb=no
+$ python -m pytest -q --tb=no
 F..................                                                      [100%]
 =========================== short test summary info ============================
 FAILED tests/test_duplicates.py::test_the_same_currency_twice_in_a_day_is_refused
@@ -186,7 +186,7 @@ FAILED tests/test_duplicates.py::test_the_same_currency_twice_in_a_day_is_refuse
 
 (Write the rule, in ratesparser/parse.py)
 
-$ python3 -m pytest -q
+$ python -m pytest -q
 ...................                                                      [100%]
 19 passed
 
@@ -194,7 +194,7 @@ $ python3 -m pytest -q
 
 (Mistake 1. Go through a float)
 
-$ python3 -m pytest -q --tb=no
+$ python -m pytest -q --tb=no
 F..FFF............                                                       [100%]
 =========================== short test summary info ============================
 FAILED tests/test_ratesparser.py::test_a_good_row_becomes_exact_values
@@ -203,29 +203,29 @@ FAILED tests/test_ratesparser.py::test_a_bad_number_is_refused[1,547.70]
 FAILED tests/test_ratesparser.py::test_a_bad_number_is_refused[]
 4 failed, 14 passed
 
-$ python3 -m ratesparser data/cbn_sample.csv --currency euro
+$ python -m ratesparser data/cbn_sample.csv --currency euro
 EURO             3 rates, average 1593.6667
 
 (Mistake 2. Forget the mark at the front of the file)
 
-$ python3 -m pytest -q --tb=no
+$ python -m pytest -q --tb=no
 ..F...............                                                       [100%]
 =========================== short test summary info ============================
 FAILED tests/test_ratesparser.py::test_a_file_saved_by_a_spreadsheet_gives_the_same_rows
 1 failed, 17 passed
 
-$ python3 -m ratesparser data/cbn_sample_excel.csv
+$ python -m ratesparser data/cbn_sample_excel.csv
 ERROR: cbn_sample_excel.csv line 1: the headings are ['\ufeffrate_date', 'currency', 'buying', 'central', 'selling'], expected ['rate_date', 'currency', 'buying', 'central', 'selling']
 
 (Mistake 3. Pass over what is wrong)
 
-$ python3 -m ratesparser data/bad_rates.csv; echo $?
+$ python -m ratesparser data/bad_rates.csv; echo $?
 POUNDS STERLING  2 rates, average 1888.6750
 US DOLLAR        2 rates, average 1546.7750
 YUAN/RENMINBI    2 rates, average 211.2250
 0
 
-$ python3 -m pytest -q --tb=no
+$ python -m pytest -q --tb=no
 ...FFFFFFFFFF.....                                                       [100%]
 =========================== short test summary info ============================
 FAILED tests/test_ratesparser.py::test_a_bad_number_is_refused[n/a]

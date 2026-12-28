@@ -148,7 +148,7 @@ SELECT balance_ngn FROM cash WHERE client_no = '0004127';
 │     199000.00 │
 └───────────────┘
 
-$ python3 power_cut.py
+$ python power_cut.py
 no transaction, cut after the first change      100 shares   150,000.00 naira
 in a transaction, cut after the first change    600 shares   150,000.00 naira
 in a transaction, cut before COMMIT             600 shares   150,000.00 naira
@@ -233,7 +233,7 @@ WHERE trade_date = '2026-01-26' ORDER BY trade_id;
 
 ==== 18.9 Proving it ====
 
-$ python3 -m pytest -q
+$ python -m pytest -q
 ......                                                                   [100%]
 6 passed
 
@@ -330,6 +330,14 @@ SELECT client_no, name, city FROM clients WHERE city = 'Zaria' ORDER BY client_n
 │ 0046190   │ Ibrahim Sani │ Zaria   │
 │ 0093321   │ Musa Danjuma │ Zaria   │
 └───────────┴──────────────┴─────────┘
+
+==== Your own piece ====
+
+$ python yours.py sample/first_try.sql
+first_try.sql: NOT YET. the list had a broken line, and 26 January is left with 0 orders. It had 2. All or nothing
+
+$ python yours.py sample/orders_again.sql
+orders_again.sql works. Twice is the same as once, and a broken list changes nothing
 
 ==== Second reading ====
 

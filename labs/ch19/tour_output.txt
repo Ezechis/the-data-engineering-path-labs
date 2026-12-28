@@ -50,8 +50,8 @@ CHECK constraint failed on table "clients" with expression CHECK(regexp_full_mat
 made work/markets.duckdb
 
 (.venv) $ python -m pytest -q
-...............................................................          [100%]
-63 passed in 5.21s
+......................................................................   [100%]
+70 passed in 15.35s
 
 (.venv) $ git add docs sql tests
 
@@ -63,8 +63,8 @@ Switched to branch 'main'
 (.venv) $ git merge -q design
 
 (.venv) $ git branch -d design
-Deleted branch design (was dff0558).
+Deleted branch design (was 658a659).
 
 (.venv) $ git log --oneline -1
-dff0558 (HEAD -> main) Say why each table is there, and what a client number looks like
+658a659 (HEAD -> main) Say why each table is there, and what a client number looks like
 

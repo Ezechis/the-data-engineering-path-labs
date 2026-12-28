@@ -1,9 +1,9 @@
 """Keep what arrives, exactly as it came, and see later that nobody has touched it.
 
-    python3 land.py keep SOURCE DAY FILE [--arrived DAY]    put a copy into raw/
-    python3 land.py newest SOURCE [--each-day]              say where the newest copy is
-    python3 land.py check                                   is everything still as it came?
-    python3 land.py compare FOLDER                          has each file in there a copy in raw/?
+    python land.py keep SOURCE DAY FILE [--arrived DAY]    put a copy into raw/
+    python land.py newest SOURCE [--each-day]              say where the newest copy is
+    python land.py check                                   is everything still as it came?
+    python land.py compare FOLDER                          is each file of that folder in raw/?
 
 The first copy is raw/SOURCE/DAY/1/FILE. If another one comes for the same day, it goes into 2, and
 so on. Nothing is ever replaced. raw/arrived.csv has a line for each copy, with its fingerprint.
@@ -12,6 +12,7 @@ so on. Nothing is ever replaced. raw/arrived.csv has a line for each copy, with 
 import argparse
 import csv
 import io
+import re
 import sys
 from datetime import date
 from hashlib import sha256
@@ -21,6 +22,7 @@ import safely
 
 RAW = Path("raw")
 REGISTER = RAW / "arrived.csv"
+DAY_IN_A_NAME = re.compile(r"\d{4}-\d{2}-\d{2}")
 HEADINGS = ["source", "day", "copy", "arrived", "bytes", "sha256", "file"]
 
 
@@ -76,10 +78,16 @@ def faults() -> list[str]:
 
 
 def without_a_copy(folder: Path) -> tuple[int, list[str]]:
-    """Count the files of a folder, and name each one that has no copy in raw/ with the same contents."""
-    kept = {sha256(Path(line["file"]).read_bytes()).hexdigest() for line in register() if Path(line["file"]).exists()}
+    """Count the files of a folder, and name each one that is not in raw/ with its name, its day and its contents."""
+    kept = {(Path(line["file"]).name, line["day"], sha256(Path(line["file"]).read_bytes()).hexdigest())
+            for line in register() if Path(line["file"]).exists()}
     files = sorted(path for path in folder.rglob("*") if path.is_file())
-    return len(files), [path.as_posix() for path in files if sha256(path.read_bytes()).hexdigest() not in kept]
+
+    def is_kept(path: Path) -> bool:
+        contents, day = sha256(path.read_bytes()).hexdigest(), DAY_IN_A_NAME.search(path.name)
+        return any((name, body) == (path.name, contents) and (day is None or day[0] == kept_for)
+                   for name, kept_for, body in kept)
+    return len(files), [path.as_posix() for path in files if not is_kept(path)]
 
 
 def main(words: list[str] | None = None) -> int:
@@ -113,8 +121,8 @@ def main(words: list[str] | None = None) -> int:
         return 0
     if options.asked == "compare":
         many, alone = without_a_copy(options.folder)
-        print("\n".join(f"NO COPY IN raw/: {name}" for name in alone)
-              or f"{many} files in {options.folder}, and each has a copy in raw/ with the same contents")
+        print("\n".join(f"NOT IN raw/: {name}" for name in alone)
+              or f"{many} files in {options.folder}, and each is in raw/ with the same name and the same contents")
         return 1 if alone or not many else 0
     found = faults()
     print("\n".join(found) or f"{len(register())} files, all as they came")

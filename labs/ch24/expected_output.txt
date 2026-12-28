@@ -35,11 +35,18 @@ FROM 'data/quiet_day.csv';
 
 ==== 24.3 Which code book? ====
 
-$ python3 books.py
+$ python books.py
 utf-8      stops at byte 20, which is e9
 cp1252     Café Brokers,Abidjan,£1200
 mac_roman  CafÈ Brokers,Abidjan,£1200
 cp437      CafΘ Brokers,Abidjan,ú1200
+
+$ python which_bytes.py
+cp1252     has no character for: 81 8d 8f 90 9d
+mac_roman  has no character for: none
+cp437      has no character for: none
+Adébáyọ̀, read as cp1252: stops at the byte 8d
+Ọlá, read as cp1252: á»ŒlÃ¡
 
 $ duckdb -c "FROM 'data/partners_old.csv'" 2>&1 | head -n 3
 Invalid Input Error: CSV Error on Line: 2
@@ -96,7 +103,7 @@ FROM 'data/names.csv';
 
 ==== 24.5 How people write amounts ====
 
-$ python3 amounts.py
+$ python amounts.py
 written      point      comma
 ₦1,548.20    1548.20    refused
 1.548,20     refused    1548.20
@@ -109,7 +116,7 @@ written      point      comma
 1,23,000     refused    refused
 7.5O         refused    refused
 
-$ python3 dashes.py
+$ python dashes.py
 -      45   HYPHEN-MINUS
 −    8722   MINUS SIGN
 –    8211   EN DASH
@@ -156,7 +163,7 @@ SELECT TIMESTAMP '2026-10-25 01:30' AT TIME ZONE 'Europe/London' AT TIME ZONE 'U
 │ 2026-10-25 01:30:00 │ 2026-03-29 01:30:00 │
 └─────────────────────┴─────────────────────┘
 
-$ python3 moments.py
+$ python moments.py
 Python, if nobody asks: 2026-10-25 00:30 UTC
 REFUSED: 2026-03-29 01:30 was never there in Europe/London
 2026-07-01 01:30 in Europe/London is 2026-07-01 00:30 UTC
@@ -216,7 +223,7 @@ INDIGOINS,2.60,2.61,0.38,"800,000","2,088.00"
 JUTECO,9.80,-,-,-,-
 KOLATEL,251.00,254.00,1.20,"199,000","50,546.00"
 
-$ python3 read_prices.py read data/price_list_2026-03-13.csv
+$ python read_prices.py read data/price_list_2026-03-13.csv
 lists: 1, lines: 12, accepted: 8, refused: 4
   price_list_2026-03-13.csv, line 8, FOXPHARMA: '7.5O' is not an amount
   price_list_2026-03-13.csv, line 9, GAMMAPAPER: '1.234,50' is not an amount
@@ -229,7 +236,7 @@ day,symbol,previous,close,change_percent,volume,value_ngn
 2026-03-13,BETAOIL,98.10,,,0,0
 2026-03-13,CHIBANK,66.90,66.20,-1.05,1980000,131076000.00
 
-$ python3 read_prices.py read data/price_list_2026-03-16.csv data/price_list_2026-03-17.csv
+$ python read_prices.py read data/price_list_2026-03-16.csv data/price_list_2026-03-17.csv
 lists: 2, lines: 23, accepted: 23, refused: 0
 
 ==== 24.11 Does today look like yesterday? ====
@@ -268,19 +275,19 @@ WHERE t.day = '2026-03-17'
 │ FOXPHARMA │          7.35 │         73.50 │
 └───────────┴───────────────┴───────────────┘
 
-$ python3 -m pytest -q
+$ python -m pytest -q
 ....................................                                     [100%]
 36 passed
 
 ==== Break it on purpose ====
 
-$ python3 -c "print(open('data/partners_old.csv', encoding='utf-8', errors='ignore').read())"
+$ python -c "print(open('data/partners_old.csv', encoding='utf-8', errors='ignore').read())"
 partner,city,fee
 Caf Brokers,Abidjan,1200
 Mller & Shne,Lom,950
 
 
-$ python3 -c "from amounts import read_amount; print(read_amount('1,234', ','))"
+$ python -c "from amounts import read_amount; print(read_amount('1,234', ','))"
 1.234
 
 (break.sql, Step 1)
@@ -355,7 +362,7 @@ WHERE came_from IN ('web form', 'phone');
 
 ==== Second reading B. A text that was read with the wrong book ====
 
-$ python3 repair.py
+$ python repair.py
 spoilt:   â‚¦1,548.20 for CafÃ© Brokers
 bytes:    e2 82 a6 31 2c 35 34
 repaired: ₦1,548.20 for Café Brokers

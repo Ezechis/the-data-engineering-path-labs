@@ -25,12 +25,21 @@ def load(tmp_path, monkeypatch):
     for name in ["clients.sql", "trades.sql", "rates.sql", "published.sql"]:
         database.execute((PROJECT / "sql" / name).read_text(encoding="utf-8"))
 
-    def run(*rates: dict) -> list:
+    def arrive(*rates: dict) -> None:
         Path("raw/cbn_history.json").write_text(json.dumps(rates), encoding="utf-8")
+
+    def run(*rates: dict) -> list:
+        arrive(*rates)
         database.execute((PROJECT / "sql" / "history.sql").read_text(encoding="utf-8"))
         return database.execute("SELECT rate_date::VARCHAR, central FROM fx_rate ORDER BY rate_date").fetchall()
-    run.database = database
+    run.database, run.arrive = database, arrive
     return run
+
+
+def look(load, *rates: dict) -> list:
+    """Let a list arrive, do not load it, and return what checks/rates_that_changed.sql says about it."""
+    load.arrive(*rates)
+    return load.database.execute((PROJECT / "checks" / "rates_that_changed.sql").read_text(encoding="utf-8")).fetchall()
 
 
 def test_loading_twice_is_the_same_as_once(load):
@@ -52,5 +61,29 @@ def test_a_second_rate_that_disagrees_takes_the_day_away(load):
 def test_a_rate_that_is_no_longer_on_the_list_is_shown_and_not_thrown_away(load):
     both = load(rate(1, "2026-01-26", 1465), rate(2, "2026-01-27", 1440))
     assert load(rate(1, "2026-01-26", 1465)) == both
-    question = (PROJECT / "checks" / "rates_that_changed.sql").read_text(encoding="utf-8")
-    assert [(row[0], row[-1]) for row in load.database.execute(question).fetchall()] == [(2, "gone")]
+    assert look(load, rate(1, "2026-01-26", 1465)) == [(2, "gone", "all", "2026-01-27 US DOLLAR 1440.0000", None)]
+
+
+HERE = rate(1, "2026-01-27", 1440)
+DIFFERENCES = {
+    "nothing": ({}, []),
+    "the day": ({"ratedate": "2026-01-28"}, [("rate_date", "2026-01-27", "2026-01-28")]),
+    "the currency": ({"currency": "EURO"}, [("currency", "US DOLLAR", "EURO")]),
+    "buying": ({"buyingrate": "1439"}, [("buying", "1439.5000", "1439.0000")]),
+    "central": ({"centralrate": "1444"}, [("central", "1440.0000", "1444.0000")]),
+    "selling": ({"sellingrate": "1441"}, [("selling", "1440.5000", "1441.0000")]),
+}
+
+
+@pytest.mark.parametrize("field", DIFFERENCES)
+def test_a_look_before_the_load_shows_every_correction(load, field):
+    load(HERE)
+    change, expected = DIFFERENCES[field]
+    assert look(load, HERE | change) == [(1, "corrected", *difference) for difference in expected]
+
+
+def test_a_look_before_the_load_shows_what_is_new_and_changes_nothing(load):
+    before = load(HERE)
+    assert look(load, HERE, rate(2, "2026-01-28", 1441)) == [(2, "new", "all", None, "2026-01-28 US DOLLAR 1441.0000")]
+    assert load.database.execute("SELECT count(*) FROM published").fetchone() == (1,)
+    assert load(HERE) == before

@@ -1,6 +1,6 @@
 ==== 26.1 The average was fine ====
 
-$ python3 make_visits.py
+$ python make_visits.py
 wrote work/visits.csv: 33,032 visits
 
 $ head -n 3 work/visits.csv
@@ -144,7 +144,7 @@ FROM hours;
 
 ==== 26.6 Nearly full ====
 
-$ python3 how_busy.py
+$ python how_busy.py
 a second   busy   half wait up to   99 of 100 wait up to
       25    50%             27 ms                  182 ms
       30    60%             34 ms                  232 ms
@@ -154,9 +154,15 @@ a second   busy   half wait up to   99 of 100 wait up to
     47.5    95%            254 ms                2,291 ms
       49    98%            622 ms                3,676 ms
 
+$ python average_wait.py
+busy   the rule says   the work varies   always 20 ms
+ 50%           40 ms             40 ms          30 ms
+ 80%          100 ms             98 ms          60 ms
+ 90%          200 ms            192 ms         111 ms
+
 ==== 26.7 Something always breaks ====
 
-$ python3 try_again.py
+$ python try_again.py
 2 in 100 tries fail, each by itself:           2 requests lost
 2 minutes in 100, the power is away:       2,030 requests lost
 
@@ -187,12 +193,12 @@ LIMIT 3;
 
 ==== 26.10 Proving it ====
 
-$ python3 how_busy.py 40 42
+$ python how_busy.py 40 42
 a second   busy   half wait up to   99 of 100 wait up to
       40    80%             66 ms                  476 ms
       42    84%             82 ms                  591 ms
 
-$ python3 -m pytest -q
+$ python -m pytest -q
 ......                                                                   [100%]
 6 passed
 
@@ -213,7 +219,7 @@ LIMIT 3;
 │ 2026-03-03 │        385 │        0 │ true    │
 └────────────┴────────────┴──────────┴─────────┘
 
-$ python3 how_busy.py 40; python3 how_busy.py 80 --needs 10
+$ python how_busy.py 40; python how_busy.py 80 --needs 10
 a second   busy   half wait up to   99 of 100 wait up to
       40    80%             66 ms                  476 ms
 a second   busy   half wait up to   99 of 100 wait up to
@@ -246,14 +252,14 @@ LIMIT 1;
 │ 2026-03-31 │     1294.0 │ true    │
 └────────────┴────────────┴─────────┘
 
-$ python3 how_busy.py 50 55
+$ python how_busy.py 50 55
 a second   busy   half wait up to   99 of 100 wait up to
       50   100%          2,360 ms                5,928 ms
       55   110%         54,039 ms              104,120 ms
 
 ==== Second reading A. How many are waiting? ====
 
-$ python3 waiting.py
+$ python waiting.py
 a second   counted   a second x how long they stay
       25       1.0       25.1 x 0.040 s = 1.0
       40       4.0       40.2 x 0.099 s = 4.0
@@ -261,7 +267,7 @@ a second   counted   a second x how long they stay
 
 ==== Second reading B. When everybody asks again ====
 
-$ python3 everybody_again.py
+$ python everybody_again.py
 waiting after … seconds         10     14     20     30     40     60     90
 nobody asks again               40    200    140     40      0      0      0
 everybody asks three times      40    280    660  1,360  2,060  3,460  5,560

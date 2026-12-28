@@ -1,9 +1,29 @@
--- How does the newest list differ from what is here? Let src/agree.py write work/cbn_history.parquet first.
+-- How does the newest list differ from what is here? One row is one difference.
+-- Let src/agree.py write work/cbn_history.parquet first.
 -- 'gone' is here and no longer on the list. refresh.sh leaves it, and a person decides.
-SELECT coalesce(l.id, p.id) AS id, coalesce(l.ratedate, p.rate_date) AS rate_date,
-       coalesce(l.currency, p.currency) AS currency, p.central AS here, l.centralrate AS on_the_list,
-       CASE WHEN p.id IS NULL THEN 'new' WHEN l.id IS NULL THEN 'gone' ELSE 'corrected' END AS what
-FROM 'work/cbn_history.parquet' AS l
-FULL JOIN published AS p ON p.id = l.id
-WHERE p.id IS NULL OR l.id IS NULL OR p.central <> l.centralrate
-ORDER BY rate_date DESC, id;
+WITH list AS (
+    SELECT id, ratedate AS rate_date, currency, buyingrate AS buying, centralrate AS central, sellingrate AS selling
+    FROM 'work/cbn_history.parquet'
+),
+-- For a rate that is in both, five lines: one for each thing that a list can correct.
+differences AS (
+    SELECT p.id, f.field, f.here, f.on_the_list
+    FROM published AS p
+    JOIN list AS l ON l.id = p.id
+    CROSS JOIN LATERAL (VALUES
+        ('rate_date', CAST(p.rate_date AS VARCHAR), CAST(l.rate_date AS VARCHAR)),
+        ('currency',  p.currency,                   l.currency),
+        ('buying',    CAST(p.buying AS VARCHAR),    CAST(l.buying AS VARCHAR)),
+        ('central',   CAST(p.central AS VARCHAR),   CAST(l.central AS VARCHAR)),
+        ('selling',   CAST(p.selling AS VARCHAR),   CAST(l.selling AS VARCHAR))
+    ) AS f(field, here, on_the_list)
+    WHERE f.here IS DISTINCT FROM f.on_the_list
+)
+SELECT id, 'corrected' AS what, field, here, on_the_list FROM differences
+UNION ALL
+SELECT id, 'gone', 'all', concat_ws(' ', rate_date, currency, central), NULL
+FROM published WHERE id NOT IN (SELECT id FROM list)
+UNION ALL
+SELECT id, 'new', 'all', NULL, concat_ws(' ', rate_date, currency, central)
+FROM list WHERE id NOT IN (SELECT id FROM published)
+ORDER BY what, id, field;

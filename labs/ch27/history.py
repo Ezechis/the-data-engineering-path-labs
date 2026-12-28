@@ -1,6 +1,6 @@
 """Show every balance that a client has had. The book still knows them, until somebody tidies up.
 
-    python3 history.py 0001329
+    python history.py 0001329
 """
 
 import sys

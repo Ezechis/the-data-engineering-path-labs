@@ -308,7 +308,7 @@ SELECT month, count(*) AS orders FROM orders_lagos GROUP BY month ORDER BY month
 
 ==== 17.10 Proving it ====
 
-$ python3 -m pytest -q
+$ python -m pytest -q
 ......                                                                   [100%]
 6 passed
 

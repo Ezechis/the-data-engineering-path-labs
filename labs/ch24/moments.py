@@ -1,6 +1,6 @@
 """Turn a time on somebody's wall into a moment, or say why not.
 
-    python3 moments.py
+    python moments.py
 """
 
 from datetime import UTC, datetime

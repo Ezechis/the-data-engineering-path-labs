@@ -4,14 +4,18 @@ $ LAB=~/the-data-engineering-path-labs/labs/ch21
 
 $ source ~/naija-markets/.venv/bin/activate
 
-(.venv) $ python3 $LAB/carried.py
-python_adds     500,000 rows carried   1.20 seconds
-database_adds         4 rows carried   0.02 seconds
+(.venv) $ python $LAB/carried.py
+python_adds     500,000 rows carried   3.50 seconds
+database_adds         4 rows carried   0.24 seconds
 the same totals: True
 
 ==== Lab 21, Part C. One program that loads and reports ====
 
+(.venv) $ LAB=~/the-data-engineering-path-labs/labs/ch21
+
 (.venv) $ cd ~/naija-markets
+
+(.venv) $ source .venv/bin/activate
 
 (.venv) $ git switch -c month-report
 Switched to a new branch 'month-report'
@@ -49,8 +53,9 @@ Trades without a rate, which are not in the dollars: 0
 Say which month, like this: python src/month_report.py 2026-01
 
 (.venv) $ python -m pytest -q
-......................................................................   [100%]
-70 passed in 4.73s
+........................................................................ [ 93%]
+.....                                                                    [100%]
+77 passed in 8.74s
 
 (.venv) $ git add src tests
 
@@ -62,22 +67,22 @@ Switched to branch 'main'
 (.venv) $ git merge -q month-report
 
 (.venv) $ git branch -d month-report
-Deleted branch month-report (was 971fd82).
+Deleted branch month-report (was 9685ad9).
 
 (.venv) $ git log --oneline -1
-971fd82 (HEAD -> main) Load the rates and write a month's report in one program
+9685ad9 (HEAD -> main) Load the rates and write a month's report in one program
 
 ==== Second reading A. The same steps with PostgreSQL ====
 
 $ source ../ch12/.venv/bin/activate
 
-(.venv) $ python3 -m pip install -q "psycopg[binary]==3.3.6"
+(.venv) $ python -m pip install -q "psycopg[binary]==3.3.6"
 
 (.venv) $ export POSTGRES_PASSWORD=$(python3 -c 'import secrets; print(secrets.token_hex(16))')
 
 (.venv) $ docker compose up -d --wait db
 
-(.venv) $ python3 ../ch21/same_in_postgres.py
+(.venv) $ python ../ch21/same_in_postgres.py
 [('sade@example.org',)]
 after the block: 2
 deleted, and closed without a commit: 2

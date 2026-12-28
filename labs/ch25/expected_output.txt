@@ -1,6 +1,6 @@
 ==== 25.1 The only copy ====
 
-$ python3 spreadsheet.py data/accounts_2026-03-02.csv work/saved_again.csv
+$ python spreadsheet.py data/accounts_2026-03-02.csv work/saved_again.csv
 
 $ head -n 4 data/accounts_2026-03-02.csv
 account_no,name,opened_on,balance_ngn
@@ -26,13 +26,13 @@ LEFT JOIN read_csv('data/our_clients.csv', all_varchar = true) AS c ON c.client_
 
 ==== 25.3 Keep what came ====
 
-$ python3 land.py keep accounts 2026-03-02 data/accounts_2026-03-02.csv --arrived 2026-03-02
+$ python land.py keep accounts 2026-03-02 data/accounts_2026-03-02.csv --arrived 2026-03-02
 kept raw/accounts/2026-03-02/1/accounts_2026-03-02.csv
 
-$ python3 land.py keep accounts 2026-03-02 data/accounts_2026-03-02.csv
+$ python land.py keep accounts 2026-03-02 data/accounts_2026-03-02.csv
 the same as raw/accounts/2026-03-02/1/accounts_2026-03-02.csv
 
-$ for day in 02 03 04; do python3 land.py keep prices 2026-03-$day data/prices/2026-03-$day.csv --arrived 2026-03-$day; done
+$ for day in 02 03 04; do python land.py keep prices 2026-03-$day data/prices/2026-03-$day.csv --arrived 2026-03-$day; done
 kept raw/prices/2026-03-02/1/2026-03-02.csv
 kept raw/prices/2026-03-03/1/2026-03-03.csv
 kept raw/prices/2026-03-04/1/2026-03-04.csv
@@ -44,12 +44,12 @@ prices,2026-03-02,1,2026-03-02,121
 prices,2026-03-03,1,2026-03-03,145
 prices,2026-03-04,1,2026-03-04,136
 
-$ python3 land.py check
+$ python land.py check
 4 files, all as they came
 
 ==== 25.5 An agreement in writing ====
 
-$ python3 commas.py
+$ python commas.py
 the line:  0013350,"Bello, Kola and Sons",2020-06-30,98000.10
 cut up:    ['0013350', '"Bello', ' Kola and Sons"', '2020-06-30', '98000.10']
 read:      ['0013350', 'Bello, Kola and Sons', '2020-06-30', '98000.10']
@@ -65,7 +65,7 @@ SELECT 'Tuesday', typeof(account_no), min(account_no)::VARCHAR FROM 'data/accoun
 │ Tuesday │ BIGINT  │ 1000455 │
 └─────────┴─────────┴─────────┘
 
-$ python3 agree.py agreements/accounts.json "$(python3 land.py newest accounts)" work/accounts.parquet
+$ python agree.py agreements/accounts.json "$(python land.py newest accounts)" work/accounts.parquet
 accounts_2026-03-02.csv: as agreed, 6 lines
 
 SELECT * FROM 'work/accounts.parquet' LIMIT 3;
@@ -78,14 +78,14 @@ SELECT * FROM 'work/accounts.parquet' LIMIT 3;
 │ 0020981    │ Harmattan Logistics Ltd │ 2015-11-02 │    4310250.00 │
 └────────────┴─────────────────────────┴────────────┴───────────────┘
 
-$ python3 agree.py agreements/accounts.json work/saved_again.csv; echo $?
+$ python agree.py agreements/accounts.json work/saved_again.csv; echo $?
 saved_again.csv: REFUSED, 6 lines
   account_no is not VARCHAR like [0-9]{7} in 4 of the lines, such as '13350'
 1
 
 ==== 25.6 Rules for a document ====
 
-$ python3 documents.py agreements/company.schema.json data/companies.json
+$ python documents.py agreements/company.schema.json data/companies.json
 ALPHACEM    as agreed
 BETAOIL     as agreed
 CHIBANK     put aside
@@ -199,7 +199,7 @@ DESCRIBE FROM read_csv(['data/prices/2026-03-02.csv', 'data/prices/2026-03-03.cs
 
 ==== 25.9 Let it in, or say why not ====
 
-$ for day in 02 03 04 05; do python3 agree.py agreements/prices.json data/prices/2026-03-$day.csv; done
+$ for day in 02 03 04 05; do python agree.py agreements/prices.json data/prices/2026-03-$day.csv; done
 2026-03-02.csv: as agreed, 3 lines
 2026-03-03.csv: as agreed, 3 lines
   board is new. Nobody has agreed to it, so it stays behind
@@ -211,10 +211,10 @@ $ for day in 02 03 04 05; do python3 agree.py agreements/prices.json data/prices
   closing_price is new. Nobody has agreed to it, so it stays behind
   board is new. Nobody has agreed to it, so it stays behind
 
-$ python3 land.py keep prices 2026-03-04 data/prices_again/2026-03-04.csv --arrived 2026-03-05
+$ python land.py keep prices 2026-03-04 data/prices_again/2026-03-04.csv --arrived 2026-03-05
 kept raw/prices/2026-03-04/2/2026-03-04.csv
 
-$ for file in $(python3 land.py newest prices --each-day); do python3 agree.py agreements/prices_2.json $file work/prices/$(basename $file .csv).parquet; done
+$ for file in $(python land.py newest prices --each-day); do python agree.py agreements/prices_2.json $file work/prices/$(basename $file .csv).parquet; done
 2026-03-02.csv: as agreed, 3 lines
 2026-03-03.csv: as agreed, 3 lines
 2026-03-04.csv: as agreed, 3 lines
@@ -227,7 +227,7 @@ SELECT max(close) AS highest, count(*) AS lines, count(close) AS prices, count(b
 │        422.00 │     9 │      8 │      6 │
 └───────────────┴───────┴────────┴────────┘
 
-$ python3 agree.py agreements/prices_2.json data/prices/2026-03-06.csv; head -n 2 data/prices/2026-03-06.csv
+$ python agree.py agreements/prices_2.json data/prices/2026-03-06.csv; head -n 2 data/prices/2026-03-06.csv
 2026-03-06.csv: as agreed, 3 lines
 day,symbol,close,volume,board
 2026-03-06,ALPHACEM,423.00,99,Premium
@@ -248,7 +248,7 @@ SELECT (SELECT count(*) FROM 'big/prices.csv') AS in_csv,
 │ 200000 │     200000 │               0 │
 └────────┴────────────┴─────────────────┘
 
-$ python3 -m pytest -q
+$ python -m pytest -q
 .................                                                        [100%]
 17 passed
 
@@ -265,7 +265,7 @@ ORDER BY day, "copy";
 │ prices  │ 2026-03-04 │     2 │ 2026-03-05 │          1 │
 └─────────┴────────────┴───────┴────────────┴────────────┘
 
-$ python3 agree.py agreements/accounts_2.json data/accounts_2026-03-02.csv; python3 agree.py agreements/accounts_2.json data/accounts_2026-03-09.csv
+$ python agree.py agreements/accounts_2.json data/accounts_2026-03-02.csv; python agree.py agreements/accounts_2.json data/accounts_2026-03-09.csv
 accounts_2026-03-02.csv: as agreed, 6 lines
 accounts_2026-03-09.csv: as agreed, 3 lines
 
@@ -293,7 +293,7 @@ $ chmod u+w raw/accounts/2026-03-02/1/accounts_2026-03-02.csv
 
 $ sed -i 's/125000.50/125000.05/' raw/accounts/2026-03-02/1/accounts_2026-03-02.csv
 
-$ python3 land.py check
+$ python land.py check
 CHANGED: raw/accounts/2026-03-02/1/accounts_2026-03-02.csv
 
 $ head -n 100001 big/prices.csv > work/cut.csv; head -c 700000 big/prices.parquet > work/cut.parquet
@@ -309,15 +309,29 @@ SELECT count(*) AS lines FROM 'work/cut.csv';
 SELECT count(*) AS lines FROM 'work/cut.parquet';
 Invalid Input Error: No magic bytes found at end of file 'work/cut.parquet'
 
-$ python3 -c "from jsonschema import Draft202012Validator as V; print(V({'format': 'date'}).is_valid('31/02/2009'), V({'format': 'date'}, format_checker=V.FORMAT_CHECKER).is_valid('31/02/2009'))"
+$ python -c "from jsonschema import Draft202012Validator as V; print(V({'format': 'date'}).is_valid('31/02/2009'), V({'format': 'date'}, format_checker=V.FORMAT_CHECKER).is_valid('31/02/2009'))"
 True False
 
-$ python3 agree.py agreements/anything.json work/saved_again.csv
+$ python agree.py agreements/anything.json work/saved_again.csv
 saved_again.csv: as agreed, 6 lines
+
+==== Your own piece ====
+
+$ python yours.py sample/bureau.json
+The list of 2026-04-08 is good. The others are not.
+2026-04-08.csv: as agreed, 3 lines
+2026-04-09.csv: REFUSED, 3 lines
+  day is not DATE in 3 of the lines, such as '09/04/2026'
+2026-04-10.csv: REFUSED, 3 lines
+  buying is not DECIMAL(10,2) in 1 of the lines, such as '1,448.50'
+  selling is not DECIMAL(10,2) in 1 of the lines, such as '1,460.00'
+2026-04-13.csv: REFUSED, 3 lines
+  branch is not VARCHAR like [A-Z]{3}-[0-9]{2} in 1 of the lines, such as 'Abuja'
+bureau.json works. One is let in, and 3 are refused
 
 ==== Second reading A. An agreement that travels with the data ====
 
-$ python3 avro_prices.py
+$ python avro_prices.py
 1,000 prices: 41,893 bytes as JSON, and 12,933 as Avro
 a new field with a default: SHARE001 1.45 None
 a new field without one: REFUSED, No default value for field board in Price

@@ -36,14 +36,14 @@ exit code: 1
 (.venv) $ python -m pytest -q tests/test_questions.py | tail -n 3
 FAILED tests/test_questions.py::test_the_first_line_says_what_the_file_answers[final_report_v3_USE_THIS.sql]
 FAILED tests/test_questions.py::test_every_report_has_a_check - AssertionErro...
-2 failed, 17 passed in 7.59s
+2 failed, 17 passed in 7.34s
 
 (.venv) $ rm reports/final_report_v3_USE_THIS.sql
 
 (.venv) $ python -m pytest -q
-........................................................................ [ 81%]
-................                                                         [100%]
-88 passed in 8.48s
+........................................................................ [ 75%]
+.......................                                                  [100%]
+95 passed in 16.11s
 
 (.venv) $ git add src tests docs
 
@@ -55,8 +55,8 @@ Switched to branch 'main'
 (.venv) $ git merge -q checked-answers
 
 (.venv) $ git branch -d checked-answers
-Deleted branch checked-answers (was a2ae429).
+Deleted branch checked-answers (was c85b448).
 
 (.venv) $ git log --oneline -1
-a2ae429 (HEAD -> main) Check the answer of every report
+c85b448 (HEAD -> main) Check the answer of every report
 

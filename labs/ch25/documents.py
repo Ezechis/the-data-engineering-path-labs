@@ -1,6 +1,6 @@
 """Hold every company in a JSON file against the rules, and put aside those that break them.
 
-    python3 documents.py agreements/company.schema.json data/companies.json
+    python documents.py agreements/company.schema.json data/companies.json
 
 The good ones go into work/companies.jsonl, one on each line. The others go into aside/, with the reasons.
 """

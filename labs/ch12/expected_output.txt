@@ -267,13 +267,13 @@ SELECT count(symbol) AS symbols, count(DISTINCT symbol) AS different FROM trades
 
 ==== 12.10 Proving it ====
 
-$ python3 from_python.py
+$ python from_python.py
 ('T-1013', Decimal('97.30'), 'Adaeze Obi')
 ('T-1014', Decimal('12.80'), 'Kola Bello')
 (None,)
 Refused: Constraint Error: Duplicate key "client_no: 0013350" violates primary key constraint.
 
-$ python3 -m pytest -q
+$ python -m pytest -q
 ..........                                                               [100%]
 10 passed
 
@@ -377,7 +377,7 @@ ORDER BY c.client_no;
 
 (Write pricebook.sql until the tests pass. This is the answer in the folder answers)
 
-$ python3 -m pytest -q tests/pricebook.py
+$ python -m pytest -q tests/pricebook.py
 .........                                                                [100%]
 9 passed
 

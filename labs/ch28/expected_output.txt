@@ -1,6 +1,6 @@
 ==== 28.1 A report that reads everything ====
 
-$ python3 make_trades.py
+$ python make_trades.py
 wrote work/trades.csv: 200,000 trades, 23,452,351 bytes
 
 $ head -n 3 work/trades.csv
@@ -10,7 +10,7 @@ trade_no,traded_on,clock,symbol,side,quantity,price,client_no,broker,remark
 
 ==== 28.3 The same rows twice ====
 
-$ python3 two_ways.py
+$ python two_ways.py
 The month's report
   row by row:       1 file,  23,452,275 bytes read
   column by column: 4 files,  6,279,589 bytes read
@@ -21,7 +21,7 @@ One trade, with everything
 
 ==== 28.4 What stands side by side ====
 
-$ python3 pack.py
+$ python pack.py
 kilobytes    as text   a list     runs  numbers    steps
 trade_no    1,288.9  1,738.9  1,888.9    450.0     25.0*
 traded_on   2,200.0    150.7      0.9*   175.0     50.0
@@ -100,7 +100,7 @@ ORDER BY column_id;
 
 ==== 28.5 A handful at a time ====
 
-$ python3 handful.py
+$ python handful.py
       1 at a time: 1,000,000 calls,       3 values in memory
   2,048 at a time:       490 calls,   6,144 values in memory
 200,000 at a time:         5 calls, 600,000 values in memory
@@ -191,7 +191,7 @@ $ duckdb -c "EXPLAIN ANALYZE SELECT sum(quantity * price) FROM read_parquet('wor
 
 ==== 28.8 One order only ====
 
-$ python3 layouts.py
+$ python layouts.py
 blocks, kilobytes    March's report        one day      one share     one client
 one file, by time        4/10   331     1/10    68    10/10   455    10/10 1,380
 one file, by share       9/10   698     9/10   698     2/10    73    10/10 1,285
@@ -200,7 +200,7 @@ months, by share         4/12   283     4/12   283     3/12   109    12/12 1,406
 months, by client        4/12   344     4/12   344    12/12   583     3/12   336
 every layout gives the same answers: True
 
-$ python3 layouts.py --weighed
+$ python layouts.py --weighed
 megabytes in a month March's report        one day      one share     one client  together
 one file, by time                 0             27             27          8,280     8,335
 one file, by share                1            279              4          7,708     7,992
@@ -211,7 +211,7 @@ every layout gives the same answers: True
 
 ==== 28.9 Too many small files ====
 
-$ python3 compact.py arrive
+$ python compact.py arrive
 as they came           315 files, 3,624,002 bytes, 200,000 trades,  66,667 of them in January
 
 SELECT count(*) AS files, round(avg(num_rows)) AS "rows of each", round(avg(file_size_bytes)) AS "bytes of each",
@@ -228,7 +228,7 @@ $ duckdb -c "EXPLAIN ANALYZE SELECT sum(quantity * price) FROM 'work/arriving/*.
 │ Total Files Read: 315                    │
 │ Row Groups Scanned: 110 / 315            │
 
-$ python3 compact.py
+$ python compact.py
 in between             316 files, 4,370,462 bytes, 266,667 trades, 133,334 of them in January
 January is done        211 files, 3,162,426 bytes, 200,000 trades,  66,667 of them in January
 all three are done       3 files, 2,239,486 bytes, 200,000 trades,  66,667 of them in January
@@ -239,13 +239,13 @@ $ duckdb -c "EXPLAIN ANALYZE SELECT sum(quantity * price) AS march FROM 'work/ar
 
 ==== 28.10 Proving it ====
 
-$ python3 -m pytest -q
+$ python -m pytest -q
 ...............                                                          [100%]
 15 passed
 
 ==== Break it on purpose ====
 
-$ python3 break_it.py
+$ python break_it.py
 ORDER BY in the question, the files are in order: False
 ORDER_BY in the COPY, the files are in order:     True
 
@@ -255,7 +255,7 @@ $ duckdb -c "EXPLAIN ANALYZE SELECT sum(quantity * price) FROM 'work/arriving/*.
 
 ==== Second reading B. Thirteen bits for five thousand ====
 
-$ python3 bits.py 4127 5000
+$ python bits.py 4127 5000
 4,127 is 1000000011111
 5,000 is 1001110001000
 13 bits are enough up to 8,191, and 12 bits up to 4,095

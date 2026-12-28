@@ -13,7 +13,7 @@ Switched to a new branch 'refresh'
 Constraint Error:
 Duplicate key "id: 65815" violates primary key constraint.
 Constraint Error:
-Duplicate key "rate_date: 2026-01-09, currency: RIYAL" violates primary key constraint.
+Duplicate key "rate_date: 2026-01-05, currency: DANISH KRONA" violates primary key constraint.
 
 (.venv) $ cp $LAB/project/history.sql sql/
 
@@ -24,11 +24,25 @@ Duplicate key "rate_date: 2026-01-09, currency: RIYAL" violates primary key cons
 (.venv) $ cp $LAB/project/test_refresh.py tests/
 
 (.venv) $ duckdb work/markets.duckdb < checks/rates_that_changed.sql
-┌───────┬───────────┬──────────┬───────────────┬───────────────┬─────────┐
-│  id   │ rate_date │ currency │     here      │  on_the_list  │  what   │
-│ int32 │   date    │ varchar  │ decimal(12,4) │ decimal(12,4) │ varchar │
-└───────┴───────────┴──────────┴───────────────┴───────────────┴─────────┘
-                                  0 rows
+┌───────┬─────────┬─────────┬─────────┬─────────────┐
+│  id   │  what   │  field  │  here   │ on_the_list │
+│ int32 │ varchar │ varchar │ varchar │   varchar   │
+└───────┴─────────┴─────────┴─────────┴─────────────┘
+                       0 rows
+
+(.venv) $ cp work/markets.duckdb work/try.duckdb
+
+(.venv) $ duckdb work/try.duckdb -c "UPDATE published SET rate_date = '2026-01-28' WHERE currency = 'US DOLLAR' AND rate_date = '2026-01-27'"
+
+(.venv) $ duckdb work/try.duckdb < checks/rates_that_changed.sql
+┌───────┬───────────┬───────────┬────────────┬─────────────┐
+│  id   │   what    │   field   │    here    │ on_the_list │
+│ int32 │  varchar  │  varchar  │  varchar   │   varchar   │
+├───────┼───────────┼───────────┼────────────┼─────────────┤
+│ 60871 │ corrected │ rate_date │ 2026-01-28 │ 2026-01-27  │
+└───────┴───────────┴───────────┴────────────┴─────────────┘
+
+(.venv) $ rm work/try.duckdb
 
 (.venv) $ bash refresh.sh
 rates before: 63034, and now: 63034
@@ -47,8 +61,8 @@ rates before: 63034, and now: 63034
 └─────────────┴────────┴───────────────┴───────────────┴────────────────┘
 
 (.venv) $ python -m pytest -q
-.........................................................                [100%]
-57 passed in 5.07s
+................................................................         [100%]
+64 passed in 18.39s
 
 (.venv) $ git add checks sql tests refresh.sh
 
@@ -60,10 +74,10 @@ Switched to branch 'main'
 (.venv) $ git merge -q refresh
 
 (.venv) $ git branch -d refresh
-Deleted branch refresh (was 2f59aba).
+Deleted branch refresh (was 134f839).
 
 (.venv) $ git log --oneline -1
-2f59aba (HEAD -> main) Load the list again without building everything again
+134f839 (HEAD -> main) Load the list again without building everything again
 
 ==== Second reading B. Two people, one table ====
 

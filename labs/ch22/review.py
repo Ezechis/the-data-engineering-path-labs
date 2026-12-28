@@ -1,7 +1,7 @@
 """Ask the eight questions of a folder on a few rows, and compare with answers worked out by hand.
 
-    python3 review.py eight kind.sql
-    python3 review.py eight nasty.sql
+    python review.py eight kind.sql
+    python review.py eight nasty.sql
 """
 
 import sys

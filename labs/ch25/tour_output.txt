@@ -13,6 +13,9 @@ Switched to a new branch 'raw-layer'
 
 (.venv) $ cp -r $LAB/project/agreements .
 
+(.venv) $ find raw -type f | wc -l
+23
+
 (.venv) $ mv raw came
 
 (.venv) $ python src/land.py keep cbn_history 2026-12-26 came/cbn_history.json
@@ -21,7 +24,7 @@ kept raw/cbn_history/2026-12-26/1/cbn_history.json
 (.venv) $ python src/land.py keep cbn_inflation 2026-12-26 came/cbn_inflation.json
 kept raw/cbn_inflation/2026-12-26/1/cbn_inflation.json
 
-(.venv) $ for day in 2026-12-22 2026-12-23; do python src/land.py keep cbn_day $day came/cbn_$day.json; done
+(.venv) $ for list in came/cbn_20*.json; do python src/land.py keep cbn_day $(basename $list .json | cut -c 5-) $list; done
 kept raw/cbn_day/2026-12-22/1/cbn_2026-12-22.json
 kept raw/cbn_day/2026-12-23/1/cbn_2026-12-23.json
 
@@ -52,7 +55,11 @@ kept raw/price_lists/2026-01-30/1/2026-01-30.csv
 23 files, all as they came
 
 (.venv) $ python src/land.py compare came
-23 files in came, and each has a copy in raw/ with the same contents
+23 files in came, and each is in raw/ with the same name and the same contents
+
+(.venv) $ grep cbn_day raw/arrived.csv | cut -c 1-76
+cbn_day,2026-12-22,1,2026-12-28,32066,6e70625f26294ac2bc243791c6a2ee1ce666a9
+cbn_day,2026-12-23,1,2026-12-28,32066,6e70625f26294ac2bc243791c6a2ee1ce666a9
 
 (.venv) $ cp $LAB/project/{load,history,load_inflation}.sql sql/
 
@@ -137,49 +144,22 @@ trades_in_dollars.sql     nothing found
 dollars_by_day.sql        nothing found
 dollars_by_week.sql       nothing found
 days_compared.sql         nothing found
+                          average_before is blank in 1 of 14 rows
 dollar_five.sql           nothing found
 dollar_beside_prices.sql  nothing found
 trades_beside_close.sql   nothing found
+                          close is blank in 2 of 24 rows
+                          percent_away is blank in 2 of 24 rows
 
 (.venv) $ python -m pytest -q
-........................................................................ [ 59%]
-..................................................                       [100%]
-122 passed in 24.26s
-
-(.venv) $ rm -rf came work-before
+........................................................................ [ 54%]
+.............................................................            [100%]
+133 passed in 19.36s
 
 (.venv) $ git add .gitignore README.md make_db.sh refresh.sh agreements raw src sql checks reports docs tests
 
-(.venv) $ git status --short | head -n 40
-M  .gitignore
-M  README.md
-A  agreements/cbn_history.json
-A  agreements/cbn_inflation.json
-A  agreements/clients.json
-A  agreements/orders.json
-A  agreements/securities.json
-A  agreements/trades.json
-M  checks/rates_that_changed.sql
-M  docs/reading-rules.md
-M  make_db.sh
-A  raw/arrived.csv
-M  refresh.sh
-A  reports/dollar_beside_prices.sql
-M  sql/history.sql
-M  sql/load.sql
-M  sql/load_inflation.sql
-A  src/agree.py
-M  src/cbn_day.py
-D  src/cbn_history.py
-D  src/cbn_inflation.py
-M  src/check_answers.py
-A  src/fetch_list.py
-A  src/land.py
-M  tests/test_fetcher.py
-A  tests/test_home.py
-M  tests/test_inflation.py
-M  tests/test_questions.py
-M  tests/test_refresh.py
+(.venv) $ git diff --cached --name-only | grep raw
+raw/arrived.csv
 
 (.venv) $ git commit -q -m "Keep every file as it came, and hold it against what was agreed"
 
@@ -189,8 +169,14 @@ Switched to branch 'main'
 (.venv) $ git merge -q raw-layer
 
 (.venv) $ git branch -d raw-layer
-Deleted branch raw-layer (was d08c0df).
+Deleted branch raw-layer (was e4fe073).
+
+(.venv) $ git status --short
+?? came/
+?? work-before/
+
+(.venv) $ rm -rf came work-before
 
 (.venv) $ git log --oneline -1
-d08c0df (HEAD -> main) Keep every file as it came, and hold it against what was agreed
+e4fe073 (HEAD -> main) Keep every file as it came, and hold it against what was agreed
 

@@ -1,6 +1,6 @@
 """Do to a CSV file what a spreadsheet may do when you open it and save it: take figures for a number.
 
-    python3 spreadsheet.py data/accounts_2026-03-02.csv work/saved_again.csv
+    python spreadsheet.py data/accounts_2026-03-02.csv work/saved_again.csv
 """
 
 import csv

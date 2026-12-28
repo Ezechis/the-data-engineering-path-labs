@@ -1,6 +1,6 @@
 """Do two questions give the same rows? Compare the answers in both directions.
 
-    python3 side_by_side.py old.sql new.sql
+    python side_by_side.py old.sql new.sql
 """
 
 import sys

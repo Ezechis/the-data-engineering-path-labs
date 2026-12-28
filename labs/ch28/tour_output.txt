@@ -18,7 +18,7 @@ Switched to a new branch 'share'
 one file, by day            1   255,066         1 file, 266.2 kB         1 file, 270.9 kB
 one file, by currency       1   305,396         1 file, 313.3 kB         1 file, 321.2 kB
 the same, small blocks      1   183,234          1 file, 59.2 kB         1 file, 196.7 kB
-a folder for each year     26   251,148       26 files, 480.3 kB       26 files, 263.9 kB
+a folder for each year     26   251,148       26 files, 480.4 kB       26 files, 263.9 kB
 
 (.venv) $ python src/share.py
 rates.parquet        62,840 rows   183,234 bytes
@@ -106,9 +106,10 @@ inflation.parquet     2,296 rows     8,559 bytes
 5. **`share/`** holds the tables that other people may have,
 
 (.venv) $ python -m pytest -q
-........................................................................ [ 51%]
-...................................................................      [100%]
-139 passed in 59.72s
+........................................................................ [ 48%]
+........................................................................ [ 96%]
+......                                                                   [100%]
+150 passed in 46.68s
 
 (.venv) $ git status --short
  M README.md
@@ -126,10 +127,10 @@ Switched to branch 'main'
 (.venv) $ git merge -q share
 
 (.venv) $ git branch -d share
-Deleted branch share (was 66cac77).
+Deleted branch share (was dd0882c).
 
 (.venv) $ git log --oneline -1
-66cac77 (HEAD -> main) Share rates, prices and inflation as Parquet, and say how they are laid down
+dd0882c (HEAD -> main) Share rates, prices and inflation as Parquet, and say how they are laid down
 
 ==== Lab 28, Section 28.5. One plate, a tray, or everything ====
 
@@ -139,9 +140,9 @@ Deleted branch share (was 66cac77).
 wrote work/trades.csv: 200,000 trades, 23,452,351 bytes
 
 (.venv) $ python handful.py --time
-      1 at a time: 1,000,000 calls,       3 values in memory, 5.20 seconds
-  2,048 at a time:       490 calls,   6,144 values in memory, 0.29 seconds
-200,000 at a time:         5 calls, 600,000 values in memory, 0.34 seconds
+      1 at a time: 1,000,000 calls,       3 values in memory, 1.14 seconds
+  2,048 at a time:       490 calls,   6,144 values in memory, 0.06 seconds
+200,000 at a time:         5 calls, 600,000 values in memory, 0.17 seconds
 the same answer each time: True
 
 ==== Second reading A. The same report in PostgreSQL ====

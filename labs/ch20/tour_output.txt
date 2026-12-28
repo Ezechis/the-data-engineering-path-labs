@@ -1,6 +1,10 @@
 ==== Lab 20, Part C. Measure, and then decide ====
 
-(.venv) $ cd ~/naija-markets
+$ LAB=~/the-data-engineering-path-labs/labs/ch20
+
+$ cd ~/naija-markets
+
+$ source .venv/bin/activate
 
 (.venv) $ git switch -c speed
 Switched to a new branch 'speed'
@@ -12,20 +16,20 @@ Switched to a new branch 'speed'
 (.venv) $ cp $LAB/project/speed.md docs/
 
 (.venv) $ python src/how_long.py
-  0.109 s     15 rows  dollar_five
-  0.060 s     24 rows  trades_in_dollars
-  0.027 s     14 rows  days_compared
-  0.025 s      3 rows  dollars_by_week
-  0.020 s     14 rows  dollars_by_day
+  0.042 s     15 rows  dollar_five
+  0.017 s     24 rows  trades_in_dollars
+  0.010 s     14 rows  days_compared
+  0.009 s     14 rows  dollars_by_day
+  0.008 s      3 rows  dollars_by_week
 
 (.venv) $ duckdb work/markets.duckdb -c "CREATE INDEX published_by_day ON published (rate_date)"
 
 (.venv) $ python src/how_long.py
-  0.090 s     15 rows  dollar_five
-  0.049 s     24 rows  trades_in_dollars
-  0.028 s     14 rows  dollars_by_day
-  0.022 s     14 rows  days_compared
-  0.021 s      3 rows  dollars_by_week
+  0.032 s     15 rows  dollar_five
+  0.015 s     24 rows  trades_in_dollars
+  0.007 s     14 rows  days_compared
+  0.007 s      3 rows  dollars_by_week
+  0.007 s     14 rows  dollars_by_day
 
 (.venv) $ bash make_db.sh
 made work/markets.duckdb
@@ -33,15 +37,15 @@ made work/markets.duckdb
 (.venv) $ python src/how_long.py | sed 's/^/    /' >> docs/speed.md
 
 (.venv) $ tail -n 6 docs/speed.md
-      0.090 s     15 rows  dollar_five
-      0.064 s     24 rows  trades_in_dollars
-      0.021 s     14 rows  dollars_by_day
-      0.019 s      3 rows  dollars_by_week
-      0.018 s     14 rows  days_compared
+      0.032 s     15 rows  dollar_five
+      0.015 s     24 rows  trades_in_dollars
+      0.008 s     14 rows  days_compared
+      0.007 s      3 rows  dollars_by_week
+      0.006 s     14 rows  dollars_by_day
 
 (.venv) $ python -m pytest -q
-................................................................         [100%]
-64 passed in 15.87s
+.......................................................................  [100%]
+71 passed in 5.88s
 
 (.venv) $ git add docs src tests
 
@@ -53,10 +57,10 @@ Switched to branch 'main'
 (.venv) $ git merge -q speed
 
 (.venv) $ git branch -d speed
-Deleted branch speed (was 2385914).
+Deleted branch speed (was d4a179b).
 
 (.venv) $ git log --oneline -1
-2385914 (HEAD -> main) Measure the reports, and write down why there is no index
+d4a179b (HEAD -> main) Measure the reports, and write down why there is no index
 
 ==== Section 20.7, on Ada's laptop ====
 
@@ -72,10 +76,10 @@ $ source ~/naija-markets/.venv/bin/activate
 
 (.venv) $ duckdb big.duckdb < $LAB/big.sql
 
-(.venv) $ python3 three_ways.py
-100 questions, without an index    7.10 seconds
-100 questions, with an index       1.72 seconds
-one question                       0.08 seconds
+(.venv) $ python three_ways.py
+100 questions, without an index    9.85 seconds
+100 questions, with an index       1.18 seconds
+one question                       0.07 seconds
 the three answers are the same: True
 
 ==== Second reading A. The same question in PostgreSQL ====

@@ -22,6 +22,8 @@ Time: about 1 hour 30 minutes. You need Lab 23, which made the environment for t
 | `questions.sql`, `break.sql`, `answers.sql` | The SQL of the chapter, step by step |
 | `tests/` | What is kept, what is refused, and that nothing is replaced |
 | `project/` | What Part C adds to your project |
+| `yours.py`, `sample/` | Your own piece: the program that looks at it, and one way to write it |
+| `bureau/` | Four lists from a bureau de change. One is good |
 | `commands.sh`, `labkit.sh`, `expected_output.txt` | Everything the chapter types, and what it prints |
 | `requirements.txt` | The libraries. It is the file of Lab 23, in case you begin here |
 | `tour_output.txt` | Ada's Part C, recorded on 28 December 2026 |
@@ -41,7 +43,7 @@ cd labs/ch25
 source ../ch23/.venv/bin/activate
 ```
 
-**In Git Bash on Windows**, write `source ../ch23/.venv/Scripts/activate`, and `python` for `python3`.
+**In Git Bash on Windows**, write `source ../ch23/.venv/Scripts/activate`.
 
 Type the commands of the chapter in their order. The SQL reads files that the commands before it have made. For the SQL, start `duckdb` in this folder.
 
@@ -68,37 +70,42 @@ Answer the three questions in the chapter. The SQL is in `answers.sql`, and the 
 | --- | --- |
 | **You need** | The project as Lab 24 left it, with everything committed on `main`, and the internet once. Ada's last commit there is called *Read the price lists, and refuse what cannot be read*, and `git log --oneline -1` shows yours |
 | **Folder** | `~/naija-markets` |
-| **Environment** | The project's own. Type `deactivate` to leave the lab's, then `cd ~/naija-markets` and `source .venv/bin/activate` |
-| **Should match the book** | A copy for each of your files, 118 prices, every report as before, and `122 passed` |
+| **Environment** | The project's own. The first lines below go to the project and switch it on |
+| **Should match the book** | A copy for each of your files, 118 prices, every report as before, and `133 passed` |
 | **May differ** | The number of files and of bytes, because you have fetched other days than Ada |
 | **If it goes wrong** | Your old folders are still there, as `came` and `work-before`, until the last step. The README shows how to go back to them |
 | **If you skipped Lab 24** | `labs/project/README.md` gives you the project as it stood at the end of Lab 24 |
 
-With the project's environment switched on, make a branch, and bring in the programs and the agreements.
+Go to your project, switch its environment on, make a branch, and bring in the programs and the agreements.
 
 ```
 LAB=~/the-data-engineering-path-labs/labs/ch25
+cd ~/naija-markets
+source .venv/bin/activate
 git switch -c raw-layer
 cp $LAB/{land,agree}.py $LAB/project/{fetch_list,cbn_day,check_answers}.py src/
 cp -r $LAB/project/agreements .
+find raw -type f | wc -l
 ```
 
-Then move the files. The old folder stays until every report has been checked. For the two lists of the Central Bank, use the day on which *you* fetched them, and the days of your own `cbn_….json` files.
+The last line counts your files. Write the number down, because it must come back at the end. Ada had 23: the two long lists, two single days, four of the brokerage, and 15 price lists. **Yours may be another one.** If you used the saved days of Lab 12, you have no single days in `raw/`, and 21 files. With one single day, there are 22.
+
+Then move the files. The old folder stays until every report has been checked. For the two long lists of the Central Bank, use the day on which *you* fetched them.
 
 ```
 mv raw came
 python src/land.py keep cbn_history 2026-12-26 came/cbn_history.json
 python src/land.py keep cbn_inflation 2026-12-26 came/cbn_inflation.json
-for day in 2026-12-22 2026-12-23; do python src/land.py keep cbn_day $day came/cbn_$day.json; done
+for list in came/cbn_20*.json; do python src/land.py keep cbn_day $(basename $list .json | cut -c 5-) $list; done
 for name in clients securities trades orders; do python src/land.py keep $name 2026-02-02 came/brokerage/$name.csv; done
 for list in came/price_lists/*.csv; do python src/land.py keep price_lists $(basename $list .csv) $list; done
 python src/land.py check
 python src/land.py compare came
 ```
 
-`compare` looks at every file in `came`, and says whether `raw/` has a copy of it with the same contents. If it says `NO COPY`, keep that file too.
+The third line is for the single days, and takes each day from the name of its file. If you have none, leave it out.
 
-Ada had 23 files: the two long lists, two single days, four of the brokerage, and 15 price lists. **You may have fewer.** If you used the saved days of Lab 12, there is no `cbn_….json` in `came`, and the line with `cbn_day` finds nothing to keep. Leave it out. You then have 21.
+`check` and `compare` must both give the number that you wrote down. `compare` looks at every file in `came`, and says whether `raw/` has it, with the same name and the same contents. If it says `NOT IN raw/`, keep that file too, and compare again. Do not go on before nothing is missing.
 
 The rest is copying:
 
@@ -128,25 +135,60 @@ python src/check_answers.py
 python -m pytest -q
 ```
 
-If all of that is good, delete the two old folders with `rm -rf came work-before`. Then commit and merge.
+If all of that is good, commit and merge. Look first at what goes along. `raw/arrived.csv` must be on the list, and nothing else out of `raw/`:
 
-- **If you have files in `raw/` that Ada does not have**, keep them too, each with a source and a day. `land.py compare came` names the ones that you have forgotten.
+```
+git add .gitignore README.md make_db.sh refresh.sh agreements raw src sql checks reports docs tests
+git diff --cached --name-only | grep raw
+git commit -m "Keep every file as it came, and hold it against what was agreed"
+git switch main
+git merge raw-layer
+git branch -d raw-layer
+```
+
+**The two old folders go last of all**, when `compare` has found every file, the reports and tests are good, and the work is committed. `rm -rf` does not ask, and brings nothing back:
+
+```
+rm -rf came work-before
+```
+
+- **If you have files in `raw/` that Ada does not have**, keep them too, each with a source and a day. `python src/land.py compare came` names the ones that you have forgotten.
 - **If you have changed `README.md`, `.gitignore` or `docs/reading-rules.md` yourself**, do not copy over them. Add the new lines to yours.
 - **On a Mac**, write `sed -i ''` for `sed -i`.
 - **If the Central Bank's list is no longer as agreed**, `make_db.sh` says so and stops. That is what it is for. Look at the list, change the agreement if you agree with the change, and commit it.
+
+## Your own piece
+
+The chapter says what it should do. Write it in your project, in the folder `mine`, with the project's environment on and `LAB` set as in Part C:
+
+```
+mkdir -p mine
+nano mine/bureau.json
+python $LAB/yours.py mine/bureau.json
+```
+
+The program looks at it, and says `works`, or `NOT YET` with a hint. It touches nothing of yours. When it works, keep it:
+
+```
+git add mine
+git commit -q -m "Write an agreement of my own"
+```
+
+**Without the project**, write the file anywhere, switch on the environment of Part A, and run `python yours.py` with the path of your file, from this folder. If you are stuck, `sample/bureau.json` is one way to write it.
 
 ## When something goes wrong
 
 | What you see | What to do |
 | --- | --- |
 | `duckdb: command not found`, or `No module named …` | The environment is off. Switch it on, as in the first table. You have to do that in every new window |
+| `pip` stops with `not enough bytes were received`, `Read timed out` or `Connection broken` | The connection broke off. Nothing is damaged. Type the same line again, and once more if need be |
 | `../ch23/.venv/bin/activate: No such file or directory` | You have not made the environment of Lab 23. Make one here: `python3 -m venv .venv`, `source .venv/bin/activate`, `python -m pip install -r requirements.txt` |
 | `Table with name … already exists` | The database has been made already. Leave DuckDB with `.quit`, delete the lab's `.duckdb` file, and make it again |
 | `Could not set lock on file`, or `being used by another process` | The database is open in another window. Type `.quit` there |
-| `diff` prints lines | Look at the first one. If it is about a version, `python -m pip install -r requirements.txt` gives you the book's. If it is a file, `git status` shows whether you have changed it, and `git restore .` in the lab's folder takes that back |
+| `diff` prints lines | Look at the first one. If it is about a version, `python -m pip install -r requirements.txt` gives you the book's. If it is a file, `git status` shows whether you have changed it. `git restore`, with the name of that file, puts the book's back and **throws your changes away**. So copy the file to another folder first, if there is something of yours in it |
 | `cp: cannot stat …` in Part C | `LAB` is not set in this window, or your lab files are somewhere else. Type the `LAB=` line again, and look with `ls $LAB` |
 | `a branch named … already exists` | You have begun this step before. `labs/project/README.md` shows how to begin it again |
-| `NO COPY IN raw/: …` | You have not kept that file yet. Type `python src/land.py keep`, with its source and its day |
+| `NOT IN raw/: …` | You have not kept that file yet. Type `python src/land.py keep`, with its source and its day. Two days may have the same contents, and each of them needs its own line in the register |
 | Anything at all, and you want your old folders back | Only while `came` still exists: `chmod -R u+w raw; rm -r raw; mv came raw`. If there is a `work-before` too: `rm -rf work; mv work-before work`. Both folders must be back before you go on with `git stash -u; git switch main`, because Git would put them aside as well |
 | `cbn_history.json: REFUSED`, and lines with reasons under it | The publisher has changed the list. Look at what is named, and decide. That is the program's work, and not a fault |
 

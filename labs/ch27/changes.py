@@ -1,6 +1,6 @@
 """The changes that the brokerage's program had to save: 20,000 new balances of 2,000 clients.
 
-    python3 changes.py            shows the first three
+    python changes.py            shows the first three
 
 They are invented, and the same every time.
 """

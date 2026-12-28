@@ -15,14 +15,15 @@ Switched to a new branch 'promises'
 
 (.venv) $ cp $LAB/project/test_promises.py tests/
 
-(.venv) $ python src/promises.py
+(.venv) $ python src/promises.py; echo "code: $?"
 promised                                         most measured
 Files that are not as they came                     0      0.0  files    kept
-Making the database again                         120     32.6  seconds  kept
+Making the database again                         120      9.9  seconds  kept
 The slowest report                                  1      0.3  seconds  kept
-Age of the newest dollar rate                       5      3.0  days     kept
+Age of the newest dollar rate                       5      4.0  days     kept
 Lines of the price lists that nobody could read     1      1.7  in 100   BROKEN
 5 promises, 1 broken
+code: 1
 
 (.venv) $ cat work/refused.csv
 list,line,symbol,why
@@ -30,9 +31,9 @@ list,line,symbol,why
 2026-01-27.csv,6,DELTAFOODS,'12.9O' is not an amount
 
 (.venv) $ python -m pytest -q
-........................................................................ [ 57%]
-......................................................                   [100%]
-126 passed in 35.84s
+........................................................................ [ 52%]
+.................................................................        [100%]
+137 passed in 24.93s
 
 (.venv) $ git add docs src tests
 
@@ -44,8 +45,8 @@ Switched to branch 'main'
 (.venv) $ git merge -q promises
 
 (.venv) $ git branch -d promises
-Deleted branch promises (was 60b8875).
+Deleted branch promises (was df58fbe).
 
 (.venv) $ git log --oneline -1
-60b8875 (HEAD -> main) Say what we ask of the project, and measure it
+df58fbe (HEAD -> main) Say what we ask of the project, and measure it
 

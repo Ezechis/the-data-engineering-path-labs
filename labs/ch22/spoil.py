@@ -1,7 +1,7 @@
 """Spoil each repaired question a little, and see whether the rows notice.
 
-    python3 spoil.py
-    python3 spoil.py answers/midnight.sql       with one more row
+    python spoil.py
+    python spoil.py answers/midnight.sql       with one more row
 
 A test that passes for a spoilt question is not much of a test.
 """

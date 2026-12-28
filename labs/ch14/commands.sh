@@ -33,14 +33,18 @@ section "14.8 One under the other"
 step 22 23 24
 
 section "14.9 Proving it"
-run 'python3 check_join.py'
-run 'python3 -m pytest -q'
+run 'python check_join.py'
+run 'python -m pytest -q'
 
 section "Break it on purpose"
 broken 1 2 3 4 5
 
 section "Lab 14, Part B"
 answer 1 2 3
+
+section "Your own piece"
+run 'python yours.py sample/first_try.sql'
+run 'python yours.py sample/who_bought_what.sql'
 
 section "Second reading"
 step 25 26

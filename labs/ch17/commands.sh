@@ -41,7 +41,7 @@ section "17.9 Say it once"
 typed questions.sql "Step 21"
 
 section "17.10 Proving it"
-run 'python3 -m pytest -q'
+run 'python -m pytest -q'
 
 section "Break it on purpose"
 broken 1 2 3 4

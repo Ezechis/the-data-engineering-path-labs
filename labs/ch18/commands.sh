@@ -42,7 +42,7 @@ step 8
 
 section "18.6 All, or nothing"
 typed questions.sql "Step 11"
-run 'python3 power_cut.py'
+run 'python power_cut.py'
 
 section "18.7 The same file twice"
 step 12 13 14 15 16 15
@@ -53,7 +53,7 @@ typed questions.sql "Step 18"
 step 17
 
 section "18.9 Proving it"
-run 'python3 -m pytest -q'
+run 'python -m pytest -q'
 
 section "Break it on purpose"
 typed break.sql "Step 1"
@@ -69,6 +69,10 @@ new_database
 typed answers.sql "Question 1"
 typed answers.sql "Question 2"
 typed answers.sql "Question 3"
+
+section "Your own piece"
+run 'python yours.py sample/first_try.sql'
+run 'python yours.py sample/orders_again.sql'
 
 section "Second reading"
 step 19 19

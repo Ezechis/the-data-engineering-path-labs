@@ -188,7 +188,7 @@ bash commands.sh > my_output.txt 2>&1
 diff my_output.txt expected_output.txt
 ```
 
-It takes several minutes, and on a slow computer a quarter of an hour. It works on a copy, and its containers and its volume have names of their own, so it does not touch yours. It does pack `fetch:1` and `gate:1` again under the same names. If `diff` prints nothing, your computer agrees with the book.
+It takes several minutes, and on a slow computer a quarter of an hour. It works on a copy, and its containers and its volume have names of their own, so it does not touch yours. It does pack `fetch:1` and `gate:1` again under the same names. It also needs a few names that the chapter prints, such as `box-one`. If you have one of those left from typing, the script says so, does nothing, and shows you the line that removes it. If `diff` prints nothing, your computer agrees with the book.
 
 If you have changed a file in this folder, whatever you changed may show. That is harmless.
 

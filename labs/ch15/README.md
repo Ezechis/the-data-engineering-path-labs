@@ -15,6 +15,7 @@ Time: about 1 hour 30 minutes. You need Lab 12, which put DuckDB on your compute
 | `break.sql` | The questions of "Break it on purpose" |
 | `answers.sql` | One way to do Part B |
 | `parts.py`, `tests/` | The check that the parts make the whole, and its tests |
+| `every_trade.py` | Says whether each trade is in a report once, and only once |
 | `load_postgres.sh` | Puts the same tables into the PostgreSQL of Lab 11 (second reading) |
 | `project/` | What Part C adds to your project |
 | `data/` | The files that fill the tables |
@@ -39,7 +40,7 @@ cat tables.sql load.sql | duckdb brokerage.duckdb
 duckdb brokerage.duckdb
 ```
 
-**In Git Bash on Windows**, write `source ../ch12/.venv/Scripts/activate`, and `python` for `python3`.
+**In Git Bash on Windows**, write `source ../ch12/.venv/Scripts/activate`.
 
 **To begin again**, leave DuckDB with `.quit`, delete `brokerage.duckdb`, and type the `cat` line once more.
 
@@ -62,16 +63,18 @@ Answer the three questions in the chapter. For each one, say first what one row 
 | --- | --- |
 | **You need** | The project as Lab 14 left it, with everything committed on `main`. Ada's last commit there is called *Put every trade beside the dollar rate of its day*, and `git log --oneline -1` shows yours |
 | **Folder** | `~/naija-markets` |
-| **Environment** | The project's own. Type `deactivate` to leave the lab's, then `cd ~/naija-markets` and `source .venv/bin/activate` |
+| **Environment** | The project's own. The first lines below go to the project and switch it on |
 | **Should match the book** | 14 days, their totals in naira, a 0 at the end of each line, and `47 passed` |
 | **May differ** | The dollars, but only if the bank has corrected a rate of January 2026 |
 | **If it goes wrong** | The report only reads, so run it as often as you like. You are on a branch, so `main` is safe. `labs/project/README.md` shows how to begin a step again |
 | **If you skipped Lab 14** | `labs/project/README.md` gives you the project as it stood at the end of Lab 14 |
 
-With the project's environment switched on:
+Go to your project, switch its environment on, and make a branch:
 
 ```
 LAB=~/the-data-engineering-path-labs/labs/ch15
+cd ~/naija-markets
+source .venv/bin/activate
 git switch -c by-day
 cp $LAB/project/dollars_by_day.sql reports/
 cp $LAB/project/test_dollars.py tests/
@@ -89,21 +92,22 @@ With Docker running, and `POSTGRES_PASSWORD` set as in Lab 11, from the folder `
 ```
 docker compose up -d --wait db
 bash ../ch15/load_postgres.sh
-bash sql.sh -c "SELECT avg(price_ngn) FROM trades"
+bash sql.sh -c "SELECT avg(price_ngn) FROM trades WHERE symbol = 'DELTAFOODS' AND side = 'BUY'"
 docker compose down --volumes
 ```
 
-The last line removes the tables again.
+You should see 12.70, with more zeros behind it. It is the average of the purchases of Delta Foods, as in the chapter. The last line removes the tables again.
 
 ## When something goes wrong
 
 | What you see | What to do |
 | --- | --- |
 | `duckdb: command not found`, or `No module named …` | The environment is off. Switch it on, as in the first table. You have to do that in every new window |
+| `pip` stops with `not enough bytes were received`, `Read timed out` or `Connection broken` | The connection broke off. Nothing is damaged. Type the same line again, and once more if need be |
 | `../ch12/.venv/bin/activate: No such file or directory` | You have not made the environment of Lab 12. Make one here: `python3 -m venv .venv`, `source .venv/bin/activate`, `python -m pip install -r requirements.txt` |
 | `Table with name … already exists` | The database has been made already. Leave DuckDB with `.quit`, delete the lab's `.duckdb` file, and make it again |
 | `Could not set lock on file`, or `being used by another process` | The database is open in another window. Type `.quit` there |
-| `diff` prints lines | Look at the first one. If it is about a version, `python -m pip install -r requirements.txt` gives you the book's. If it is a file, `git status` shows whether you have changed it, and `git restore .` in the lab's folder takes that back |
+| `diff` prints lines | Look at the first one. If it is about a version, `python -m pip install -r requirements.txt` gives you the book's. If it is a file, `git status` shows whether you have changed it. `git restore`, with the name of that file, puts the book's back and **throws your changes away**. So copy the file to another folder first, if there is something of yours in it |
 | `cp: cannot stat …` in Part C | `LAB` is not set in this window, or your lab files are somewhere else. Type the `LAB=` line again, and look with `ls $LAB` |
 | `a branch named … already exists` | You have begun this step before. `labs/project/README.md` shows how to begin it again |
 

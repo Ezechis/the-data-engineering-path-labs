@@ -1,7 +1,7 @@
 """January's files are put together again. This time there is a stock book.
 
-    python3 books.py              put them together, and look in between
-    python3 books.py --then       what was in the table on the first page?
+    python books.py              put them together, and look in between
+    python books.py --then       what was in the table on the first page?
 """
 
 import sys

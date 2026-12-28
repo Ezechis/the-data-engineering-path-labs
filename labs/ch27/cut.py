@@ -1,7 +1,7 @@
 """Cut a book off at every byte, open it, and compare it with what had been saved by then.
 
-    python3 cut.py               with the check numbers
-    python3 cut.py --no-check    with a reader that believes every line
+    python cut.py               with the check numbers
+    python cut.py --no-check    with a reader that believes every line
 """
 
 import sys

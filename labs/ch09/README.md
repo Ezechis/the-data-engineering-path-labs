@@ -52,6 +52,8 @@ python -m pip install -r requirements.txt
 
 **In a new terminal, type `source .venv/bin/activate` again.** If Lab 8's environment is still on, type `deactivate` first.
 
+**`python` or `python3`?** With an environment on, both start the same Python on Linux. The book types `python3` until section 9.8 explains environments, and `python` after that.
+
 **On Git Bash.** Type `python` wherever the book says `python3`, and switch the environment on with `source .venv/Scripts/activate`.
 
 ## Part A — Type the chapter
@@ -59,7 +61,7 @@ python -m pip install -r requirements.txt
 Read sections 9.1 to 9.10 with the terminal open, and type as you go. Then run the tests:
 
 ```
-python3 -m pytest -q
+python -m pytest -q
 ```
 
 You should see eighteen dots, and `18 passed`.
@@ -68,6 +70,14 @@ Do the three mistakes of "Break it on purpose" by hand, in nano. After each one,
 
 ```
 git restore ratesparser/parse.py
+```
+
+**If you did Part B first, keep your work.** `git restore` throws away every change that you have not committed, and nobody can bring it back. Put your two files outside the lab before you restore anything, and look whether they have arrived:
+
+```
+mkdir -p ~/my-answers/ch09
+cp ratesparser/parse.py tests/test_duplicates.py ~/my-answers/ch09/
+ls ~/my-answers/ch09
 ```
 
 ## Part B — A rule of your own
@@ -88,7 +98,9 @@ A file should not have the same currency twice on one day. **Write the test firs
 4. Now write the rule, in `read_rates`. Before the loop, make an empty set. Inside it, look at the date and the currency of each row, together. If the pair is in the set already, raise a `RatesError` that says which line. If it is not, add it.
 5. Run the tests again. You should see `19 passed`.
 
-One answer is in `answers/`. To put the lab back as it was, delete your test file and type `git restore ratesparser/parse.py`.
+One answer is in `answers/`. Compare it with yours. If all nineteen tests pass, yours is as good.
+
+**Take your rule to the project before you put the lab back.** Part C does that. Then copy your two files to `~/my-answers/ch09`, as in Part A. Only after that, delete your test file from the lab, and type `git restore ratesparser/parse.py`. The mistakes of Part A are counted with the lab's eighteen tests.
 
 ## Part C — The package joins your project
 
@@ -171,6 +183,7 @@ The book's output came from Python 3.12.3 on Ubuntu 24.04. It is identical on 3.
 | What you see | What to do |
 | --- | --- |
 | `error: externally-managed-environment` | You are using the computer's own Python. Switch your environment on |
+| `pip` stops with `not enough bytes were received`, `Read timed out` or `Connection broken` | The connection broke off. Nothing is damaged. Type the same line again, and once more if need be |
 | `No module named pytest` | The same. `source .venv/bin/activate` |
 | `No module named ratesparser` | In the lab, be in `labs/ch09`. In the project, put `PYTHONPATH=src` in front |
 | `ensurepip is not available` | `sudo apt install -y python3-venv`, delete `.venv`, and make it again |

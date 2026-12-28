@@ -22,6 +22,7 @@ Time: about 1 hour. You need the environment of Lab 23. For Part C you need your
 | `other_tools.py` | For the second reading: Amazon's library and DuckDB, sent to your depot |
 | `tests/` | One free name and twelve who want it. A reader who looks on while files are exchanged |
 | `project/` | What Part C adds to your project |
+| `yours.py`, `sample/` | Your own piece: the program that looks at it, and one way to write it |
 | `commands.sh`, `labkit.sh`, `expected_output.txt` | Everything the chapter types, and what it prints |
 | `requirements.txt` | The libraries. It is the file of Lab 23, in case you begin here |
 | `tour_output.txt` | Ada's Part C, as it was recorded |
@@ -41,7 +42,7 @@ cd labs/ch29
 source ../ch23/.venv/bin/activate
 ```
 
-**In Git Bash on Windows**, write `source ../ch23/.venv/Scripts/activate`, and `python` for `python3`.
+**In Git Bash on Windows**, write `source ../ch23/.venv/Scripts/activate`.
 
 You need two terminals. In the second one, open the depot and leave it open:
 
@@ -58,7 +59,7 @@ It is at `http://127.0.0.1:8929`. If something else is using that port, open it 
 Close your own depot first, with Ctrl+C. The script opens one, at the same port.
 
 ```
-pip install boto3==1.45.8
+python -m pip install boto3==1.45.8
 bash commands.sh > my_output.txt 2>&1
 diff my_output.txt expected_output.txt
 ```
@@ -75,18 +76,20 @@ Answer the three questions in the chapter.
 | --- | --- |
 | **You need** | The project as Lab 28 left it, with everything committed on `main`, a second terminal, and a memory stick, or a folder that stands for one |
 | **Folder** | `~/naija-markets`, and for the rehearsal an empty folder, `~/new-computer` |
-| **Environment** | The project's own. For the rehearsal you make a new one, so that nothing is borrowed from the old computer |
-| **Should match the book** | `check` finds as many files as `send` brought, the three fingerprints are the same on both sides, and `144 passed` |
-| **May differ** | The number of files and of bytes, and the fingerprints themselves |
+| **Environment** | The project's own, and the first lines below switch it on. For the rehearsal you make a new one, so that nothing is borrowed from the old computer |
+| **Should match the book** | The three fingerprints are the same on both sides, `157 passed`, and the code 0 from the last `check` |
+| **May differ** | The number of files and of bytes, and the fingerprints themselves. `check` also names what is only on this computer, and that is your own work |
 | **If it goes wrong** | Your project does not change while you rehearse. Delete `~/new-computer`, and begin the rehearsal again |
 | **If you skipped Lab 28** | `labs/project/README.md` gives you the project as it stood at the end of Lab 28 |
 
 You need a memory stick, or a folder that stands for one. A folder on the same computer is good for practice, and it is no second copy.
 
-With your project's environment switched on, make a branch, and bring in the new files.
+Go to your project, switch its environment on, make a branch, and bring in the new files.
 
 ```
 LAB=~/the-data-engineering-path-labs/labs/ch29
+cd ~/naija-markets
+source .venv/bin/activate
 git switch -c second-copy
 cp $LAB/{depot,visitor,stock_book}.py $LAB/project/{second_copy,publish}.py src/
 cp $LAB/project/test_second_copy.py tests/
@@ -97,12 +100,21 @@ git commit -m "Keep a second copy of raw/ in a depot"
 
 Commit before you send. The history goes along as it is at that moment.
 
-Copy `src/depot.py` to the stick, and open the depot there, in the second terminal. Then:
+Copy `src/depot.py` to the stick. If you have none, a folder stands for it:
+
+```
+mkdir -p ~/stick
+cp src/depot.py ~/stick/
+```
+
+Open the depot there, in the second terminal, with `python3 ~/stick/depot.py ~/stick/depot`. Then, in the first one:
 
 ```
 python src/second_copy.py send
 python src/second_copy.py check
 ```
+
+`check` answers three questions. Are the files of `raw/` in the depot as they came? Which commits are only on this computer? Which files are not committed at all? It ends with the code 0 only if nothing is left on any of the three lists. **A good first answer does not make up for the other two.** If you commit on Monday and sent last on Friday, the files may all be there, and Monday's work is not.
 
 Now the trial. It is a rehearsal on the same computer, so borrow nothing from the old project, and not its environment either:
 
@@ -122,19 +134,47 @@ cp $LAB/project/{where-it-lives,what-we-ask}.md docs/
 python src/publish.py
 ```
 
-Put *your* places and *your* dates into the pages. Run the tests, commit, merge, and send once more.
+Put *your* places and *your* dates into the pages. Run the tests, commit and merge. Then send once more, and check. The code must be 0:
+
+```
+python src/second_copy.py send
+python src/second_copy.py check; echo "code: $?"
+```
+
+The folder of the rehearsal can go now: `rm -rf ~/new-computer`. Close the depot in the second terminal with Ctrl+C.
 
 **Before you give the stick to anybody:** is there anything in `raw/` about real people? Then the stick has to be encrypted first, or it stays at home. The clients of the book are invented.
+
+## Your own piece
+
+The chapter says what it should do. Write it in your project, in the folder `mine`, with the project's environment on and `LAB` set as in Part C:
+
+```
+mkdir -p mine
+nano mine/how_old.py
+python $LAB/yours.py mine/how_old.py
+```
+
+The program looks at it, and says `works`, or `NOT YET` with a hint. It touches nothing of yours. When it works, keep it:
+
+```
+git add mine
+git commit -q -m "Write a function that says how old the copy is"
+python src/second_copy.py send
+```
+
+**Without the project**, write the file anywhere, switch on the environment of Part A, and run `python yours.py` with the path of your file, from this folder. If you are stuck, `sample/how_old.py` is one way to write it.
 
 ## When something goes wrong
 
 | What you see | What to do |
 | --- | --- |
 | `duckdb: command not found`, or `No module named …` | The environment is off. Switch it on, as in the first table. You have to do that in every new window |
+| `pip` stops with `not enough bytes were received`, `Read timed out` or `Connection broken` | The connection broke off. Nothing is damaged. Type the same line again, and once more if need be |
 | `../ch23/.venv/bin/activate: No such file or directory` | You have not made the environment of Lab 23. Make one here: `python3 -m venv .venv`, `source .venv/bin/activate`, `python -m pip install -r requirements.txt` |
 | `Table with name … already exists` | The database has been made already. Leave DuckDB with `.quit`, delete the lab's `.duckdb` file, and make it again |
 | `Could not set lock on file`, or `being used by another process` | The database is open in another window. Type `.quit` there |
-| `diff` prints lines | Look at the first one. If it is about a version, `python -m pip install -r requirements.txt` gives you the book's. If it is a file, `git status` shows whether you have changed it, and `git restore .` in the lab's folder takes that back |
+| `diff` prints lines | Look at the first one. If it is about a version, `python -m pip install -r requirements.txt` gives you the book's. If it is a file, `git status` shows whether you have changed it. `git restore`, with the name of that file, puts the book's back and **throws your changes away**. So copy the file to another folder first, if there is something of yours in it |
 | `cp: cannot stat …` in Part C | `LAB` is not set in this window, or your lab files are somewhere else. Type the `LAB=` line again, and look with `ls $LAB` |
 | `a branch named … already exists` | You have begun this step before. `labs/project/README.md` shows how to begin it again |
 | `Address already in use` | A depot is still open somewhere. Find its window, and press Ctrl+C |

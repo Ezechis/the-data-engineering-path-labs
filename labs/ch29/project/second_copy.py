@@ -1,7 +1,7 @@
 """Keep a second copy of raw/ and of the project's history in a depot, and bring it back from there.
 
     python src/second_copy.py send      bring what is not there yet
-    python src/second_copy.py check     fetch everything, and hold it against the register
+    python src/second_copy.py check     fetch everything, and say what is only on this computer
     python src/second_copy.py back      fetch every file that raw/ should have here, and has not
 
 The history goes along as one file, a bundle, because the programs are lost with the computer too.
@@ -13,6 +13,7 @@ import sys
 from datetime import datetime, timezone
 from hashlib import sha256
 from pathlib import Path
+from tempfile import TemporaryDirectory
 
 import land
 import safely
@@ -64,13 +65,45 @@ def back(depot: Visitor) -> int:
     return len(missing)
 
 
+def commits(*where: str) -> dict[str, str]:
+    """Return every commit on every branch, with the first line of its message. The newest comes first."""
+    lines = git(*where, "log", "--branches", "--format=%H %s").decode().splitlines()
+    return dict(line.split(" ", 1) for line in lines)
+
+
+def commits_in(depot: Visitor) -> dict[str, str]:
+    """Fetch the newest history, make a project out of it in a folder that is thrown away, and look inside."""
+    histories = depot.names("history/")
+    if not histories:
+        return {}
+    with TemporaryDirectory() as folder:
+        bundle, project = Path(folder, "history.bundle"), Path(folder, "project")
+        bundle.write_bytes(depot.get(histories[-1]))
+        try:
+            git("clone", "-q", "--bare", str(bundle), str(project))
+        except subprocess.CalledProcessError as problem:
+            raise ValueError(f"the history cannot be used: {histories[-1]}") from problem
+        return commits("-C", str(project))
+
+
+def check(depot: Visitor) -> int:
+    """Fetch everything, and say what is only on this computer. The exit code is 1 if anything is."""
+    sizes = [len(fetch(depot, line)) for line in land.register()]
+    there = commits_in(depot)
+    only_here = [f"{commit[:7]} {message}" for commit, message in commits().items() if commit not in there]
+    unfinished = [line[3:] for line in git("status", "--porcelain", "--untracked-files=all").decode().splitlines()]
+    print(f"files of raw/ fetched: {len(sizes)}, {sum(sizes):,} bytes, all as they came")
+    print("\n    ".join([f"commits that are only here: {len(only_here)}", *only_here]))
+    print("\n    ".join([f"files that are not committed: {len(unfinished)}", *unfinished]))
+    return 1 if only_here or unfinished else 0
+
+
 if __name__ == "__main__":
     asked, depot = sys.argv[1], Visitor(BUCKET)
     if asked == "send":
         files, history = send(depot)
         print(f"{files} new files, and {'a new' if history else 'no new'} history")
     elif asked == "check":
-        sizes = [len(fetch(depot, line)) for line in land.register()]
-        print(f"{len(sizes)} files fetched, {sum(sizes):,} bytes, all as they came")
+        sys.exit(check(depot))
     elif asked == "back":
         print(f"{back(depot)} files are back in raw/")

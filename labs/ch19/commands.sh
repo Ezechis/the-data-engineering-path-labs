@@ -42,7 +42,7 @@ note "the database is made again"
 rm "$DATABASE"
 cat sheet.sql design.sql fill.sql | duckdb "$DATABASE"
 step 15
-run 'python3 -m pytest -q'
+run 'python -m pytest -q'
 
 section "Break it on purpose"
 typed break.sql "Step 1"

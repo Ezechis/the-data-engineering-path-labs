@@ -1,7 +1,7 @@
 """Put January's files together, while somebody makes the report.
 
-    python3 january.py             the new file first, and then away with the old ones
-    python3 january.py --other     the other way round
+    python january.py             the new file first, and then away with the old ones
+    python january.py --other     the other way round
 """
 
 import os

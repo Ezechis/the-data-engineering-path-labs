@@ -1,4 +1,4 @@
--- The questions of Chapter 26, step by step. First run: python3 make_visits.py
+-- The questions of Chapter 26, step by step. First run: python make_visits.py
 
 -- Step 1: how long does a client wait, on average?
 SELECT count(*) AS visits, round(avg(ms)) AS average_ms

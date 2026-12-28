@@ -1,7 +1,7 @@
 """Lay the same trades down in five ways, and count what four questions must read from each.
 
-    python3 layouts.py            write the five, and print the table
-    python3 layouts.py --weighed  multiply by how often each question is asked in a month
+    python layouts.py            write the five, and print the table
+    python layouts.py --weighed  multiply by how often each question is asked in a month
 """
 
 import sys

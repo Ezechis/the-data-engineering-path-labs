@@ -1,7 +1,7 @@
 """Two tools that think our depot is Amazon's. (Second reading. It needs: pip install boto3==1.45.8)
 
-    python3 other_tools.py boto     Amazon's own library for Python
-    python3 other_tools.py duck     DuckDB, which fetches its part for depots the first time
+    python other_tools.py boto     Amazon's own library for Python
+    python other_tools.py duck     DuckDB, which fetches its part for depots the first time
 """
 
 import os

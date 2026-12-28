@@ -1,7 +1,7 @@
 """Many small files, and one large one for each month in their place.
 
-    python3 compact.py arrive     write the trades as they come: a file for each hour of each day
-    python3 compact.py            put the files of each month together
+    python compact.py arrive     write the trades as they come: a file for each hour of each day
+    python compact.py            put the files of each month together
 """
 
 import os

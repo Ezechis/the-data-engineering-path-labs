@@ -1,7 +1,7 @@
 """Save by writing the whole file again. What happens when the light goes?
 
-    python3 whole_file.py            the light goes in the middle of the last save
-    python3 whole_file.py --beside   the same, but the new file is written beside the old one
+    python whole_file.py            the light goes in the middle of the last save
+    python whole_file.py --beside   the same, but the new file is written beside the old one
 """
 
 import os

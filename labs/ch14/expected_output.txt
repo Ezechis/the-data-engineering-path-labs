@@ -336,13 +336,13 @@ SELECT symbol FROM trades;
 
 ==== 14.9 Proving it ====
 
-$ python3 check_join.py
+$ python check_join.py
 before: 24 4294305.00
 to an e-mail address: 25 5181535.00 DIFFERENT
 to a rate, by the day: 46 7683810.00 DIFFERENT
 to a rate, by day and currency: 24 4294305.00 the same
 
-$ python3 -m pytest -q
+$ python -m pytest -q
 ......                                                                   [100%]
 6 passed
 
@@ -438,6 +438,14 @@ ORDER BY t.trade_id;
 │ T-1023   │ 2026-01-30 │       1937.2500 │         16.52 │
 │ T-1024   │ 2026-01-30 │       1937.2500 │         35.41 │
 └──────────┴────────────┴─────────────────┴───────────────┘
+
+==== Your own piece ====
+
+$ python yours.py sample/first_try.sql
+first_try.sql: NOT YET. T-1 is there 2 times. Which JOIN finds more than one row for a trade? Look at its ON
+
+$ python yours.py sample/who_bought_what.sql
+who_bought_what.sql works. Each of the 4 trades is there once
 
 ==== Second reading ====
 

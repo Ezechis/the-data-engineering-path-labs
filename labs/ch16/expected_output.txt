@@ -429,10 +429,10 @@ ORDER BY trade_date;
 
 ==== 16.11 Proving it ====
 
-$ python3 five.py
+$ python five.py
 20 days. Largest difference: 0.000000
 
-$ python3 -m pytest -q
+$ python -m pytest -q
 ......                                                                   [100%]
 6 passed
 

@@ -20,7 +20,7 @@ client_no,name,branch,opened_on
 
 ```json
 [
-  {"client_no": "0061107", "name": "Musa Garba", "emails": ["musa.garba@example.com"]},
+  {"client_no": "0061107", "name": "Bitrus Gyang", "emails": ["bitrus.gyang@example.com"]},
   {"client_no": "0061108", "name": "Funke Ajayi", "emails": ["funke@example.com", "f.ajayi@example.org", "funke@example.com"]},
   {"client_no": "0061109", "name": "Uche Ibe", "emails": ["uche.ibe@example.com", "ibe.u@example.org"]}
 ]

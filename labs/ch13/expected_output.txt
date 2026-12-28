@@ -301,12 +301,12 @@ ORDER BY symbol;
 
 ==== 13.9 Proving it ====
 
-$ python3 roll_call.py
+$ python roll_call.py
 s.sector = 'Financial services' {'yes': 4, 'no': 8, 'cannot say': 2, 'all': 14}
 o.limit_ngn > 60 {'yes': 4, 'no': 5, 'cannot say': 5, 'all': 14}
 o.quantity > 1000 {'yes': 8, 'no': 6, 'cannot say': 0, 'all': 14}
 
-$ python3 -m pytest -q
+$ python -m pytest -q
 ..........                                                               [100%]
 10 passed
 

@@ -102,9 +102,12 @@ trades_in_dollars.sql     nothing found
 dollars_by_day.sql        nothing found
 dollars_by_week.sql       nothing found
 days_compared.sql         nothing found
+                          average_before is blank in 1 of 14 rows
 dollar_five.sql           nothing found
 dollar_beside_prices.sql  nothing found
 trades_beside_close.sql   nothing found
+                          close is blank in 2 of 24 rows
+                          percent_away is blank in 2 of 24 rows
 
 (.venv) $ ls work/*.duckdb*
 work/markets.duckdb
@@ -113,9 +116,10 @@ work/markets.duckdb
 23 files, all as they came
 
 (.venv) $ python -m pytest -q
-........................................................................ [ 53%]
-..............................................................           [100%]
-134 passed in 66.24s (0:01:06)
+........................................................................ [ 49%]
+........................................................................ [ 99%]
+.                                                                        [100%]
+145 passed in 33.30s
 
 (.venv) $ echo "- Nothing is written over. A new file gets its name when it is complete (src/safely.py)." >> README.md
 
@@ -129,10 +133,10 @@ Switched to branch 'main'
 (.venv) $ git merge -q safe-writes
 
 (.venv) $ git branch -d safe-writes
-Deleted branch safe-writes (was 7bf8e54).
+Deleted branch safe-writes (was 9943df2).
 
 (.venv) $ git log --oneline -1
-7bf8e54 (HEAD -> main) Keep the old one until the new one is complete
+9943df2 (HEAD -> main) Keep the old one until the new one is complete
 
 ==== Lab 27, Second reading B. How long does a trip to the disk take? ====
 

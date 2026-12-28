@@ -1,6 +1,6 @@
 """Hold a file against what was agreed about it. Let it in, or refuse it and say why.
 
-    python3 agree.py AGREEMENT FILE [COPY]
+    python agree.py AGREEMENT FILE [COPY]
 
 AGREEMENT is a .json file with a line for each column. FILE is .csv, .json or .parquet. If it fits, and
 you name a COPY, the agreed columns go there, as Parquet and with the agreed types. If it does not fit,

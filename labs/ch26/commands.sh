@@ -12,7 +12,7 @@ DATABASE=lab26.duckdb
 rm -rf work
 
 section "26.1 The average was fine"
-run 'python3 make_visits.py'
+run 'python make_visits.py'
 run 'head -n 3 work/visits.csv'
 step 1 2
 
@@ -26,28 +26,29 @@ section "26.5 What may be added up"
 step 8 9
 
 section "26.6 Nearly full"
-run 'python3 how_busy.py'
+run 'python how_busy.py'
+run 'python average_wait.py'
 
 section "26.7 Something always breaks"
-run 'python3 try_again.py'
+run 'python try_again.py'
 
 section "26.9 A promise that can be checked"
 step 10 11
 
 section "26.10 Proving it"
-run 'python3 how_busy.py 40 42'
-run 'python3 -m pytest -q'
+run 'python how_busy.py 40 42'
+run 'python -m pytest -q'
 
 section "Lab 26, Part B"
 answer 1
-run 'python3 how_busy.py 40; python3 how_busy.py 80 --needs 10'
+run 'python how_busy.py 40; python how_busy.py 80 --needs 10'
 
 section "Break it on purpose"
 broken 1 2
-run 'python3 how_busy.py 50 55'
+run 'python how_busy.py 50 55'
 
 section "Second reading A. How many are waiting?"
-run 'python3 waiting.py'
+run 'python waiting.py'
 
 section "Second reading B. When everybody asks again"
-run 'python3 everybody_again.py'
+run 'python everybody_again.py'

@@ -1,6 +1,6 @@
 """Fetch one day from a list of rates, and save it in this book's own format.
 
-    python3 cbn_day.py 2026-12-23
+    python cbn_day.py 2026-12-23
 
 RATES_URL says where the list is. The whole answer is kept in raw/ as it came. The one
 day goes into work/, as a CSV file that ratesparser can read.

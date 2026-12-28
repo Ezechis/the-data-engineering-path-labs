@@ -19,7 +19,7 @@ export PYTHONDONTWRITEBYTECODE=1 PYTHONUTF8=1 NO_COLOR=1 COLUMNS=80
 export PYTEST_ADDOPTS="-p no:cacheprovider"
 
 NARROW=''
-# In Git Bash on Windows, the environment's Python is called python, not python3.
+# The first half of the chapter types python3. In Git Bash on Windows, an environment has only python.
 if [ -x "${VIRTUAL_ENV:-}/Scripts/python.exe" ]; then
     python3() { python "$@"; }
     # There, pytest leaves the last column of the window empty.
@@ -76,42 +76,42 @@ run 'python3 -m ratesparser data/cbn_sample.csv --currency naira; echo $?'
 run 'python3 list_problems.py data/bad_rates.csv; echo $?'
 
 section "9.9 Tests"
-run 'python3 -m pytest -q'
+run 'python -m pytest -q'
 note 'In nano, in ratesparser/summary.py: change sum(rates) / len(rates) to sum(rates[:2]) / 2'
 cp ratesparser/summary.py summary.original
 sed 's|sum(rates) / len(rates)|sum(rates[:2]) / 2|' summary.original > ratesparser/summary.py
-run 'python3 -m pytest -q --tb=short'
+run 'python -m pytest -q --tb=short'
 cp summary.original ratesparser/summary.py
 
 section "9.10 Messages for the night"
-run 'python3 -m ratesparser data/cbn_sample.csv --verbose > averages.txt'
+run 'python -m ratesparser data/cbn_sample.csv --verbose > averages.txt'
 run 'cat averages.txt'
 
 section "Lab 9, Part B. A rule of your own"
 note 'Write the test, in tests/test_duplicates.py'
 cp answers/test_duplicates.py tests/
-run 'python3 -m pytest -q --tb=no'
+run 'python -m pytest -q --tb=no'
 note 'Write the rule, in ratesparser/parse.py'
 cp answers/parse.py ratesparser/parse.py
-run 'python3 -m pytest -q'
+run 'python -m pytest -q'
 rm tests/test_duplicates.py
 mend
 
 section "Break it on purpose"
 note 'Mistake 1. Go through a float'
-python3 break_it.py floats
-run 'python3 -m pytest -q --tb=no'
-run 'python3 -m ratesparser data/cbn_sample.csv --currency euro'
+python break_it.py floats
+run 'python -m pytest -q --tb=no'
+run 'python -m ratesparser data/cbn_sample.csv --currency euro'
 mend
 note 'Mistake 2. Forget the mark at the front of the file'
-python3 break_it.py encoding
-run 'python3 -m pytest -q --tb=no'
-run 'python3 -m ratesparser data/cbn_sample_excel.csv'
+python break_it.py encoding
+run 'python -m pytest -q --tb=no'
+run 'python -m ratesparser data/cbn_sample_excel.csv'
 mend
 note 'Mistake 3. Pass over what is wrong'
-python3 break_it.py quiet
-run 'python3 -m ratesparser data/bad_rates.csv; echo $?'
-run 'python3 -m pytest -q --tb=no'
+python break_it.py quiet
+run 'python -m ratesparser data/bad_rates.csv; echo $?'
+run 'python -m pytest -q --tb=no'
 mend
 
 section "Second reading A. Why a float cannot keep 0.1"

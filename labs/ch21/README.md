@@ -38,10 +38,10 @@ Time: about 1 hour 15 minutes. You need Lab 12, which put DuckDB on your compute
 ```
 source ../ch12/.venv/bin/activate
 cat tables.sql load.sql | duckdb brokerage.duckdb
-python3 by_hand.py
+python by_hand.py
 ```
 
-**In Git Bash on Windows**, write `source ../ch12/.venv/Scripts/activate`, and `python` for `python3`.
+**In Git Bash on Windows**, write `source ../ch12/.venv/Scripts/activate`.
 
 **To begin again**, delete `brokerage.duckdb`, and make it again with the second line. No program in this lab changes it. The table that is lost in `search.py` is made in memory, each time anew.
 
@@ -64,16 +64,18 @@ They are in the chapter. For the first, copy `by_hand.py` and change the copy. T
 | --- | --- |
 | **You need** | The project as Lab 20 left it, with everything committed on `main`. Ada's last commit there is called *Measure the reports, and write down why there is no index*, and `git log --oneline -1` shows yours |
 | **Folder** | `~/naija-markets` |
-| **Environment** | The project's own. Type `deactivate` to leave the lab's, then `cd ~/naija-markets` and `source .venv/bin/activate` |
-| **Should match the book** | The page for January with its 14 days, the refusal, and `70 passed` |
+| **Environment** | The project's own. The first lines below go to the project and switch it on |
+| **Should match the book** | The page for January with its 14 days, the refusal, and `77 passed` |
 | **May differ** | The codes of the commits, and the seconds that the tests take |
 | **If it goes wrong** | The page is made again each time. You are on a branch, so `main` is safe. `labs/project/README.md` shows how to begin a step again |
 | **If you skipped Lab 20** | `labs/project/README.md` gives you the project as it stood at the end of Lab 20 |
 
-With the project's environment switched on:
+Go to your project, switch its environment on, and make a branch:
 
 ```
 LAB=~/the-data-engineering-path-labs/labs/ch21
+cd ~/naija-markets
+source .venv/bin/activate
 git switch -c month-report
 cp $LAB/project/month_report.py src/
 cp $LAB/project/test_month_report.py tests/
@@ -90,20 +92,37 @@ Then run the tests, commit and merge, as the chapter shows. `work/` is not kept 
 It needs Docker, Lab 11, and the driver for PostgreSQL:
 
 ```
-python3 -m pip install "psycopg[binary]==3.3.6"
+python -m pip install "psycopg[binary]==3.3.6"
 ```
 
-From the folder `labs/ch11`, with its practice database started, run `python3 ../ch21/same_in_postgres.py`. It makes a table called `newsletter`. To run it again, start with a new database: `docker compose down --volumes`.
+You also need the practice database of Lab 11, and its password in this window. So begin in its folder, with a new one:
+
+```
+cd ~/the-data-engineering-path-labs/labs/ch11
+export POSTGRES_PASSWORD=$(python3 -c 'import secrets; print(secrets.token_hex(16))')
+docker compose down --volumes
+docker compose up -d --wait db
+python ../ch21/same_in_postgres.py
+```
+
+You should see 2, 2 and 0. The program makes a table called `newsletter`, so it runs once in each database. **To run it again**, type the last three lines again. The first of them throws away the *practice* database, and not your project's.
+
+**If it says `connection refused`, or waits and says nothing**, press Ctrl+C. The program looks for the database at port 5432. If you gave Lab 11 another one in `compose.yaml`, name it here too, and let the program give up after eight seconds:
+
+```
+PGHOSTADDR=127.0.0.1 PGPORT=5433 PGCONNECT_TIMEOUT=8 python ../ch21/same_in_postgres.py
+```
 
 ## When something goes wrong
 
 | What you see | What to do |
 | --- | --- |
 | `duckdb: command not found`, or `No module named …` | The environment is off. Switch it on, as in the first table. You have to do that in every new window |
+| `pip` stops with `not enough bytes were received`, `Read timed out` or `Connection broken` | The connection broke off. Nothing is damaged. Type the same line again, and once more if need be |
 | `../ch12/.venv/bin/activate: No such file or directory` | You have not made the environment of Lab 12. Make one here: `python3 -m venv .venv`, `source .venv/bin/activate`, `python -m pip install -r requirements.txt` |
 | `Table with name … already exists` | The database has been made already. Leave DuckDB with `.quit`, delete the lab's `.duckdb` file, and make it again |
 | `Could not set lock on file`, or `being used by another process` | The database is open in another window. Type `.quit` there |
-| `diff` prints lines | Look at the first one. If it is about a version, `python -m pip install -r requirements.txt` gives you the book's. If it is a file, `git status` shows whether you have changed it, and `git restore .` in the lab's folder takes that back |
+| `diff` prints lines | Look at the first one. If it is about a version, `python -m pip install -r requirements.txt` gives you the book's. If it is a file, `git status` shows whether you have changed it. `git restore`, with the name of that file, puts the book's back and **throws your changes away**. So copy the file to another folder first, if there is something of yours in it |
 | `cp: cannot stat …` in Part C | `LAB` is not set in this window, or your lab files are somewhere else. Type the `LAB=` line again, and look with `ls $LAB` |
 | `a branch named … already exists` | You have begun this step before. `labs/project/README.md` shows how to begin it again |
 

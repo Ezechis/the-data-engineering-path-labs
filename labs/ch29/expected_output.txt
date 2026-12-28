@@ -1,15 +1,15 @@
 ==== 29.1 January, twice ====
 
-$ python3 make_trades.py
+$ python make_trades.py
 wrote work/trades.csv: 200,000 trades, 23,452,351 bytes
 
-$ python3 january.py
+$ python january.py
 billions       January  February     March
 before            8.17      7.66      8.51      23 files
 in between       16.35      7.66      8.51      24 files
 after             8.17      7.66      8.51       3 files
 
-$ python3 january.py --other
+$ python january.py --other
 billions       January  February     March
 before            8.17      7.66      8.51      23 files
 in between        0.00      7.66      8.51       2 files
@@ -50,16 +50,16 @@ ETag: "eff0206f14040ff55cdcaf03c727eca7"
 
 ==== 29.4 Every visit counts ====
 
-$ python3 thousand.py
+$ python thousand.py
                    to bring it   to fetch it   bytes fetched
 a thousand        1,000 visits  1,001 visits       1,024,000
 one                   1 visits      2 visits       1,024,000
 
-$ python3 lake.py bring
+$ python lake.py bring
 small: 315 files
 large: 3 files
 
-$ python3 lake.py march
+$ python lake.py march
 small:  661 visits,   511,282 bytes
 large:   19 visits,   303,560 bytes
 the same answer: True
@@ -78,7 +78,7 @@ $ curl -s "$DEPOT/naija?delimiter=/&prefix=large/" | grep CommonPrefixes
 
 ==== 29.6 The stock book ====
 
-$ python3 books.py
+$ python books.py
 before       page 1 says:  21 files, 66,667 trades, 8.17 billion   (lying there: 21 files)
 in between   page 1 says:  21 files, 66,667 trades, 8.17 billion   (lying there: 22 files)
 after        page 2 says:   1 file,  66,667 trades, 8.17 billion   (lying there: 22 files)
@@ -95,26 +95,26 @@ $ curl -s $DEPOT/naija/trades/book/000002.json
 }
 
 
-$ python3 books.py --then
+$ python books.py --then
 page 1, the trades as they came:   21 files, 66,667 trades, 8.17 billion
 page 2, January put together:       1 file,  66,667 trades, 8.17 billion
 
 ==== 29.7 Two keepers ====
 
-$ python3 two_keepers.py
+$ python two_keepers.py
 Ada writes page 2
 Tunde is refused: careful/book/000002.json is there already
 Tunde reads page 2 and writes page 3
 in the table now: april, february, january, march
 
-$ python3 two_keepers.py --without-asking
+$ python two_keepers.py --without-asking
 Ada writes page 2
 Tunde writes page 2
 in the table now: april, february, january
 
 ==== 29.8 A rule that nobody checks ====
 
-$ python3 rules.py
+$ python rules.py
 the rule: {"trade_no": "each number once"}
 monday.parquet: taken in, page 1
 tuesday.parquet: taken in, page 2
@@ -137,29 +137,37 @@ tuesday.parquet: taken in, page 2
 
 ==== 29.11 Proving it ====
 
-$ python3 -m pytest -q
+$ python -m pytest -q
 ...........                                                              [100%]
 11 passed
 
 ==== Break it on purpose ====
 
-$ python3 rename.py
+$ python rename.py
 in the middle: 65 files under the old name, 40 under the new one
 105 files renamed, in 316 visits
 
-$ python3 torn.py
+$ python torn.py
 Musa   100
 Kemi   250
 together: 350
 
+==== Your own piece ====
+
+$ python yours.py sample/first_try.py
+first_try.py: NOT YET. two histories, and the newest is not the last in the list: it should return 2, and it returns 16
+
+$ python yours.py sample/how_old.py
+how_old.py works, in all 7 cases
+
 ==== Second reading A. Tools that think they are at Amazon ====
 
-$ python3 other_tools.py boto
+$ python other_tools.py boto
 b'morning'
 412 Precondition Failed
 ['large/month=2026-01/', 'large/month=2026-02/', 'large/month=2026-03/']
 
-$ python3 other_tools.py duck
+$ python other_tools.py duck
 ┌───────────┬──────────┐
 │  symbol   │  shares  │
 │  varchar  │  int128  │

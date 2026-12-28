@@ -1,19 +1,19 @@
 line,trade_date,client,city,emails,broker,extension,symbol,company,side,quantity,price_ngn,amount_ngn
-1,2025-11-03,Chidinma Okeke,Asaba,"chidi.okeke@example.org, c.okeke@example.com",Ngozi Eze,214,BETAOIL,Beta Oil Plc,BUY,400,95.00,38000.00
+1,2025-11-03,Chidinma Okeke,Asaba,"chidi.okeke@example.org, c.okeke@example.com",Nkiru Eke,214,BETAOIL,Beta Oil Plc,BUY,400,95.00,38000.00
 2,2025-11-04,Musa Danjuma,Zaria,"musa@example.com",Sadiq Bala,230,DELTAFOODS,Delta Foods Plc,BUY,5000,11.80,59000.00
-3,2025-11-10,Grace Effiong,Calabar,"grace.effiong@example.org, g.effiong@example.com",Ngozi Eze,214,CHIBANK,Chi Bank Plc,BUY,1000,60.50,60500.00
-4,2025-11-12,Chidinma Okeke,Asaba,"chidi.okeke@example.org, c.okeke@example.com",Ngozi Eze,214,DELTAFOODS,Delta Foods Plc,BUY,3000,11.90,35700.00
+3,2025-11-10,Grace Effiong,Calabar,"grace.effiong@example.org, g.effiong@example.com",Nkiru Eke,214,CHIBANK,Chi Bank Plc,BUY,1000,60.50,60500.00
+4,2025-11-12,Chidinma Okeke,Asaba,"chidi.okeke@example.org, c.okeke@example.com",Nkiru Eke,214,DELTAFOODS,Delta Foods Plc,BUY,3000,11.90,35700.00
 5,2025-11-17,Bashir Lawal,Sokoto,"bashir.musa@example.com",Sadiq Bala,230,ALPHACEM,Alpha Cement Plc,BUY,200,408.00,81600.00
 6,2025-11-18,Chidinma Okeke,Asaba,"chidi.okeke@example.org, c.okeke@example.com",Sadiq Bala,230,CHIBANK,Chi Bank Plc,BUY,800,60.75,48600.00
-7,2025-11-24,Grace Effiong,Calabar,"grace.effiong@example.org, g.effiong@example.com",Ngozi Eze,214,BETAOIL,Beta Oil,BUY,250,95.80,23950.00
+7,2025-11-24,Grace Effiong,Calabar,"grace.effiong@example.org, g.effiong@example.com",Nkiru Eke,214,BETAOIL,Beta Oil,BUY,250,95.80,23950.00
 8,2025-11-25,Musa Danjuma,Zaria,"musa@example.com",Sadiq Bala,230,DELTAFOODS,Delta Foods Plc,SELL,2000,12.00,24000.00
-9,2025-12-01,Chidinma Okeke,Asaba,"chidi.okeke@example.org, c.okeke@example.com",Ngozi Eze,241,BETAOIL,Beta Oil Plc,BUY,300,96.10,28830.00
-10,2025-12-02,Nkechi Umeh,Enugu,"n.umeh@example.net",Ngozi Eze,214,ALPHACEM,Alpha Cement Plc,BUY,150,410.00,61500.00
+9,2025-12-01,Chidinma Okeke,Asaba,"chidi.okeke@example.org, c.okeke@example.com",Nkiru Eke,241,BETAOIL,Beta Oil Plc,BUY,300,96.10,28830.00
+10,2025-12-02,Nkechi Umeh,Enugu,"n.umeh@example.net",Nkiru Eke,214,ALPHACEM,Alpha Cement Plc,BUY,150,410.00,61500.00
 11,2025-12-03,Musa Danjuma,Zaria,"musa@example.com",Sadiq Bala,230,CHIBANK,Chi Bank Plc,BUY,1200,61.20,73440.00
-12,2025-12-08,Chidinma Okeke,Onitsha,"chidi.okeke@example.org, c.okeke@example.com",Ngozi Eze,214,ALPHACEM,Alpha Cement Plc,BUY,100,411.50,41150.00
-13,2025-12-09,Grace Effiong,Calabar,"grace.effiong@example.org, g.effiong@example.com",Ngozi Eze,241,DELTAFOODS,Delta Foods Plc,BUY,4000,12.10,48400.00
-14,2025-12-10,Chidinma Okeke,Asaba,"chidi.okeke@example.org, c.okeke@example.com",Ngozi Eze,214,DELTAFOODS,Delta Foods Plc,SELL,1000,12.10,12100.00
+12,2025-12-08,Chidinma Okeke,Onitsha,"chidi.okeke@example.org, c.okeke@example.com",Nkiru Eke,214,ALPHACEM,Alpha Cement Plc,BUY,100,411.50,41150.00
+13,2025-12-09,Grace Effiong,Calabar,"grace.effiong@example.org, g.effiong@example.com",Nkiru Eke,241,DELTAFOODS,Delta Foods Plc,BUY,4000,12.10,48400.00
+14,2025-12-10,Chidinma Okeke,Asaba,"chidi.okeke@example.org, c.okeke@example.com",Nkiru Eke,214,DELTAFOODS,Delta Foods Plc,SELL,1000,12.10,12100.00
 15,2025-12-15,Bashir Lawal,Sokoto,"bashir.musa@example.com",Sadiq Bala,230,BETAOIL,Beta Oil Plc,BUY,500,96.40,48200.00
 16,2025-12-16,Musa Danjuma,Zaria,"musa@example.com",Sadiq Bala,230,BETAOIL,Beta Oil Plc,BUY,350,96.50,33375.00
-17,2025-12-17,Chidinma Okeke,Asaba,"chidi.okeke@example.org, c.okeke@example.com",Ngozi Eze,214,CHIBANK,Chi Bank Plc,SELL,300,61.50,18450.00
-18,2025-12-18,Grace Effiong,Calabar,"grace.effiong@example.org, g.effiong@example.com",Ngozi Eze,214,CHIBANK,Chi Bank Plc,SELL,500,61.60,30800.00
+17,2025-12-17,Chidinma Okeke,Asaba,"chidi.okeke@example.org, c.okeke@example.com",Nkiru Eke,214,CHIBANK,Chi Bank Plc,SELL,300,61.50,18450.00
+18,2025-12-18,Grace Effiong,Calabar,"grace.effiong@example.org, g.effiong@example.com",Nkiru Eke,214,CHIBANK,Chi Bank Plc,SELL,500,61.60,30800.00

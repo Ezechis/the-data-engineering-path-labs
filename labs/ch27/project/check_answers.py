@@ -1,5 +1,7 @@
 """Check the answer of every report: some rows, one row for each key, no blanks, and the right total.
 
+A column that may have gaps is named when it has some. If it is blank in every row, that is a fault.
+
     python src/check_answers.py                                     every report, on work/markets.duckdb
     python src/check_answers.py --in work/new.duckdb                every report, on another database
     python src/check_answers.py published "rate_date, currency"     one table, and the key that it should have
@@ -53,6 +55,10 @@ def faults(database, question: str, key: str, never_blank=(), totals=None, every
         blanks = one(f"SELECT count(*) - count({column}) FROM {answer}")
         if blanks:
             found.append(f"{column} is blank in {blanks} rows")
+    rows, filled = how_full(database, question)
+    for column, many in filled.items():
+        if rows and not many and column not in (*key.split(", "), *never_blank):
+            found.append(f"{column} is blank in every row")
     for column, simpler in (totals or {}).items():
         here, there = one(f"SELECT sum({column}) FROM {answer}"), one(simpler)
         if here != there:
@@ -60,10 +66,34 @@ def faults(database, question: str, key: str, never_blank=(), totals=None, every
     return found
 
 
+def text_of(name: str) -> str:
+    """Return the question of one report."""
+    return (PROJECT / "reports" / name).read_text(encoding="utf-8")
+
+
 def of_every_report(database) -> dict[str, list[str]]:
     """Return the faults of each report."""
-    return {name: faults(database, (PROJECT / "reports" / name).read_text(encoding="utf-8"), *rest)
-            for name, rest in QUESTIONS.items()}
+    return {name: faults(database, text_of(name), *rest) for name, rest in QUESTIONS.items()}
+
+
+def how_full(database, question: str) -> tuple[int, dict[str, int]]:
+    """Return how many rows an answer has, and for each column how many of them have something in it."""
+    answer = f"({question.strip().rstrip(';')})"
+    columns = [name for name, *_ in database.execute(f"DESCRIBE SELECT * FROM {answer}").fetchall()]
+    counts = ", ".join(f"count({column})" for column in columns)
+    rows, *filled = database.execute(f"SELECT count(*), {counts} FROM {answer}").fetchone()
+    return rows, dict(zip(columns, filled))
+
+
+def blanks(database, question: str) -> list[str]:
+    """Say which columns have a gap, one sentence for each. A gap can be right, so it is not a fault."""
+    rows, filled = how_full(database, question)
+    return [f"{column} is blank in {rows - many} of {rows} rows" for column, many in filled.items() if many < rows]
+
+
+def lines(name: str, found: list[str], gaps: list[str]) -> list[str]:
+    """Return what the table says about one report: its faults in one line, and a line for each gap."""
+    return [f"{name:<26}{'; '.join(found) or 'nothing found'}", *(" " * 26 + gap for gap in gaps)]
 
 
 def main() -> int:
@@ -74,11 +104,12 @@ def main() -> int:
     with duckdb.connect(str(PROJECT / place), read_only=True) as database:
         if words:
             table, key = words
-            found = {table: faults(database, f"SELECT * FROM {table}", key)}
+            found, gaps = {table: faults(database, f"SELECT * FROM {table}", key)}, {}
         else:
             found = of_every_report(database)
+            gaps = {name: blanks(database, text_of(name)) for name in found}
     for name, sentences in found.items():
-        print(f"{name:<26}{'; '.join(sentences) or 'nothing found'}")
+        print("\n".join(lines(name, sentences, gaps.get(name, []))))
     return 1 if any(found.values()) else 0
 
 

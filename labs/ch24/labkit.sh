@@ -13,9 +13,8 @@ export PYTEST_ADDOPTS="-p no:cacheprovider"
 export DUCKDB_AGENT_MODE=0
 DATABASE=brokerage.duckdb
 NARROW=''
-# In Git Bash on Windows, the environment's Python is called python, not python3.
+# In Git Bash on Windows, pytest makes its lines one character shorter.
 if [ -x "${VIRTUAL_ENV:-}/Scripts/python.exe" ]; then
-    python3() { python "$@"; }
     export COLUMNS=81
     NARROW='s/ \[100%\]$/[100%]/'
 fi

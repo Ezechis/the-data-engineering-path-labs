@@ -1,7 +1,7 @@
 """Bring the trades to the depot, and ask for March from afar.
 
-    python3 lake.py bring     as 315 small files, and as three
-    python3 lake.py march     what does one question cost, in visits?
+    python lake.py bring     as 315 small files, and as three
+    python lake.py march     what does one question cost, in visits?
 """
 
 import shutil

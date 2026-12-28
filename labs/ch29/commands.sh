@@ -20,9 +20,9 @@ trap "kill $! 2> /dev/null; wait 2> /dev/null; cd / && rm -rf \"$COPY\"" EXIT
 curl -s --retry 40 --retry-connrefused --retry-delay 1 "$DEPOT/naija" > work/ready.txt
 
 section "29.1 January, twice"
-run 'python3 make_trades.py'
-run 'python3 january.py'
-run 'python3 january.py --other'
+run 'python make_trades.py'
+run 'python january.py'
+run 'python january.py --other'
 
 section "29.3 Names, and no folders"
 run 'head -c 58 work/trades.csv > work/note.txt'
@@ -38,34 +38,38 @@ run 'cat work/depot/visitors.txt | tail -n 5'
 run 'curl -s -I $DEPOT/naija/raw/trades/2026-03-31/note.txt | grep ETag'
 
 section "29.4 Every visit counts"
-run 'python3 thousand.py'
-run 'python3 lake.py bring'
-run 'python3 lake.py march'
+run 'python thousand.py'
+run 'python lake.py bring'
+run 'python lake.py march'
 
 section "29.5 A lake"
 run 'curl -s "$DEPOT/naija?delimiter=/" | grep CommonPrefixes'
 run 'curl -s "$DEPOT/naija?delimiter=/&prefix=large/" | grep CommonPrefixes'
 
 section "29.6 The stock book"
-run 'python3 books.py'
+run 'python books.py'
 run 'curl -s $DEPOT/naija/trades/book/000002.json'
 printf '\n\n'
-run 'python3 books.py --then'
+run 'python books.py --then'
 
 section "29.7 Two keepers"
-run 'python3 two_keepers.py'
-run 'python3 two_keepers.py --without-asking'
+run 'python two_keepers.py'
+run 'python two_keepers.py --without-asking'
 
 section "29.8 A rule that nobody checks"
-run 'python3 rules.py'
+run 'python rules.py'
 
 section "29.11 Proving it"
-run 'python3 -m pytest -q'
+run 'python -m pytest -q'
 
 section "Break it on purpose"
-run 'python3 rename.py'
-run 'python3 torn.py'
+run 'python rename.py'
+run 'python torn.py'
+
+section "Your own piece"
+run 'python yours.py sample/first_try.py'
+run 'python yours.py sample/how_old.py'
 
 section "Second reading A. Tools that think they are at Amazon"
-run 'python3 other_tools.py boto'
-run 'python3 other_tools.py duck'
+run 'python other_tools.py boto'
+run 'python other_tools.py duck'
