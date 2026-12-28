@@ -1,0 +1,9 @@
+{
+  "what": "What our clients held when the year began. One line is one client and one share",
+  "agreed": "with the back office",
+  "columns": {
+    "client_no": {"type": "VARCHAR", "looks_like": "[0-9]{7}"},
+    "symbol": {"type": "VARCHAR", "looks_like": "[A-Z]{3,12}"},
+    "quantity": {"type": "INTEGER"}
+  }
+}

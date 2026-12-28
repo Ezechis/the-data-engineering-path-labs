@@ -1,0 +1,26 @@
+#!/usr/bin/env bash
+# Make the project's database again, from what is in raw/. Run it from the project's folder.
+# The old one stays, and answers questions, until the new one is complete and has been checked.
+set -euo pipefail
+tables=(sql/{clients,trades,branches,orders,rates,published,inflation,prices,views,load,history,load_inflation,load_prices}.sql)
+
+# 1. Is everything here? Nothing is touched before that is certain.
+for file in "${tables[@]}"; do
+    [ -f "$file" ] || { echo "MISSING: $file. Nothing was built" >&2; exit 1; }
+done
+python src/land.py check
+for source in clients securities trades orders branches trade_branch contract_notes cbn_history cbn_inflation; do
+    python src/agree.py "agreements/$source.json" "$(python src/land.py newest $source)" "work/$source.parquet"
+done
+python src/read_prices.py work $(python src/land.py newest price_lists --each-day)
+
+# 2. Build beside the old one. What an earlier build has left under the new name is in nobody's way.
+rm -f work/new.duckdb work/new.duckdb.wal
+cat "${tables[@]}" | duckdb -bail work/new.duckdb
+
+# 3. Does the new one answer, and are the answers right?
+python src/check_answers.py --in work/new.duckdb > work/checked.txt || { cat work/checked.txt >&2; exit 1; }
+
+# 4. Only now does it get the old one's name.
+python src/safely.py work/new.duckdb work/markets.duckdb
+echo "made work/markets.duckdb"

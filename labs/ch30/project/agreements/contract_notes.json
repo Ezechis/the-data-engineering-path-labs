@@ -1,0 +1,10 @@
+{
+  "what": "What we told a client about a trade, and what we charged. One line is one note, and a trade can have two",
+  "agreed": "with the back office",
+  "columns": {
+    "note_no": {"type": "VARCHAR", "looks_like": "N-[0-9]{4}"},
+    "trade_id": {"type": "VARCHAR", "looks_like": "T-[0-9]{4}"},
+    "sent_on": {"type": "DATE"},
+    "commission_ngn": {"type": "DECIMAL(12,2)"}
+  }
+}

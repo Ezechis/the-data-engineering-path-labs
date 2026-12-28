@@ -33,7 +33,7 @@ git branch -D tables
 
 ## Catch up
 
-You have skipped a lab, or several. You can get the project as it stood at the end of any lab from 7 to 29, and go on from there. It is Ada's project, exactly as it was recorded for the book, with every commit.
+You have skipped a lab, or several. You can get the project as it stood at the end of any lab from 7 to 33, and go on from there. It is Ada's project, exactly as it was recorded for the book, with every commit.
 
 If you have a project already, give it another name first. Nothing in it is lost:
 

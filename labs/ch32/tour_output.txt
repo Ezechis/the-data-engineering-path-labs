@@ -1,0 +1,120 @@
+==== Lab 32, Part C. Every list, and the slips ====
+
+$ LAB=~/the-data-engineering-path-labs/labs/ch32
+
+$ cd ~/naija-markets
+
+$ source .venv/bin/activate
+
+(.venv) $ git switch -c client-history
+Switched to a new branch 'client-history'
+
+(.venv) $ for day in 2026-04-01 2026-07-01; do python src/land.py keep clients $day $LAB/data/clients/$day.csv; done
+kept raw/clients/2026-04-01/1/2026-04-01.csv
+kept raw/clients/2026-07-01/1/2026-07-01.csv
+
+(.venv) $ python src/land.py keep slips 2026-12-24 $LAB/data/slips.csv
+kept raw/slips/2026-12-24/1/slips.csv
+
+(.venv) $ python src/land.py newest clients --each-day
+raw/clients/2026-02-02/1/clients.csv
+raw/clients/2026-04-01/1/2026-04-01.csv
+raw/clients/2026-07-01/1/2026-07-01.csv
+raw/clients/2026-10-01/1/clients.csv
+
+(.venv) $ cp $LAB/project/agreements/slips.json agreements/
+
+(.venv) $ cp $LAB/project/{slips,load}.sql sql/
+
+(.venv) $ cp $LAB/history.py $LAB/project/{client_history,check_answers}.py src/
+
+(.venv) $ cp $LAB/star/{dim_client,fact_trades,fact_holdings}.sql star/
+
+(.venv) $ git diff --stat star
+ star/dim_client.sql    | 9 +++++----
+ star/fact_holdings.sql | 1 +
+ star/fact_trades.sql   | 1 +
+ 3 files changed, 7 insertions(+), 4 deletions(-)
+
+(.venv) $ cp $LAB/project/cities.sql reports/
+
+(.venv) $ cp $LAB/project/tables.md docs/
+
+(.venv) $ cp $LAB/project/test_{questions,design_page,client_history}.py tests/
+
+(.venv) $ cp $LAB/project/make_db.sh .
+
+(.venv) $ bash make_db.sh | grep -A 40 "clients on the list"
+2026-02-02: 9 clients on the list
+2026-04-01: 11 clients on the list
+  0046190 city: Kaduna -> Zaria, from 2026-02-10
+  0004127 city: Lagos -> Abuja, from 2026-03-14
+  0020981 name: Harmattan Logistics Ltd -> Harmatan Logistics Ltd, in every line
+  0091105 is new, from 2026-03-24
+  0093321 is new, from 2026-03-30
+2026-07-01: 12 clients on the list
+  0087201 risk_profile: 3 -> 2, from 2026-06-15
+  0047720 city: Port Harcourt -> Lagos, from 2026-05-04
+  0020981 name: Harmatan Logistics Ltd -> Harmattan Logistics Ltd, in every line
+  0094410 is new, from 2026-06-29
+2026-10-01: 12 clients on the list
+  0047720 city: Lagos -> Port Harcourt, from 2026-09-01
+client_history: 17 lines for 12 clients
+dim_day         365 rows, one for each day
+dim_client       17 rows, one for each client_key
+dim_security      5 rows, one for each security_key
+dim_branch        5 rows, one for each branch_key
+fact_trades     300 rows, one for each trade_id
+fact_holdings   420 rows, one for each day, client_key, security_key
+made work/markets.duckdb
+
+==== Lab 32, Part C. As it was, and as it is ====
+
+(.venv) $ duckdb work/markets.duckdb < reports/cities.sql
+┌───────────────┬───────────────┬───────────────┐
+│     city      │   as_it_was   │   as_it_is    │
+│    varchar    │ decimal(38,2) │ decimal(38,2) │
+├───────────────┼───────────────┼───────────────┤
+│ Abuja         │   24499211.50 │   26916103.50 │
+│ Benin City    │    3447370.00 │    3447370.00 │
+│ Enugu         │    9158355.50 │    9158355.50 │
+│ Ibadan        │   15861110.50 │   15861110.50 │
+│ Kano          │   44450770.50 │   44450770.50 │
+│ Lagos         │    4607968.50 │          NULL │
+│ Port Harcourt │    2541482.50 │    4732559.00 │
+│ Zaria         │    3172005.50 │    3172005.50 │
+└───────────────┴───────────────┴───────────────┘
+
+(.venv) $ duckdb work/markets.duckdb < checks/star_and_report_agree.sql
+┌──────────┬─────────┬────────────────────┬───────────────┬───────────────────┐
+│ trade_id │ branch  │ branch_in_the_star │     naira     │ naira_in_the_star │
+│ varchar  │ varchar │      varchar       │ decimal(18,2) │   decimal(18,2)   │
+└──────────┴─────────┴────────────────────┴───────────────┴───────────────────┘
+                                    0 rows
+
+(.venv) $ python src/check_answers.py | tail -n 3
+holdings_by_month.sql     nothing found
+cities.sql                nothing found
+                          as_it_is is blank in 1 of 8 rows
+
+(.venv) $ python -m pytest -q
+........................................................................ [ 39%]
+........................................................................ [ 79%]
+......................................                                   [100%]
+182 passed in 90.83s (0:01:30)
+
+(.venv) $ git add raw agreements src sql star reports docs tests make_db.sh
+
+(.venv) $ git commit -q -m "Keep what was true of a client, and since when"
+
+(.venv) $ git switch main
+Switched to branch 'main'
+
+(.venv) $ git merge -q client-history
+
+(.venv) $ git branch -d client-history
+Deleted branch client-history (was 126d176).
+
+(.venv) $ git log --oneline -1
+126d176 (HEAD -> main) Keep what was true of a client, and since when
+

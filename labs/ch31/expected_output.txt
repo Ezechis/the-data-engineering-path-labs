@@ -1,0 +1,391 @@
+==== 31.1 Eleven right numbers ====
+
+$ python materialize.py
+dim_day         365 rows, one for each day
+dim_client       12 rows, one for each client_key
+dim_security      5 rows, one for each security_key
+dim_branch        5 rows, one for each branch_key
+fact_trades     300 rows, one for each trade_id
+fact_holdings   420 rows, one for each day, client_key, security_key
+
+SELECT sum(naira) AS naira FROM fact_holdings;
+┌───────────────┐
+│     naira     │
+│ decimal(38,2) │
+├───────────────┤
+│  530864734.00 │
+└───────────────┘
+
+SELECT day, count(*) AS rows, sum(naira) AS naira
+FROM fact_holdings
+GROUP BY day
+ORDER BY day;
+┌────────────┬───────┬───────────────┐
+│    day     │ rows  │     naira     │
+│    date    │ int64 │ decimal(38,2) │
+├────────────┼───────┼───────────────┤
+│ 2026-01-30 │    22 │   34571004.00 │
+│ 2026-02-27 │    28 │   43543045.00 │
+│ 2026-03-31 │    31 │   47735480.00 │
+│ 2026-04-30 │    33 │   47728460.00 │
+│ 2026-05-29 │    35 │   46571095.00 │
+│ 2026-06-30 │    40 │   48872560.00 │
+│ 2026-07-31 │    42 │   48869805.00 │
+│ 2026-08-31 │    44 │   54341830.00 │
+│ 2026-09-30 │    47 │   55490890.00 │
+│ 2026-10-30 │    48 │   50297320.00 │
+│ 2026-11-30 │    50 │   52843245.00 │
+└────────────┴───────┴───────────────┘
+  11 rows                  3 columns
+
+==== 31.3 Numbers in the middle, words around them ====
+
+SELECT b.branch, sum(f.commission_ngn) AS commission
+FROM fact_trades AS f
+JOIN dim_branch AS b ON b.branch_key = f.branch_key
+GROUP BY b.branch
+ORDER BY commission DESC;
+┌─────────┬───────────────┐
+│ branch  │  commission   │
+│ varchar │ decimal(38,2) │
+├─────────┼───────────────┤
+│ Lagos   │     293133.98 │
+│ Kano    │     136725.62 │
+│ Abuja   │     108951.01 │
+│ Onitsha │      91583.56 │
+│ The app │      59215.24 │
+└─────────┴───────────────┘
+
+SELECT s.sector, sum(f.commission_ngn) AS commission
+FROM fact_trades AS f
+JOIN dim_security AS s ON s.security_key = f.security_key
+GROUP BY s.sector
+ORDER BY commission DESC;
+┌────────────────────┬───────────────┐
+│       sector       │  commission   │
+│      varchar       │ decimal(38,2) │
+├────────────────────┼───────────────┤
+│ Industrial goods   │     190742.48 │
+│ Oil and gas        │     136232.63 │
+│ Consumer goods     │     129642.61 │
+│ Financial services │     120714.71 │
+│ Not known          │     112276.98 │
+└────────────────────┴───────────────┘
+
+==== 31.4 A table of days ====
+
+SELECT day, weekday, holiday, trading_day, trading_day_no
+FROM dim_day
+WHERE day BETWEEN DATE '2026-03-16' AND DATE '2026-03-23'
+ORDER BY day;
+┌────────────┬───────────┬─────────────┬─────────────┬────────────────┐
+│    day     │  weekday  │   holiday   │ trading_day │ trading_day_no │
+│    date    │  varchar  │   varchar   │   boolean   │     int64      │
+├────────────┼───────────┼─────────────┼─────────────┼────────────────┤
+│ 2026-03-16 │ Monday    │ NULL        │ true        │             52 │
+│ 2026-03-17 │ Tuesday   │ NULL        │ true        │             53 │
+│ 2026-03-18 │ Wednesday │ NULL        │ true        │             54 │
+│ 2026-03-19 │ Thursday  │ Eid-ul-Fitr │ false       │             54 │
+│ 2026-03-20 │ Friday    │ Eid-ul-Fitr │ false       │             54 │
+│ 2026-03-21 │ Saturday  │ NULL        │ false       │             54 │
+│ 2026-03-22 │ Sunday    │ NULL        │ false       │             54 │
+│ 2026-03-23 │ Monday    │ NULL        │ true        │             55 │
+└────────────┴───────────┴─────────────┴─────────────┴────────────────┘
+
+WITH open_days AS (
+    SELECT month, count(*) FILTER (trading_day) AS open_days
+    FROM dim_day
+    GROUP BY month
+),
+traded AS (
+    SELECT d.month, sum(f.naira) AS naira
+    FROM fact_trades AS f
+    JOIN dim_day AS d ON d.day = f.day
+    GROUP BY d.month
+)
+SELECT o.month, o.open_days, t.naira, CAST(t.naira / o.open_days AS DECIMAL(12,2)) AS per_open_day
+FROM open_days AS o
+JOIN traded AS t ON t.month = o.month
+WHERE o.month BETWEEN DATE '2026-03-01' AND DATE '2026-07-01'
+ORDER BY o.month;
+┌────────────┬───────────┬───────────────┬───────────────┐
+│   month    │ open_days │     naira     │ per_open_day  │
+│    date    │   int64   │ decimal(38,2) │ decimal(12,2) │
+├────────────┼───────────┼───────────────┼───────────────┤
+│ 2026-03-01 │        20 │    8893015.50 │     444650.78 │
+│ 2026-04-01 │        20 │   13664017.00 │     683200.85 │
+│ 2026-05-01 │        18 │    6462844.00 │     359046.89 │
+│ 2026-06-01 │        21 │    5420676.00 │     258127.43 │
+│ 2026-07-01 │        23 │    6885256.50 │     299358.98 │
+└────────────┴───────────┴───────────────┴───────────────┘
+
+==== 31.5 A key of our own ====
+
+SELECT * FROM dim_branch ORDER BY branch_key;
+┌────────────┬─────────────┬─────────┐
+│ branch_key │ branch_code │ branch  │
+│   int64    │   varchar   │ varchar │
+├────────────┼─────────────┼─────────┤
+│          0 │ APP         │ The app │
+│          1 │ ABJ         │ Abuja   │
+│          2 │ KAN         │ Kano    │
+│          3 │ LAG         │ Lagos   │
+│          4 │ ONI         │ Onitsha │
+└────────────┴─────────────┴─────────┘
+
+==== 31.6 What may be added up ====
+
+WITH month_ends AS (
+    SELECT day, sum(naira) AS naira
+    FROM fact_holdings
+    GROUP BY day
+)
+SELECT max(day) AS last_day, max_by(naira, day) AS on_the_last_day,
+       CAST(avg(naira) AS DECIMAL(12,2)) AS on_average
+FROM month_ends;
+┌────────────┬─────────────────┬───────────────┐
+│  last_day  │ on_the_last_day │  on_average   │
+│    date    │  decimal(38,2)  │ decimal(12,2) │
+├────────────┼─────────────────┼───────────────┤
+│ 2026-11-30 │     52843245.00 │   48260430.36 │
+└────────────┴─────────────────┴───────────────┘
+
+==== 31.7 A percentage comes last ====
+
+SELECT round(avg(100 * f.commission_ngn / f.naira), 2) AS average_of_percentages,
+       round(100 * sum(f.commission_ngn) / sum(f.naira), 2) AS percentage_of_sums
+FROM fact_trades AS f
+JOIN dim_branch AS b ON b.branch_key = f.branch_key
+WHERE b.branch = 'Kano' AND f.commission_ngn IS NOT NULL;
+┌────────────────────────┬────────────────────┐
+│ average_of_percentages │ percentage_of_sums │
+│         double         │       double       │
+├────────────────────────┼────────────────────┤
+│                   0.61 │               0.32 │
+└────────────────────────┴────────────────────┘
+
+==== 31.8 Two facts, side by side ====
+
+SELECT c.client, sum(f.naira) AS traded, sum(h.naira) AS held
+FROM fact_trades AS f
+JOIN fact_holdings AS h ON h.client_key = f.client_key
+JOIN dim_client AS c ON c.client_key = f.client_key
+WHERE f.day BETWEEN DATE '2026-11-01' AND DATE '2026-11-30' AND h.day = DATE '2026-11-30'
+GROUP BY c.client_key, c.client
+ORDER BY held DESC
+LIMIT 4;
+┌─────────────────────────┬───────────────┬───────────────┐
+│         client          │    traded     │     held      │
+│         varchar         │ decimal(38,2) │ decimal(38,2) │
+├─────────────────────────┼───────────────┼───────────────┤
+│ Harmattan Logistics Ltd │   10929384.00 │   43634470.00 │
+│ Adaeze Obi              │    9185997.50 │   31434810.00 │
+│ Kola Bello              │    5155072.50 │   25699860.00 │
+│ Kola Bello              │    7205275.00 │   22596820.00 │
+└─────────────────────────┴───────────────┴───────────────┘
+
+WITH traded AS (
+    SELECT client_key, sum(naira) AS traded
+    FROM fact_trades
+    WHERE day BETWEEN DATE '2026-11-01' AND DATE '2026-11-30'
+    GROUP BY client_key
+),
+held AS (
+    SELECT client_key, sum(naira) AS held
+    FROM fact_holdings
+    WHERE day = DATE '2026-11-30'
+    GROUP BY client_key
+)
+SELECT c.client_no, c.client, coalesce(t.traded, 0) AS traded, h.held
+FROM held AS h
+JOIN dim_client AS c ON c.client_key = h.client_key
+LEFT JOIN traded AS t ON t.client_key = h.client_key
+ORDER BY held DESC;
+┌───────────┬─────────────────────────┬───────────────┬───────────────┐
+│ client_no │         client          │    traded     │     held      │
+│  varchar  │         varchar         │ decimal(38,2) │ decimal(38,2) │
+├───────────┼─────────────────────────┼───────────────┼───────────────┤
+│ 0020981   │ Harmattan Logistics Ltd │    2732346.00 │   21817235.00 │
+│ 0013350   │ Kola Bello              │    1031014.50 │    8566620.00 │
+│ 0052216   │ Kola Bello              │    1441055.00 │    5649205.00 │
+│ 0004127   │ Adaeze Obi              │    1837199.50 │    5239135.00 │
+│ 0031544   │ Halima Yusuf            │     427329.00 │    2630915.00 │
+│ 0087201   │ Efe Okoh                │     127435.00 │    2020795.00 │
+│ 0047720   │ Tamuno Briggs           │     348742.00 │    1697320.00 │
+│ 0094410   │ Blessing Idowu          │     789249.00 │    1596275.00 │
+│ 0091105   │ Zainab Musa             │     530408.00 │    1459545.00 │
+│ 0046190   │ Ibrahim Sani            │     321695.00 │    1013980.00 │
+│ 0093321   │ Musa Danjuma            │          0.00 │     888670.00 │
+│ 0060214   │ Ifeoma Udo              │          0.00 │     263550.00 │
+└───────────┴─────────────────────────┴───────────────┴───────────────┘
+  12 rows                                                   4 columns
+
+==== 31.9 Make it, look at it, change places ====
+
+$ cp star/dim_branch.sql before.sql
+
+$ sed -i '/UNION ALL/,$d' star/dim_branch.sql
+
+$ python materialize.py
+dim_day         365 rows, one for each day
+dim_client       12 rows, one for each client_key
+dim_security      5 rows, one for each security_key
+dim_branch        4 rows, one for each branch_key
+fact_trades: REFUSED
+  branch_key is blank in 106 rows
+All the tables are as they were before.
+
+$ duckdb year.duckdb -c 'SELECT count(*) AS branches FROM dim_branch'
+┌──────────┐
+│ branches │
+│  int64   │
+├──────────┤
+│        5 │
+└──────────┘
+
+$ mv before.sql star/dim_branch.sql
+
+$ python materialize.py
+dim_day         365 rows, one for each day
+dim_client       12 rows, one for each client_key
+dim_security      5 rows, one for each security_key
+dim_branch        5 rows, one for each branch_key
+fact_trades     300 rows, one for each trade_id
+fact_holdings   420 rows, one for each day, client_key, security_key
+
+==== 31.10 Proving it ====
+
+$ python -m pytest -q
+...............                                                          [100%]
+15 passed
+
+==== Lab 31, worked answers ====
+
+WITH open_days AS (
+    SELECT weekday, isodow(day) AS place, count(*) AS open_days
+    FROM dim_day
+    WHERE trading_day AND day <= DATE '2026-12-23'
+    GROUP BY weekday, place
+),
+traded AS (
+    SELECT d.weekday, count(*) AS trades
+    FROM fact_trades AS f
+    JOIN dim_day AS d ON d.day = f.day
+    GROUP BY d.weekday
+)
+SELECT o.weekday, o.open_days, t.trades, round(t.trades / o.open_days, 2) AS per_open_day
+FROM open_days AS o
+JOIN traded AS t ON t.weekday = o.weekday
+ORDER BY o.place;
+┌───────────┬───────────┬────────┬──────────────┐
+│  weekday  │ open_days │ trades │ per_open_day │
+│  varchar  │   int64   │ int64  │    double    │
+├───────────┼───────────┼────────┼──────────────┤
+│ Monday    │        50 │    134 │         2.68 │
+│ Tuesday   │        50 │     47 │         0.94 │
+│ Wednesday │        50 │     38 │         0.76 │
+│ Thursday  │        47 │     42 │         0.89 │
+│ Friday    │        47 │     39 │         0.83 │
+└───────────┴───────────┴────────┴──────────────┘
+
+==== Your own piece ====
+
+$ python yours.py sample/first_try.sql
+first_try.sql: NOT YET. One row was taken out, and none of your lines noticed.
+
+$ python yours.py sample/client_months.sql
+client_months.sql: it is as you say, and your lines notice every accident
+
+==== Break it on purpose ====
+
+$ sed -i 's/LEFT JOIN trade_branch/JOIN trade_branch/' star/fact_trades.sql
+
+$ python materialize.py
+dim_day         365 rows, one for each day
+dim_client       12 rows, one for each client_key
+dim_security      5 rows, one for each security_key
+dim_branch        5 rows, one for each branch_key
+fact_trades: REFUSED
+  naira adds up to 95,895,251.50, and it should be 107,738,274.50
+All the tables are as they were before.
+
+$ sed -i 's/^JOIN trade_branch/LEFT JOIN trade_branch/' star/fact_trades.sql
+
+==== Second reading A. A row that fills up, and a row without a number ====
+
+$ python materialize.py more/fact_steps.sql more/fact_visits.sql
+dim_day         365 rows, one for each day
+dim_client       12 rows, one for each client_key
+dim_security      5 rows, one for each security_key
+dim_branch        5 rows, one for each branch_key
+fact_trades     300 rows, one for each trade_id
+fact_holdings   420 rows, one for each day, client_key, security_key
+fact_steps      300 rows, one for each trade_id
+fact_visits      32 rows, one for each day, branch_key, client_key
+
+SELECT days_taken, count(*) AS trades
+FROM fact_steps
+GROUP BY days_taken
+ORDER BY days_taken;
+┌────────────┬────────┐
+│ days_taken │ trades │
+│   int64    │ int64  │
+├────────────┼────────┤
+│          2 │    295 │
+│          3 │      2 │
+│          4 │      1 │
+│          5 │      1 │
+│       NULL │      1 │
+└────────────┴────────┘
+
+SELECT trade_id, day_traded, day_noted, day_settled, days_taken, naira
+FROM fact_steps
+WHERE days_taken > 2 OR days_taken IS NULL
+ORDER BY trade_id;
+┌──────────┬────────────┬────────────┬─────────────┬────────────┬───────────────┐
+│ trade_id │ day_traded │ day_noted  │ day_settled │ days_taken │     naira     │
+│ varchar  │    date    │    date    │    date     │   int64    │ decimal(18,2) │
+├──────────┼────────────┼────────────┼─────────────┼────────────┼───────────────┤
+│ T-1062   │ 2026-03-27 │ 2026-03-30 │ 2026-04-01  │          3 │    2974800.00 │
+│ T-1144   │ 2026-07-10 │ 2026-07-13 │ 2026-07-17  │          5 │     117708.00 │
+│ T-1202   │ 2026-09-21 │ 2026-09-22 │ 2026-09-24  │          3 │     158015.00 │
+│ T-1267   │ 2026-11-16 │ 2026-11-17 │ 2026-11-20  │          4 │     121743.00 │
+│ T-1300   │ 2026-12-23 │ NULL       │ NULL        │       NULL │    2930732.00 │
+└──────────┴────────────┴────────────┴─────────────┴────────────┴───────────────┘
+
+SELECT c.client_no, c.client, count(*) AS visits
+FROM fact_visits AS v
+JOIN dim_client AS c ON c.client_key = v.client_key
+WHERE v.client_key NOT IN (SELECT client_key FROM fact_trades)
+GROUP BY c.client_no, c.client;
+┌───────────┬────────────┬────────┐
+│ client_no │   client   │ visits │
+│  varchar  │  varchar   │ int64  │
+├───────────┼────────────┼────────┤
+│ 0060214   │ Ifeoma Udo │      4 │
+└───────────┴────────────┴────────┘
+
+==== Second reading B. One table in two roles ====
+
+SELECT traded.month_name AS traded_in, settled.month_name AS settled_in, count(*) AS trades
+FROM fact_steps AS f
+JOIN dim_day AS traded ON traded.day = f.day_traded
+JOIN dim_day AS settled ON settled.day = f.day_settled
+WHERE traded.month <> settled.month
+GROUP BY traded.month, traded.month_name, settled.month_name
+ORDER BY traded.month;
+┌───────────┬────────────┬────────┐
+│ traded_in │ settled_in │ trades │
+│  varchar  │  varchar   │ int64  │
+├───────────┼────────────┼────────┤
+│ January   │ February   │      4 │
+│ March     │ April      │      3 │
+│ April     │ May        │      2 │
+│ May       │ June       │      1 │
+│ June      │ July       │      4 │
+│ July      │ August     │      3 │
+│ August    │ September  │      3 │
+│ October   │ November   │      2 │
+│ November  │ December   │      3 │
+└───────────┴────────────┴────────┘
+

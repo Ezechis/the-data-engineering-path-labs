@@ -1,0 +1,9 @@
+{
+  "what": "What a share cost on the last trading day of a month. One line is one share in one month",
+  "agreed": "with the back office",
+  "columns": {
+    "day": {"type": "DATE"},
+    "symbol": {"type": "VARCHAR", "looks_like": "[A-Z]{3,12}"},
+    "close": {"type": "DECIMAL(10,2)"}
+  }
+}

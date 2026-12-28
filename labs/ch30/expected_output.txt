@@ -1,0 +1,456 @@
+==== 30.1 Three right answers ====
+
+SELECT coalesce(b.branch, 'The app') AS branch, count(*) AS trades
+FROM trades AS t
+LEFT JOIN trade_branch AS h ON h.trade_id = t.trade_id
+LEFT JOIN branches AS b ON b.branch_code = h.branch_code
+GROUP BY b.branch
+ORDER BY trades DESC;
+┌─────────┬────────┐
+│ branch  │ trades │
+│ varchar │ int64  │
+├─────────┼────────┤
+│ The app │    106 │
+│ Lagos   │     78 │
+│ Kano    │     50 │
+│ Abuja   │     36 │
+│ Onitsha │     30 │
+└─────────┴────────┘
+
+SELECT coalesce(b.branch, 'The app') AS branch, sum(t.quantity * t.price_ngn) AS naira
+FROM trades AS t
+LEFT JOIN trade_branch AS h ON h.trade_id = t.trade_id
+LEFT JOIN branches AS b ON b.branch_code = h.branch_code
+GROUP BY b.branch
+ORDER BY naira DESC;
+┌─────────┬───────────────┐
+│ branch  │     naira     │
+│ varchar │ decimal(38,2) │
+├─────────┼───────────────┤
+│ Kano    │   46528401.50 │
+│ Lagos   │   29313394.50 │
+│ The app │   11843023.00 │
+│ Abuja   │   10895100.00 │
+│ Onitsha │    9158355.50 │
+└─────────┴───────────────┘
+
+WITH numbered AS (
+    SELECT trade_id, commission_ngn,
+           row_number() OVER (PARTITION BY trade_id ORDER BY note_no DESC) AS place
+    FROM contract_notes
+)
+SELECT coalesce(b.branch, 'The app') AS branch, sum(n.commission_ngn) AS commission
+FROM trades AS t
+LEFT JOIN trade_branch AS h ON h.trade_id = t.trade_id
+LEFT JOIN branches AS b ON b.branch_code = h.branch_code
+LEFT JOIN numbered AS n ON n.trade_id = t.trade_id AND n.place = 1
+GROUP BY b.branch
+ORDER BY commission DESC;
+┌─────────┬───────────────┐
+│ branch  │  commission   │
+│ varchar │ decimal(38,2) │
+├─────────┼───────────────┤
+│ Lagos   │     293133.98 │
+│ Kano    │     136725.62 │
+│ Abuja   │     108951.01 │
+│ Onitsha │      91583.56 │
+│ The app │      59215.24 │
+└─────────┴───────────────┘
+
+==== 30.3 Four words to ask about ====
+
+SELECT c.city, count(*) AS trades, sum(t.quantity * t.price_ngn) AS naira
+FROM trades AS t
+JOIN clients AS c ON c.client_no = t.client_no
+GROUP BY c.city
+ORDER BY naira DESC;
+┌───────────────┬────────┬───────────────┐
+│     city      │ trades │     naira     │
+│    varchar    │ int64  │ decimal(38,2) │
+├───────────────┼────────┼───────────────┤
+│ Kano          │     38 │   44450770.50 │
+│ Abuja         │     77 │   26916103.50 │
+│ Ibadan        │     44 │   15861110.50 │
+│ Enugu         │     30 │    9158355.50 │
+│ Port Harcourt │     49 │    4732559.00 │
+│ Benin City    │     44 │    3447370.00 │
+│ Zaria         │     18 │    3172005.50 │
+└───────────────┴────────┴───────────────┘
+
+SELECT count(*) AS trades, sum(t.quantity * t.price_ngn) AS naira
+FROM trades AS t
+JOIN trade_branch AS h ON h.trade_id = t.trade_id;
+┌────────┬───────────────┐
+│ trades │     naira     │
+│ int64  │ decimal(38,2) │
+├────────┼───────────────┤
+│    194 │   95895251.50 │
+└────────┴───────────────┘
+
+SELECT count(*) AS trades, sum(quantity * price_ngn) AS naira
+FROM trades;
+┌────────┬───────────────┐
+│ trades │     naira     │
+│ int64  │ decimal(38,2) │
+├────────┼───────────────┤
+│    300 │  107738274.50 │
+└────────┴───────────────┘
+
+==== 30.5 What is one row? ====
+
+CREATE OR REPLACE TABLE branch_months AS
+SELECT coalesce(b.branch, 'The app') AS branch,
+       CAST(date_trunc('month', t.trade_date) AS DATE) AS month,
+       count(*) AS trades,
+       sum(t.quantity * t.price_ngn) AS naira,
+       count(DISTINCT t.client_no) AS clients
+FROM trades AS t
+LEFT JOIN trade_branch AS h ON h.trade_id = t.trade_id
+LEFT JOIN branches AS b ON b.branch_code = h.branch_code
+GROUP BY ALL;
+
+SELECT month, trades, naira, clients
+FROM branch_months
+WHERE branch = 'Lagos'
+ORDER BY month;
+┌────────────┬────────┬───────────────┬─────────┐
+│   month    │ trades │     naira     │ clients │
+│    date    │ int64  │ decimal(38,2) │  int64  │
+├────────────┼────────┼───────────────┼─────────┤
+│ 2026-01-01 │      9 │    1702330.00 │       2 │
+│ 2026-02-01 │      4 │    1509364.00 │       2 │
+│ 2026-03-01 │      6 │    2553336.50 │       2 │
+│ 2026-04-01 │      4 │    1775305.50 │       1 │
+│ 2026-05-01 │      3 │    1029670.00 │       2 │
+│ 2026-06-01 │      3 │    1621237.00 │       2 │
+│ 2026-07-01 │      6 │    2377038.50 │       3 │
+│ 2026-08-01 │      8 │    3397338.00 │       3 │
+│ 2026-09-01 │      8 │    3598454.00 │       3 │
+│ 2026-10-01 │     11 │    4219008.00 │       3 │
+│ 2026-11-01 │     10 │    2989321.00 │       3 │
+│ 2026-12-01 │      6 │    2540992.00 │       3 │
+└────────────┴────────┴───────────────┴─────────┘
+  12 rows                             4 columns
+
+SELECT sum(trades) AS trades, sum(naira) AS naira, sum(clients) AS clients
+FROM branch_months
+WHERE branch = 'Lagos';
+┌────────┬───────────────┬─────────┐
+│ trades │     naira     │ clients │
+│ int128 │ decimal(38,2) │ int128  │
+├────────┼───────────────┼─────────┤
+│     78 │   29313394.50 │      29 │
+└────────┴───────────────┴─────────┘
+
+SELECT count(*) AS trades, sum(t.quantity * t.price_ngn) AS naira,
+       count(DISTINCT t.client_no) AS clients
+FROM trades AS t
+JOIN trade_branch AS h ON h.trade_id = t.trade_id
+WHERE h.branch_code = 'LAG';
+┌────────┬───────────────┬─────────┐
+│ trades │     naira     │ clients │
+│ int64  │ decimal(38,2) │  int64  │
+├────────┼───────────────┼─────────┤
+│     78 │   29313394.50 │       3 │
+└────────┴───────────────┴─────────┘
+
+==== 30.9 Build it, and count the rows ====
+
+$ duckdb year.duckdb < first_try.sql
+
+$ python one_row.py trade_report trade_id
+trade_report: 303 rows, 300 different trade_id
+  T-1062 is there 2 times
+  T-1103 is there 2 times
+  T-1216 is there 2 times
+
+SELECT note_no, trade_id, sent_on, commission_ngn
+FROM contract_notes
+WHERE trade_id = 'T-1062'
+ORDER BY note_no;
+┌─────────┬──────────┬────────────┬────────────────┐
+│ note_no │ trade_id │  sent_on   │ commission_ngn │
+│ varchar │ varchar  │    date    │ decimal(12,2)  │
+├─────────┼──────────┼────────────┼────────────────┤
+│ N-2062  │ T-1062   │ 2026-03-30 │       29748.00 │
+│ N-2068  │ T-1062   │ 2026-04-07 │        7437.00 │
+└─────────┴──────────┴────────────┴────────────────┘
+
+SELECT branch, count(*) AS trades, sum(naira) AS naira, sum(commission_ngn) AS commission
+FROM trade_report
+WHERE branch = 'Kano'
+GROUP BY branch;
+┌─────────┬────────┬───────────────┬───────────────┐
+│ branch  │ trades │     naira     │  commission   │
+│ varchar │ int64  │ decimal(38,2) │ decimal(38,2) │
+├─────────┼────────┼───────────────┼───────────────┤
+│ Kano    │     53 │   53403644.00 │     205478.05 │
+└─────────┴────────┴───────────────┴───────────────┘
+
+$ duckdb year.duckdb < trade_report.sql
+
+$ python one_row.py trade_report trade_id
+trade_report: 300 rows, 300 different trade_id
+  one row is one trade_id
+
+SELECT count(*) AS trades,
+       sum(naira) = (SELECT sum(quantity * price_ngn) FROM trades) AS naira_agree,
+       count(*) - count(commission_ngn) AS without_a_note
+FROM trade_report;
+┌────────┬─────────────┬────────────────┐
+│ trades │ naira_agree │ without_a_note │
+│ int64  │   boolean   │     int64      │
+├────────┼─────────────┼────────────────┤
+│    300 │ true        │              2 │
+└────────┴─────────────┴────────────────┘
+
+SELECT trade_id, trade_date, branch, client, naira
+FROM trade_report
+WHERE commission_ngn IS NULL
+ORDER BY trade_id;
+┌──────────┬────────────┬─────────┬─────────────────────────┬───────────────┐
+│ trade_id │ trade_date │ branch  │         client          │     naira     │
+│ varchar  │    date    │ varchar │         varchar         │ decimal(18,2) │
+├──────────┼────────────┼─────────┼─────────────────────────┼───────────────┤
+│ T-1299   │ 2026-12-21 │ Kano    │ Musa Danjuma            │     334532.00 │
+│ T-1300   │ 2026-12-23 │ Kano    │ Harmattan Logistics Ltd │    2930732.00 │
+└──────────┴────────────┴─────────┴─────────────────────────┴───────────────┘
+
+==== 30.10 The answer, in one sentence ====
+
+SELECT branch, sum(commission_ngn) AS commission, count(*) AS trades,
+       sum(naira) AS naira, count(DISTINCT client_no) AS clients
+FROM trade_report
+GROUP BY branch
+ORDER BY commission DESC;
+┌─────────┬───────────────┬────────┬───────────────┬─────────┐
+│ branch  │  commission   │ trades │     naira     │ clients │
+│ varchar │ decimal(38,2) │ int64  │ decimal(38,2) │  int64  │
+├─────────┼───────────────┼────────┼───────────────┼─────────┤
+│ Lagos   │     293133.98 │     78 │   29313394.50 │       3 │
+│ Kano    │     136725.62 │     50 │   46528401.50 │       4 │
+│ Abuja   │     108951.01 │     36 │   10895100.00 │       1 │
+│ Onitsha │      91583.56 │     30 │    9158355.50 │       1 │
+│ The app │      59215.24 │    106 │   11843023.00 │       5 │
+└─────────┴───────────────┴────────┴───────────────┴─────────┘
+
+SELECT branch, client_no, client, sum(commission_ngn) AS commission,
+       round(100 * sum(commission_ngn) / sum(sum(commission_ngn)) OVER (PARTITION BY branch), 1) AS percent
+FROM trade_report
+WHERE branch IN ('Lagos', 'Kano')
+GROUP BY branch, client_no, client
+ORDER BY branch DESC, commission DESC;
+┌─────────┬───────────┬─────────────────────────┬───────────────┬─────────┐
+│ branch  │ client_no │         client          │  commission   │ percent │
+│ varchar │  varchar  │         varchar         │ decimal(38,2) │ double  │
+├─────────┼───────────┼─────────────────────────┼───────────────┼─────────┤
+│ Lagos   │ 0004127   │ Adaeze Obi              │     143752.60 │    49.0 │
+│ Lagos   │ 0013350   │ Kola Bello              │     130901.20 │    44.7 │
+│ Lagos   │ 0094410   │ Blessing Idowu          │      18480.18 │     6.3 │
+│ Kano    │ 0020981   │ Harmattan Logistics Ltd │      98635.28 │    72.1 │
+│ Kano    │ 0046190   │ Ibrahim Sani            │      18170.95 │    13.3 │
+│ Kano    │ 0093321   │ Musa Danjuma            │      10203.79 │     7.5 │
+│ Kano    │ 0091105   │ Zainab Musa             │       9715.60 │     7.1 │
+└─────────┴───────────┴─────────────────────────┴───────────────┴─────────┘
+
+SELECT branch, sum(commission_ngn) AS commission,
+       sum(commission_ngn) + sum(naira) FILTER (commission_ngn IS NULL) / 100 AS at_most
+FROM trade_report
+WHERE branch = 'Kano'
+GROUP BY branch;
+┌─────────┬───────────────┬───────────┐
+│ branch  │  commission   │  at_most  │
+│ varchar │ decimal(38,2) │  double   │
+├─────────┼───────────────┼───────────┤
+│ Kano    │     136725.62 │ 169378.26 │
+└─────────┴───────────────┴───────────┘
+
+==== 30.11 Proving it ====
+
+$ python -m pytest -q
+..............                                                           [100%]
+14 passed
+
+==== Lab 30, worked answers ====
+
+SELECT n.sent_on - t.trade_date AS days, count(*) AS notes
+FROM contract_notes AS n
+JOIN trades AS t ON t.trade_id = n.trade_id
+GROUP BY days
+ORDER BY days;
+┌───────┬───────┐
+│ days  │ notes │
+│ int64 │ int64 │
+├───────┼───────┤
+│     1 │   252 │
+│     2 │     4 │
+│     3 │    39 │
+│     4 │     1 │
+│     5 │     2 │
+│     7 │     2 │
+│    11 │     1 │
+└───────┴───────┘
+
+WITH numbered AS (
+    SELECT trade_id, commission_ngn,
+           row_number() OVER (PARTITION BY trade_id ORDER BY note_no) AS from_the_first,
+           row_number() OVER (PARTITION BY trade_id ORDER BY note_no DESC) AS from_the_last
+    FROM contract_notes
+)
+SELECT r.branch,
+       sum(n.commission_ngn) FILTER (n.from_the_first = 1) AS first_note,
+       sum(n.commission_ngn) FILTER (n.from_the_last = 1) AS last_note
+FROM trade_report AS r
+JOIN numbered AS n ON n.trade_id = r.trade_id
+WHERE r.branch IN ('Lagos', 'Kano')
+GROUP BY r.branch
+ORDER BY r.branch;
+┌─────────┬───────────────┬───────────────┐
+│ branch  │  first_note   │   last_note   │
+│ varchar │ decimal(38,2) │ decimal(38,2) │
+├─────────┼───────────────┼───────────────┤
+│ Kano    │     188289.94 │     136725.62 │
+│ Lagos   │     293133.98 │     293133.98 │
+└─────────┴───────────────┴───────────────┘
+
+CREATE OR REPLACE TABLE client_months AS
+SELECT client_no, CAST(date_trunc('month', trade_date) AS DATE) AS month,
+       count(*) AS trades, sum(naira) AS naira
+FROM trade_report
+GROUP BY ALL;
+
+$ python one_row.py client_months "client_no, month"
+client_months: 101 rows, 101 different client_no, month
+  one row is one client_no, month
+
+$ python one_row.py client_months client_no
+client_months: 101 rows, 11 different client_no
+  0004127 is there 12 times
+  0047720 is there 12 times
+  0052216 is there 12 times
+  0013350 is there 11 times
+  0020981 is there 11 times
+  and 6 more
+
+==== Your own piece ====
+
+$ python yours.py sample/first_try.md
+first_try.md: NOT YET. It says that one row is one client, and Kola Bello is there 2 times.
+
+$ python yours.py sample/best_clients.md
+best_clients.md: everything is decided, and one row is what it says
+
+==== Break it on purpose ====
+
+CREATE OR REPLACE TABLE short_report AS
+SELECT t.trade_id, b.branch, c.name AS client, t.quantity * t.price_ngn AS naira
+FROM trades AS t
+JOIN clients AS c ON c.client_no = t.client_no
+JOIN trade_branch AS h ON h.trade_id = t.trade_id
+JOIN branches AS b ON b.branch_code = h.branch_code;
+
+$ python one_row.py short_report trade_id
+short_report: 194 rows, 194 different trade_id
+  one row is one trade_id
+
+SELECT count(*) AS lost, sum(quantity * price_ngn) AS naira
+FROM trades
+WHERE trade_id NOT IN (SELECT trade_id FROM short_report);
+┌───────┬───────────────┐
+│ lost  │     naira     │
+│ int64 │ decimal(38,2) │
+├───────┼───────────────┤
+│   106 │   11843023.00 │
+└───────┴───────────────┘
+
+SELECT client, sum(commission_ngn) AS commission
+FROM trade_report
+GROUP BY client
+ORDER BY commission DESC
+LIMIT 3;
+┌─────────────────────────┬───────────────┐
+│         client          │  commission   │
+│         varchar         │ decimal(38,2) │
+├─────────────────────────┼───────────────┤
+│ Kola Bello              │     239852.21 │
+│ Adaeze Obi              │     151981.33 │
+│ Harmattan Logistics Ltd │      98635.28 │
+└─────────────────────────┴───────────────┘
+
+SELECT client_no, client, sum(commission_ngn) AS commission
+FROM trade_report
+GROUP BY client_no, client
+ORDER BY commission DESC
+LIMIT 3;
+┌───────────┬────────────┬───────────────┐
+│ client_no │   client   │  commission   │
+│  varchar  │  varchar   │ decimal(38,2) │
+├───────────┼────────────┼───────────────┤
+│ 0004127   │ Adaeze Obi │     151981.33 │
+│ 0013350   │ Kola Bello │     130901.20 │
+│ 0052216   │ Kola Bello │     108951.01 │
+└───────────┴────────────┴───────────────┘
+
+==== Second reading A. The crow's foot ====
+
+WITH notes AS (
+    SELECT t.trade_id, count(n.note_no) AS notes
+    FROM trades AS t
+    LEFT JOIN contract_notes AS n ON n.trade_id = t.trade_id
+    GROUP BY t.trade_id
+)
+SELECT notes, count(*) AS trades
+FROM notes
+GROUP BY notes
+ORDER BY notes;
+┌───────┬────────┐
+│ notes │ trades │
+│ int64 │ int64  │
+├───────┼────────┤
+│     0 │      2 │
+│     1 │    295 │
+│     2 │      3 │
+└───────┴────────┘
+
+WITH branches_of AS (
+    SELECT t.trade_id, count(h.branch_code) AS branches
+    FROM trades AS t
+    LEFT JOIN trade_branch AS h ON h.trade_id = t.trade_id
+    GROUP BY t.trade_id
+)
+SELECT branches, count(*) AS trades
+FROM branches_of
+GROUP BY branches
+ORDER BY branches;
+┌──────────┬────────┐
+│ branches │ trades │
+│  int64   │ int64  │
+├──────────┼────────┤
+│        0 │    106 │
+│        1 │    194 │
+└──────────┴────────┘
+
+==== Second reading B. When the row that you want is not there ====
+
+WITH by_branch AS (
+    SELECT branch, count(*) AS trades, sum(naira) AS naira
+    FROM trade_report
+    GROUP BY branch
+)
+SELECT branch,
+       CAST(1000000 / count(*) OVER () AS DECIMAL(12,2)) AS equally,
+       CAST(1000000 * trades / sum(trades) OVER () AS DECIMAL(12,2)) AS by_trades,
+       CAST(1000000 * naira / sum(naira) OVER () AS DECIMAL(12,2)) AS by_naira
+FROM by_branch
+ORDER BY branch;
+┌─────────┬───────────────┬───────────────┬───────────────┐
+│ branch  │    equally    │   by_trades   │   by_naira    │
+│ varchar │ decimal(12,2) │ decimal(12,2) │ decimal(12,2) │
+├─────────┼───────────────┼───────────────┼───────────────┤
+│ Abuja   │     200000.00 │     120000.00 │     101125.62 │
+│ Kano    │     200000.00 │     166666.67 │     431865.11 │
+│ Lagos   │     200000.00 │     260000.00 │     272079.67 │
+│ Onitsha │     200000.00 │     100000.00 │      85005.59 │
+│ The app │     200000.00 │     353333.33 │     109924.01 │
+└─────────┴───────────────┴───────────────┴───────────────┘
+

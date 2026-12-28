@@ -1,0 +1,8 @@
+{
+  "what": "The branches that handle trades. One line is one branch",
+  "agreed": "among ourselves",
+  "columns": {
+    "branch_code": {"type": "VARCHAR", "looks_like": "[A-Z]{3}"},
+    "branch": {"type": "VARCHAR"}
+  }
+}

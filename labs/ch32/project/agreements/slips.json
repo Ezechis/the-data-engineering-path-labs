@@ -1,0 +1,12 @@
+{
+  "what": "What clients told the front desk. One line is one slip",
+  "agreed": "with the front desk",
+  "columns": {
+    "slip_no": {"type": "VARCHAR", "looks_like": "S-[0-9]+"},
+    "client_no": {"type": "VARCHAR", "looks_like": "[0-9]{7}"},
+    "what": {"type": "VARCHAR", "looks_like": "city|risk_profile|opened"},
+    "new_value": {"type": "VARCHAR", "may_be_blank": true},
+    "true_from": {"type": "DATE"},
+    "told_on": {"type": "DATE"}
+  }
+}

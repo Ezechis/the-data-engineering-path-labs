@@ -1,0 +1,8 @@
+{
+  "what": "Which branch handled a trade. One line is one trade. A trade from the app is not here",
+  "agreed": "with the back office",
+  "columns": {
+    "trade_id": {"type": "VARCHAR", "looks_like": "T-[0-9]{4}"},
+    "branch_code": {"type": "VARCHAR", "looks_like": "[A-Z]{3}"}
+  }
+}

@@ -1,0 +1,415 @@
+==== 32.1 January has changed ====
+
+SELECT c.city, count(*) AS trades, sum(t.quantity * t.price_ngn) AS naira
+FROM trades AS t
+JOIN client_lists AS c ON c.client_no = t.client_no
+WHERE t.trade_date < DATE '2026-02-01' AND c.list_day = DATE '2026-02-02'
+GROUP BY c.city
+ORDER BY c.city;
+┌───────────────┬────────┬───────────────┐
+│     city      │ trades │     naira     │
+│    varchar    │ int64  │ decimal(38,2) │
+├───────────────┼────────┼───────────────┤
+│ Abuja         │      4 │    1003670.00 │
+│ Enugu         │      4 │     694775.00 │
+│ Ibadan        │      4 │     407550.00 │
+│ Kano          │      4 │     742330.00 │
+│ Lagos         │      5 │    1294780.00 │
+│ Port Harcourt │      3 │     151200.00 │
+└───────────────┴────────┴───────────────┘
+
+SELECT c.city, count(*) AS trades, sum(t.quantity * t.price_ngn) AS naira
+FROM trades AS t
+JOIN client_lists AS c ON c.client_no = t.client_no
+WHERE t.trade_date < DATE '2026-02-01' AND c.list_day = DATE '2026-04-01'
+GROUP BY c.city
+ORDER BY c.city;
+┌───────────────┬────────┬───────────────┐
+│     city      │ trades │     naira     │
+│    varchar    │ int64  │ decimal(38,2) │
+├───────────────┼────────┼───────────────┤
+│ Abuja         │      9 │    2298450.00 │
+│ Enugu         │      4 │     694775.00 │
+│ Ibadan        │      4 │     407550.00 │
+│ Kano          │      4 │     742330.00 │
+│ Port Harcourt │      3 │     151200.00 │
+└───────────────┴────────┴───────────────┘
+
+==== 32.5 One history out of four lists ====
+
+$ python history.py --lists-only
+2026-02-02: 9 clients on the list
+2026-04-01: 11 clients on the list
+  0004127 city: Lagos -> Abuja, from 2026-04-01
+  0020981 name: Harmattan Logistics Ltd -> Harmatan Logistics Ltd, in every line
+  0046190 city: Kaduna -> Zaria, from 2026-04-01
+  0091105 is new, from 2026-04-01
+  0093321 is new, from 2026-04-01
+2026-07-01: 12 clients on the list
+  0020981 name: Harmatan Logistics Ltd -> Harmattan Logistics Ltd, in every line
+  0047720 city: Port Harcourt -> Lagos, from 2026-07-01
+  0087201 risk_profile: 3 -> 2, from 2026-07-01
+  0094410 is new, from 2026-07-01
+2026-10-01: 12 clients on the list
+  0047720 city: Lagos -> Port Harcourt, from 2026-10-01
+client_history: 17 lines for 12 clients
+
+==== 32.6 Which line for which trade? ====
+
+$ python materialize.py
+dim_day         365 rows, one for each day
+dim_client       17 rows, one for each client_key
+dim_security      5 rows, one for each security_key
+dim_branch        5 rows, one for each branch_key
+fact_trades     300 rows, one for each trade_id
+fact_holdings   420 rows, one for each day, client_key, security_key
+
+SELECT client_key, client_no, client, city, valid_from, valid_until
+FROM dim_client
+WHERE client_no IN ('0004127', '0020981', '0047720')
+ORDER BY client_key;
+┌────────────┬───────────┬─────────────────────────┬───────────────┬────────────┬─────────────┐
+│ client_key │ client_no │         client          │     city      │ valid_from │ valid_until │
+│   int64    │  varchar  │         varchar         │    varchar    │    date    │    date     │
+├────────────┼───────────┼─────────────────────────┼───────────────┼────────────┼─────────────┤
+│          1 │ 0004127   │ Adaeze Obi              │ Lagos         │ 2026-01-01 │ 2026-04-01  │
+│          2 │ 0004127   │ Adaeze Obi              │ Abuja         │ 2026-04-01 │ 9999-12-31  │
+│          4 │ 0020981   │ Harmattan Logistics Ltd │ Kano          │ 2026-01-01 │ 9999-12-31  │
+│          8 │ 0047720   │ Tamuno Briggs           │ Port Harcourt │ 2026-01-01 │ 2026-07-01  │
+│          9 │ 0047720   │ Tamuno Briggs           │ Lagos         │ 2026-07-01 │ 2026-10-01  │
+│         10 │ 0047720   │ Tamuno Briggs           │ Port Harcourt │ 2026-10-01 │ 9999-12-31  │
+└────────────┴───────────┴─────────────────────────┴───────────────┴────────────┴─────────────┘
+
+SELECT t.trade_id, t.trade_date, c.client_key, c.city, c.valid_from, c.valid_until
+FROM trades AS t
+JOIN dim_client AS c
+  ON c.client_no = t.client_no
+ AND t.trade_date >= c.valid_from
+ AND t.trade_date < c.valid_until
+WHERE t.client_no = '0004127' AND t.trade_date BETWEEN DATE '2026-02-15' AND DATE '2026-04-02'
+ORDER BY t.trade_id;
+┌──────────┬────────────┬────────────┬─────────┬────────────┬─────────────┐
+│ trade_id │ trade_date │ client_key │  city   │ valid_from │ valid_until │
+│ varchar  │    date    │   int64    │ varchar │    date    │    date     │
+├──────────┼────────────┼────────────┼─────────┼────────────┼─────────────┤
+│ T-1056   │ 2026-03-23 │          1 │ Lagos   │ 2026-01-01 │ 2026-04-01  │
+│ T-1059   │ 2026-03-25 │          1 │ Lagos   │ 2026-01-01 │ 2026-04-01  │
+│ T-1060   │ 2026-03-25 │          1 │ Lagos   │ 2026-01-01 │ 2026-04-01  │
+│ T-1065   │ 2026-03-30 │          1 │ Lagos   │ 2026-01-01 │ 2026-04-01  │
+│ T-1066   │ 2026-04-01 │          2 │ Abuja   │ 2026-04-01 │ 9999-12-31  │
+│ T-1068   │ 2026-04-02 │          2 │ Abuja   │ 2026-04-01 │ 9999-12-31  │
+└──────────┴────────────┴────────────┴─────────┴────────────┴─────────────┘
+
+SELECT c.city, count(*) AS trades, sum(f.naira) AS naira
+FROM fact_trades AS f
+JOIN dim_client AS c ON c.client_key = f.client_key
+WHERE f.day < DATE '2026-02-01'
+GROUP BY c.city
+ORDER BY c.city;
+┌───────────────┬────────┬───────────────┐
+│     city      │ trades │     naira     │
+│    varchar    │ int64  │ decimal(38,2) │
+├───────────────┼────────┼───────────────┤
+│ Abuja         │      4 │    1003670.00 │
+│ Enugu         │      4 │     694775.00 │
+│ Ibadan        │      4 │     407550.00 │
+│ Kano          │      4 │     742330.00 │
+│ Lagos         │      5 │    1294780.00 │
+│ Port Harcourt │      3 │     151200.00 │
+└───────────────┴────────┴───────────────┘
+
+==== 32.7 The list is not the day ====
+
+SELECT c.city, count(*) AS trades, sum(f.naira) AS naira
+FROM fact_trades AS f
+JOIN dim_client AS c ON c.client_key = f.client_key
+WHERE c.client_no = '0004127'
+GROUP BY c.city
+ORDER BY c.city DESC;
+┌─────────┬────────┬───────────────┐
+│  city   │ trades │     naira     │
+│ varchar │ int64  │ decimal(38,2) │
+├─────────┼────────┼───────────────┤
+│ Lagos   │     11 │    4060815.50 │
+│ Abuja   │     30 │   11960188.00 │
+└─────────┴────────┴───────────────┘
+
+SELECT count(*) AS clients
+FROM dim_client
+WHERE DATE '2026-03-31' >= valid_from AND DATE '2026-03-31' < valid_until;
+┌─────────┐
+│ clients │
+│  int64  │
+├─────────┤
+│       9 │
+└─────────┘
+
+$ cat data/slips.csv
+slip_no,client_no,what,new_value,true_from,told_on
+S-1,0046190,city,Zaria,2026-02-10,2026-02-12
+S-2,0004127,city,Abuja,2026-03-14,2026-03-17
+S-3,0091105,opened,,2026-03-24,2026-03-24
+S-4,0093321,opened,,2026-03-30,2026-03-30
+S-5,0087201,risk_profile,2,2026-06-15,2026-06-15
+S-6,0047720,city,Lagos,2026-05-04,2026-06-22
+S-7,0094410,opened,,2026-06-29,2026-06-29
+S-8,0047720,city,Port Harcourt,2026-09-01,2026-09-03
+
+$ python history.py
+2026-02-02: 9 clients on the list
+2026-04-01: 11 clients on the list
+  0046190 city: Kaduna -> Zaria, from 2026-02-10
+  0004127 city: Lagos -> Abuja, from 2026-03-14
+  0020981 name: Harmattan Logistics Ltd -> Harmatan Logistics Ltd, in every line
+  0091105 is new, from 2026-03-24
+  0093321 is new, from 2026-03-30
+2026-07-01: 12 clients on the list
+  0087201 risk_profile: 3 -> 2, from 2026-06-15
+  0047720 city: Port Harcourt -> Lagos, from 2026-05-04
+  0020981 name: Harmatan Logistics Ltd -> Harmattan Logistics Ltd, in every line
+  0094410 is new, from 2026-06-29
+2026-10-01: 12 clients on the list
+  0047720 city: Lagos -> Port Harcourt, from 2026-09-01
+client_history: 17 lines for 12 clients
+
+$ python materialize.py
+dim_day         365 rows, one for each day
+dim_client       17 rows, one for each client_key
+dim_security      5 rows, one for each security_key
+dim_branch        5 rows, one for each branch_key
+fact_trades     300 rows, one for each trade_id
+fact_holdings   420 rows, one for each day, client_key, security_key
+
+SELECT c.city, count(*) AS trades, sum(f.naira) AS naira
+FROM fact_trades AS f
+JOIN dim_client AS c ON c.client_key = f.client_key
+WHERE c.client_no = '0004127'
+GROUP BY c.city
+ORDER BY c.city DESC;
+┌─────────┬────────┬───────────────┐
+│  city   │ trades │     naira     │
+│ varchar │ int64  │ decimal(38,2) │
+├─────────┼────────┼───────────────┤
+│ Lagos   │      7 │    2416892.00 │
+│ Abuja   │     34 │   13604111.50 │
+└─────────┴────────┴───────────────┘
+
+SELECT count(*) AS clients
+FROM dim_client
+WHERE DATE '2026-03-31' >= valid_from AND DATE '2026-03-31' < valid_until;
+┌─────────┐
+│ clients │
+│  int64  │
+├─────────┤
+│      11 │
+└─────────┘
+
+==== 32.8 As it was, and as it is ====
+
+WITH as_it_was AS (
+    SELECT c.city, sum(f.naira) AS naira
+    FROM fact_trades AS f
+    JOIN dim_client AS c ON c.client_key = f.client_key
+    GROUP BY c.city
+),
+as_it_is AS (
+    SELECT newest.city, sum(f.naira) AS naira
+    FROM fact_trades AS f
+    JOIN dim_client AS c ON c.client_key = f.client_key
+    JOIN dim_client AS newest ON newest.client_no = c.client_no AND newest.is_newest
+    GROUP BY newest.city
+)
+SELECT coalesce(w.city, i.city) AS city, w.naira AS as_it_was, i.naira AS as_it_is
+FROM as_it_was AS w
+FULL JOIN as_it_is AS i ON i.city = w.city
+ORDER BY city;
+┌───────────────┬───────────────┬───────────────┐
+│     city      │   as_it_was   │   as_it_is    │
+│    varchar    │ decimal(38,2) │ decimal(38,2) │
+├───────────────┼───────────────┼───────────────┤
+│ Abuja         │   24499211.50 │   26916103.50 │
+│ Benin City    │    3447370.00 │    3447370.00 │
+│ Enugu         │    9158355.50 │    9158355.50 │
+│ Ibadan        │   15861110.50 │   15861110.50 │
+│ Kano          │   44450770.50 │   44450770.50 │
+│ Lagos         │    4607968.50 │          NULL │
+│ Port Harcourt │    2541482.50 │    4732559.00 │
+│ Zaria         │    3172005.50 │    3172005.50 │
+└───────────────┴───────────────┴───────────────┘
+
+==== 32.10 Proving it ====
+
+$ python -m pytest -q
+................................................................         [100%]
+64 passed
+
+==== Lab 32, worked answers ====
+
+SELECT 'as it was' AS asked, c.risk_profile, sum(f.commission_ngn) AS commission
+FROM fact_trades AS f
+JOIN dim_client AS c ON c.client_key = f.client_key
+GROUP BY c.risk_profile
+UNION ALL
+SELECT 'as it is', newest.risk_profile, sum(f.commission_ngn)
+FROM fact_trades AS f
+JOIN dim_client AS c ON c.client_key = f.client_key
+JOIN dim_client AS newest ON newest.client_no = c.client_no AND newest.is_newest
+GROUP BY newest.risk_profile
+ORDER BY asked DESC, risk_profile;
+┌───────────┬──────────────┬───────────────┐
+│   asked   │ risk_profile │  commission   │
+│  varchar  │    int32     │ decimal(38,2) │
+├───────────┼──────────────┼───────────────┤
+│ as it was │            1 │     116806.23 │
+│ as it was │            2 │     412714.09 │
+│ as it was │            3 │     160089.09 │
+│ as it is  │            1 │     116806.23 │
+│ as it is  │            2 │     418239.13 │
+│ as it is  │            3 │     154564.05 │
+└───────────┴──────────────┴───────────────┘
+
+WITH month_ends AS (
+    SELECT max(day) AS day
+    FROM dim_day
+    WHERE day <= DATE '2026-11-30'
+    GROUP BY month
+)
+SELECT m.day, count(*) AS clients
+FROM month_ends AS m
+JOIN dim_client AS c ON m.day >= c.valid_from AND m.day < c.valid_until
+GROUP BY m.day
+ORDER BY m.day;
+┌────────────┬─────────┐
+│    day     │ clients │
+│    date    │  int64  │
+├────────────┼─────────┤
+│ 2026-01-31 │       9 │
+│ 2026-02-28 │       9 │
+│ 2026-03-31 │      11 │
+│ 2026-04-30 │      11 │
+│ 2026-05-31 │      11 │
+│ 2026-06-30 │      12 │
+│ 2026-07-31 │      12 │
+│ 2026-08-31 │      12 │
+│ 2026-09-30 │      12 │
+│ 2026-10-31 │      12 │
+│ 2026-11-30 │      12 │
+└────────────┴─────────┘
+  11 rows    2 columns
+
+==== Your own piece ====
+
+$ python yours.py sample/first_try.sql
+first_try.sql: NOT YET. 2026-03-14, the day on which Ini moves from Uyo to Jos: there should be 3 in Jos, and it finds 3 in Jos and 1 in Uyo.
+
+$ python yours.py sample/clients_on.sql
+clients_on.sql works, on all 6 days
+
+==== Break it on purpose ====
+
+$ cp star/fact_trades.sql before.sql
+
+$ sed -i '/AND t.trade_date >= c.valid_from/d' star/fact_trades.sql
+
+$ python materialize.py
+dim_day         365 rows, one for each day
+dim_client       17 rows, one for each client_key
+dim_security      5 rows, one for each security_key
+dim_branch        5 rows, one for each branch_key
+fact_trades: REFUSED
+  one row is not one trade_id: 144 of them come more than once
+  naira adds up to 138,488,860.50, and it should be 107,738,274.50
+All the tables are as they were before.
+
+$ cp before.sql star/fact_trades.sql
+
+$ sed -i 's/t.trade_date < c.valid_until/t.trade_date <= c.valid_until/' star/fact_trades.sql
+
+$ python materialize.py
+dim_day         365 rows, one for each day
+dim_client       17 rows, one for each client_key
+dim_security      5 rows, one for each security_key
+dim_branch        5 rows, one for each branch_key
+fact_trades: REFUSED
+  one row is not one trade_id: 2 of them come more than once
+  naira adds up to 107,844,959.00, and it should be 107,738,274.50
+All the tables are as they were before.
+
+$ mv before.sql star/fact_trades.sql
+
+$ sed -i 's/"name": "write over"/"name": "new line"/' history.py
+
+$ python history.py | tail -n 1
+client_history: 19 lines for 12 clients
+
+$ python materialize.py | tail -n 2
+fact_trades     300 rows, one for each trade_id
+fact_holdings   420 rows, one for each day, client_key, security_key
+
+SELECT c.client, sum(f.commission_ngn) AS commission
+FROM fact_trades AS f
+JOIN dim_client AS c ON c.client_key = f.client_key
+WHERE c.client_no = '0020981'
+GROUP BY c.client
+ORDER BY c.client;
+┌─────────────────────────┬───────────────┐
+│         client          │  commission   │
+│         varchar         │ decimal(38,2) │
+├─────────────────────────┼───────────────┤
+│ Harmatan Logistics Ltd  │      26832.87 │
+│ Harmattan Logistics Ltd │      71802.41 │
+└─────────────────────────┴───────────────┘
+
+$ sed -i 's/"name": "new line"/"name": "write over"/' history.py
+
+$ python history.py | tail -n 1
+client_history: 17 lines for 12 clients
+
+$ python materialize.py | tail -n 1
+fact_holdings   420 rows, one for each day, client_key, security_key
+
+==== Second reading A. What was true, and what was known ====
+
+WITH said AS (
+    SELECT 'Port Harcourt' AS city, DATE '2026-01-01' AS true_from, DATE '2026-01-01' AS told_on
+    UNION ALL
+    SELECT new_value, true_from, told_on
+    FROM slips
+    WHERE client_no = '0047720' AND what = 'city'
+),
+asked AS (
+    SELECT * FROM (VALUES (DATE '2026-06-01'), (DATE '2026-12-28')) AS v (asked_on)
+)
+SELECT a.asked_on, max_by(s.city, s.true_from) AS city_on_31_may
+FROM asked AS a
+JOIN said AS s ON s.told_on <= a.asked_on AND s.true_from <= DATE '2026-05-31'
+GROUP BY a.asked_on
+ORDER BY a.asked_on;
+┌────────────┬────────────────┐
+│  asked_on  │ city_on_31_may │
+│    date    │    varchar     │
+├────────────┼────────────────┤
+│ 2026-06-01 │ Port Harcourt  │
+│ 2026-12-28 │ Lagos          │
+└────────────┴────────────────┘
+
+==== Second reading B. One step back ====
+
+WITH steps AS (
+    SELECT client_no, client, city, valid_until,
+           lag(city) OVER (PARTITION BY client_no ORDER BY valid_from) AS city_before
+    FROM dim_client
+)
+SELECT client_no, client, city, city_before
+FROM steps
+WHERE valid_until = DATE '9999-12-31' AND city_before <> city
+ORDER BY client_no;
+┌───────────┬───────────────┬───────────────┬─────────────┐
+│ client_no │    client     │     city      │ city_before │
+│  varchar  │    varchar    │    varchar    │   varchar   │
+├───────────┼───────────────┼───────────────┼─────────────┤
+│ 0004127   │ Adaeze Obi    │ Abuja         │ Lagos       │
+│ 0046190   │ Ibrahim Sani  │ Zaria         │ Kaduna      │
+│ 0047720   │ Tamuno Briggs │ Port Harcourt │ Lagos       │
+└───────────┴───────────────┴───────────────┴─────────────┘
+

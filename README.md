@@ -78,13 +78,22 @@ Each folder has a `README.md`. Begin with that one. From Lab 6 on, it says what 
 | 28. Columns, Compression and Layout | [`labs/ch28`](labs/ch28) | Lay a file down so that little must be read | As Lab 12 |
 | 29. Warehouses, Lakes and Object Storage | [`labs/ch29`](labs/ch29) | Make a table out of files, and keep a second copy | As Lab 12, and two terminals |
 
+### Part 6. Modelling for Questions
+
+| Chapter | Folder | What you will do | What you need |
+| --- | --- | --- | --- |
+| 30. From Questions to Models | [`labs/ch30`](labs/ch30) | Decide what a question means, and what one row is | As Lab 12 |
+| 31. Facts and Dimensions | [`labs/ch31`](labs/ch31) | Build a star, and refuse a careless join | As Lab 12 |
+| 32. Modelling Change Over Time | [`labs/ch32`](labs/ch32) | Keep January as it was, when a client moves house | As Lab 12 |
+| 33. Other Modelling Schools | [`labs/ch33`](labs/ch33) | Put one year into four models, and choose | As Lab 12 |
+
 The labs for later chapters are added as those chapters are finished.
 
 ### The project
 
 | For | Folder | What it does |
 | --- | --- | --- |
-| Everybody who has skipped a lab, or wants to begin a step again | [`labs/project`](labs/project) | Gives you the project as it stood at the end of any lab from 7 to 29 |
+| Everybody who has skipped a lab, or wants to begin a step again | [`labs/project`](labs/project) | Gives you the project as it stood at the end of any lab from 7 to 33 |
 
 You can do every lab without the one before it. If you want to go on with the project after a gap, the folder `labs/project` closes the gap for you.
 
@@ -96,6 +105,7 @@ The labs from Chapter 6 on were run on Ubuntu 24.04 and on Ubuntu 26.04. From Ch
 
 Most of it is not. The people, companies, trades, prices and price lists are synthetic, which means invented for the book. These things are real:
 
+- **The public holidays of 2026**, in `labs/ch31` to `labs/ch33`, as the Federal Government declared them.
 - **Exchange rates.** They come from the Central Bank of Nigeria's website. `labs/ch03` has six rows, `labs/ch12` two days, `labs/ch14` three months and `labs/ch16` eight days. In your project you fetch the bank's own list.
 - **Inflation.** The National Bureau of Statistics works it out, and the Central Bank lists it. `labs/ch23` has 47 months of it.
 - **One statement** by the Central Bank, in `labs/ch03`.

@@ -1,0 +1,128 @@
+==== Lab 31, Part C. A star for the project ====
+
+$ LAB=~/the-data-engineering-path-labs/labs/ch31
+
+$ cd ~/naija-markets
+
+$ source .venv/bin/activate
+
+(.venv) $ git switch -c star
+Switched to a new branch 'star'
+
+(.venv) $ python src/land.py keep public_holidays 2026-12-24 $LAB/data/public_holidays.csv
+kept raw/public_holidays/2026-12-24/1/public_holidays.csv
+
+(.venv) $ python src/land.py keep opening_holdings 2026-01-02 $LAB/data/opening_holdings.csv
+kept raw/opening_holdings/2026-01-02/1/opening_holdings.csv
+
+(.venv) $ python src/land.py keep month_ends 2026-12-24 $LAB/data/month_ends.csv
+kept raw/month_ends/2026-12-24/1/month_ends.csv
+
+(.venv) $ cp $LAB/project/agreements/*.json agreements/
+
+(.venv) $ cp $LAB/project/{holdings,load}.sql sql/
+
+(.venv) $ mkdir star
+
+(.venv) $ cp $LAB/star/* star/
+
+(.venv) $ cp $LAB/materialize.py $LAB/project/check_answers.py src/
+
+(.venv) $ cp $LAB/project/{months_by_branch,holdings_by_month}.sql reports/
+
+(.venv) $ cp $LAB/project/star_and_report_agree.sql checks/
+
+(.venv) $ cp $LAB/project/tables.md docs/
+
+(.venv) $ cp $LAB/project/test_{questions,design_page,home,star}.py tests/
+
+(.venv) $ cp $LAB/project/make_db.sh .
+
+(.venv) $ bash make_db.sh | tail -n 7
+dim_day         365 rows, one for each day
+dim_client       12 rows, one for each client_key
+dim_security      5 rows, one for each security_key
+dim_branch        5 rows, one for each branch_key
+fact_trades     300 rows, one for each trade_id
+fact_holdings   420 rows, one for each day, client_key, security_key
+made work/markets.duckdb
+
+==== Lab 31, Part C. Does it say the same, and does it refuse? ====
+
+(.venv) $ duckdb work/markets.duckdb < checks/star_and_report_agree.sql
+┌──────────┬─────────┬────────────────────┬───────────────┬───────────────────┐
+│ trade_id │ branch  │ branch_in_the_star │     naira     │ naira_in_the_star │
+│ varchar  │ varchar │      varchar       │ decimal(18,2) │   decimal(18,2)   │
+└──────────┴─────────┴────────────────────┴───────────────┴───────────────────┘
+                                    0 rows
+
+(.venv) $ python src/check_answers.py | tail -n 3
+commission_by_branch.sql  nothing found
+months_by_branch.sql      nothing found
+holdings_by_month.sql     nothing found
+
+(.venv) $ duckdb work/markets.duckdb < reports/holdings_by_month.sql
+┌────────────┬───────────────┬─────────┐
+│    day     │     naira     │ clients │
+│    date    │ decimal(38,2) │  int64  │
+├────────────┼───────────────┼─────────┤
+│ 2026-01-30 │   34571004.00 │       9 │
+│ 2026-02-27 │   43543045.00 │       9 │
+│ 2026-03-31 │   47735480.00 │       9 │
+│ 2026-04-30 │   47728460.00 │       9 │
+│ 2026-05-29 │   46571095.00 │      10 │
+│ 2026-06-30 │   48872560.00 │      11 │
+│ 2026-07-31 │   48869805.00 │      12 │
+│ 2026-08-31 │   54341830.00 │      12 │
+│ 2026-09-30 │   55490890.00 │      12 │
+│ 2026-10-30 │   50297320.00 │      12 │
+│ 2026-11-30 │   52843245.00 │      12 │
+└────────────┴───────────────┴─────────┘
+  11 rows                    3 columns
+
+(.venv) $ git add star
+
+(.venv) $ sed -i 's/LEFT JOIN last_note AS n/LEFT JOIN contract_notes AS n/' star/fact_trades.sql
+
+(.venv) $ bash make_db.sh 2>&1 | tail -n 4
+fact_trades: REFUSED
+  one row is not one trade_id: 3 of them come more than once
+  naira adds up to 114,613,517.00, and it should be 107,738,274.50
+All the tables are as they were before.
+
+(.venv) $ duckdb work/markets.duckdb -c "SELECT count(*) AS trades FROM fact_trades"
+┌────────┐
+│ trades │
+│ int64  │
+├────────┤
+│    300 │
+└────────┘
+
+(.venv) $ git restore star
+
+(.venv) $ bash make_db.sh | tail -n 1
+made work/markets.duckdb
+
+(.venv) $ python -m pytest -q
+........................................................................ [ 41%]
+........................................................................ [ 82%]
+...............................                                          [100%]
+175 passed in 112.56s (0:01:52)
+
+(.venv) $ echo '- The tables of the star are made by `src/materialize.py`, from the files in `star/`. Nobody changes a row in them by hand.' >> README.md
+
+(.venv) $ git add raw agreements src sql star reports checks docs tests make_db.sh README.md
+
+(.venv) $ git commit -q -m "A star that is made from the tables, and looked at before it is used"
+
+(.venv) $ git switch main
+Switched to branch 'main'
+
+(.venv) $ git merge -q star
+
+(.venv) $ git branch -d star
+Deleted branch star (was b9e91a9).
+
+(.venv) $ git log --oneline -1
+b9e91a9 (HEAD -> main) A star that is made from the tables, and looked at before it is used
+

@@ -1,0 +1,67 @@
+==== Lab 33, Part C. One wide table, made from the star ====
+
+$ LAB=~/the-data-engineering-path-labs/labs/ch33
+
+$ cd ~/naija-markets
+
+$ source .venv/bin/activate
+
+(.venv) $ git switch -c which-model
+Switched to a new branch 'which-model'
+
+(.venv) $ cp $LAB/wide/wide_trades.sql star/
+
+(.venv) $ echo wide_trades >> star/order.txt
+
+(.venv) $ cp $LAB/project/share.py src/
+
+(.venv) $ cp $LAB/project/{which-model,layout,tables}.md docs/
+
+(.venv) $ cp $LAB/project/test_share.py tests/
+
+(.venv) $ bash make_db.sh | tail -n 3
+fact_holdings   420 rows, one for each day, client_key, security_key
+wide_trades     300 rows, one for each trade_id
+made work/markets.duckdb
+
+(.venv) $ python src/share.py
+rates.parquet          62,840 rows   183,234 bytes
+prices.parquet            118 rows     1,531 bytes
+inflation.parquet       2,296 rows     8,559 bytes
+branch_months.parquet      58 rows     1,938 bytes
+
+(.venv) $ duckdb -c "FROM 'share/branch_months.parquet' WHERE branch = 'Lagos' ORDER BY month LIMIT 4"
+┌────────────┬─────────┬────────┬───────────────┬────────────────┐
+│   month    │ branch  │ trades │     naira     │ commission_ngn │
+│    date    │ varchar │ int64  │ decimal(38,2) │ decimal(38,2)  │
+├────────────┼─────────┼────────┼───────────────┼────────────────┤
+│ 2026-01-01 │ Lagos   │      9 │    1702330.00 │       17023.30 │
+│ 2026-02-01 │ Lagos   │      4 │    1509364.00 │       15093.64 │
+│ 2026-03-01 │ Lagos   │      6 │    2553336.50 │       25533.37 │
+│ 2026-04-01 │ Lagos   │      4 │    1775305.50 │       17753.06 │
+└────────────┴─────────┴────────┴───────────────┴────────────────┘
+
+(.venv) $ python src/check_answers.py wide_trades trade_id
+wide_trades               nothing found
+
+(.venv) $ python -m pytest -q
+........................................................................ [ 39%]
+........................................................................ [ 78%]
+.......................................                                  [100%]
+183 passed in 67.00s (0:01:06)
+
+(.venv) $ git add src star docs tests
+
+(.venv) $ git commit -q -m "Say which model we chose and why, and share the months of the branches"
+
+(.venv) $ git switch main
+Switched to branch 'main'
+
+(.venv) $ git merge -q which-model
+
+(.venv) $ git branch -d which-model
+Deleted branch which-model (was 62ca887).
+
+(.venv) $ git log --oneline -1
+62ca887 (HEAD -> main) Say which model we chose and why, and share the months of the branches
+

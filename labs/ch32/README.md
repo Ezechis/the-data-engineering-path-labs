@@ -1,0 +1,150 @@
+# Lab 32 — Modelling change over time
+
+In April the report on January has changed, and no trade of January has. A client has moved house. You will make one history out of four lists and eight slips, join each trade with the client as they were on that day, and get January back.
+
+Time: about 1 hour and 15 minutes. You need the environment of Lab 23. For Part C you need your project as Chapter 31 left it.
+
+> **Synthetic data.** The clients, trades, lists and slips are invented, and they are those of Labs 30 and 31. The public holidays of 2026 are real.
+
+## What is here
+
+| File | What it holds |
+| --- | --- |
+| `tables.sql`, `load.sql`, `data/` | The tables of Lab 31, four lists of clients in `data/clients/`, and the slips of the front desk |
+| `history.py` | **Card 9, the SCD-2 Applier.** Makes one history out of all the lists. What happens to a change is decided in `RULES` |
+| `star/`, `materialize.py` | The star of Lab 31. `dim_client`, `fact_trades` and `fact_holdings` now know about time |
+| `time.sql` | The chapter's questions |
+| `break.sql`, `answers.sql` | Breaking it on purpose, and one way to answer the questions |
+| `second.sql` | For the second reading: two times, and one step back |
+| `tests/` | Every trade has exactly one line. No gap, no overlap, and nothing lost |
+| `project/` | What Part C adds to your project |
+| `yours.py`, `sample/` | Your own piece: the program that looks at it, and two queries, one with a fault |
+| `commands.sh`, `labkit.sh`, `expected_output.txt` | Everything the chapter types, and what it prints |
+| `requirements.txt` | The libraries. It is the file of Lab 23, in case you begin here |
+| `tour_output.txt` | Ada's Part C, as it was recorded |
+
+## Before you start
+
+| To begin the lab | |
+| --- | --- |
+| **You need** | The environment of Lab 23. If you have none, the table at the end of this page shows how to make one here |
+| **Folder** | `cd ~/the-data-engineering-path-labs/labs/ch32` |
+| **Environment** | `source ../ch23/.venv/bin/activate` |
+| **Must match the book** | Everything in `expected_output.txt`, letter for letter. It was the same on Ubuntu 24.04, on Ubuntu 26.04 and in Git Bash |
+| **May differ** | What is in `tour_output.txt`: your project, your dates, your speed. The table in Part C says which |
+
+```
+cd labs/ch32
+source ../ch23/.venv/bin/activate
+cat tables.sql load.sql | duckdb year.duckdb
+python history.py
+python materialize.py
+```
+
+**In Git Bash on Windows**, write `source ../ch23/.venv/Scripts/activate`.
+
+If `year.duckdb` is there already, delete it first with `rm year.duckdb`. Everything in it comes from the folder `data`.
+
+## Part A. Prove that your computer agrees with the book
+
+Leave DuckDB first, if it is open. The script makes the database new.
+
+```
+bash commands.sh > my_output.txt 2>&1
+diff my_output.txt expected_output.txt
+```
+
+If `diff` prints nothing, every line is the same. It takes about a minute.
+
+## Part B. Questions of your own
+
+Answer the three questions in the chapter. One way to answer them is in `answers.sql`.
+
+## Part C. Your project
+
+| Before you type | |
+| --- | --- |
+| **You need** | The project as Lab 31 left it, with everything committed on `main`. Ada's last commit there is called *A star that is made from the tables, and looked at before it is used*, and `git log --oneline -1` shows yours |
+| **Folder** | `~/naija-markets` |
+| **Environment** | The project's own. The first lines below go to the project and switch it on |
+| **Should match the book** | 17 lines for 12 clients, the table of cities, and `182 passed` |
+| **May differ** | The codes of the commits, and the seconds that the tests take |
+| **If it goes wrong** | If a list is refused, look at the line that it names. The old database is still there. You are on a branch, so `main` is safe. `labs/project/README.md` shows how to begin a step again |
+| **If you skipped Lab 31** | `labs/project/README.md` gives you the project as it stood at the end of Lab 31 |
+
+Go to your project, switch its environment on, and make a branch. The lists of 2 February and of 1 October are in `raw/` already. Now come the two between them, and the slips.
+
+```
+LAB=~/the-data-engineering-path-labs/labs/ch32
+cd ~/naija-markets
+source .venv/bin/activate
+git switch -c client-history
+for day in 2026-04-01 2026-07-01; do python src/land.py keep clients $day $LAB/data/clients/$day.csv; done
+python src/land.py keep slips 2026-12-24 $LAB/data/slips.csv
+python src/land.py newest clients --each-day
+```
+
+The last line must name four files. Then the history, and the three files of the star that know about time:
+
+```
+cp $LAB/project/agreements/slips.json agreements/
+cp $LAB/project/{slips,load}.sql sql/
+cp $LAB/history.py $LAB/project/{client_history,check_answers}.py src/
+cp $LAB/star/{dim_client,fact_trades,fact_holdings}.sql star/
+cp $LAB/project/cities.sql reports/
+cp $LAB/project/tables.md docs/
+cp $LAB/project/test_{questions,design_page,client_history}.py tests/
+cp $LAB/project/make_db.sh .
+bash make_db.sh
+duckdb work/markets.duckdb < reports/cities.sql
+```
+
+Run the tests, commit and merge:
+
+```
+python -m pytest -q
+git add raw agreements src sql star reports docs tests make_db.sh
+git commit -m "Keep what was true of a client, and since when"
+git switch main
+git merge client-history
+git branch -d client-history
+```
+
+## Your own piece
+
+The chapter says what it should do. Write your query in your project, in the folder `mine`, with the project's environment on and `LAB` set as in Part C:
+
+```
+mkdir -p mine
+nano mine/clients_on.sql
+python $LAB/yours.py mine/clients_on.sql
+```
+
+The program asks your query about six days of a small invented history, and says what is wrong on the first day that is wrong. It needs no database.
+
+**Without the project**, write the file anywhere, and run `python yours.py` with its path from this folder. If you are stuck, `sample/clients_on.sql` is one that passes.
+
+## When something goes wrong
+
+| What you see | What to do |
+| --- | --- |
+| `duckdb: command not found`, or `No module named …` | The environment is off. Switch it on, as in the first table. You have to do that in every new window |
+| `pip` stops with `not enough bytes were received`, `Read timed out` or `Connection broken` | The connection broke off. Nothing is damaged. Type the same line again, and once more if need be |
+| `../ch23/.venv/bin/activate: No such file or directory` | You have not made the environment of Lab 23. Make one here: `python3 -m venv .venv`, `source .venv/bin/activate`, `python -m pip install -r requirements.txt` |
+| `Table with name … already exists` | The database has been made already. Leave DuckDB with `.quit`, delete the lab's `.duckdb` file, and make it again |
+| `Could not set lock on file`, or `being used by another process` | The database is open in another window. Type `.quit` there |
+| `diff` prints lines | Look at the first one. If it is about a version, `python -m pip install -r requirements.txt` gives you the book's. If it is a file, `git status` shows whether you have changed it. `git restore`, with the name of that file, puts the book's back and **throws your changes away**. So copy the file to another folder first, if there is something of yours in it |
+| `cp: cannot stat …` in Part C | `LAB` is not set in this window, or your lab files are somewhere else. Type the `LAB=` line again, and look with `ls $LAB` |
+| `a branch named … already exists` | You have begun this step before. `labs/project/README.md` shows how to begin it again |
+| `year.duckdb` is in a state that you do not understand | `rm year.duckdb`, and then `cat tables.sql load.sql \| duckdb year.duckdb`. Everything in it comes from the folder `data` |
+
+## If you skipped something
+
+- **An earlier lab.** Parts A and B need nothing from it but the environment.
+- **Your project, or some of its steps.** `labs/project/README.md` gives you the project as it stood at the end of any lab from 7 on, and you go on from there.
+- **Part C of this lab.** Later chapters explain themselves without it. Before the next Part C, fetch the project from the same place.
+- **The second reading.** Nothing in a first reading needs it.
+
+## Tidy up
+
+`rm -f year.duckdb my_output.txt`

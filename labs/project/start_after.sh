@@ -4,7 +4,7 @@
 #     bash start_after.sh 14                  the project after Lab 14, in ~/naija-markets
 #     bash start_after.sh 14 ~/other-folder   the same, somewhere else
 #
-# It never touches a folder that is there already. The labs are 7 to 29.
+# It never touches a folder that is there already. The labs are 7 to 33.
 set -euo pipefail
 
 here=$(cd "$(dirname "$0")" && pwd)
@@ -12,7 +12,7 @@ labs=$(dirname "$here")
 lab=${1:-}
 home=${2:-$HOME/naija-markets}
 
-if ! [[ "$lab" =~ ^[0-9]+$ ]] || [ "$lab" -lt 7 ] || [ "$lab" -gt 29 ]; then
+if ! [[ "$lab" =~ ^[0-9]+$ ]] || [ "$lab" -lt 7 ] || [ "$lab" -gt 33 ]; then
     echo "Which lab? For example: bash start_after.sh 14" >&2
     exit 2
 fi
@@ -70,6 +70,18 @@ if [ "$lab" -ge 25 ]; then
     for name in clients securities trades; do python src/land.py keep $name 2026-02-02 "$labs/ch12/data/$name.csv"; done
     python src/land.py keep orders 2026-02-02 "$labs/ch13/data/orders.csv"
     for file in "$labs"/ch24/project/price_lists/*.csv; do python src/land.py keep price_lists "$(basename "$file" .csv)" "$file"; done
+    if [ "$lab" -ge 30 ]; then
+        python src/land.py keep clients 2026-10-01 "$labs/ch30/data/clients.csv"
+        for name in trades branches trade_branch contract_notes; do python src/land.py keep $name 2026-12-24 "$labs/ch30/data/$name.csv"; done
+    fi
+    if [ "$lab" -ge 31 ]; then
+        python src/land.py keep opening_holdings 2026-01-02 "$labs/ch31/data/opening_holdings.csv"
+        for name in month_ends public_holidays; do python src/land.py keep $name 2026-12-24 "$labs/ch31/data/$name.csv"; done
+    fi
+    if [ "$lab" -ge 32 ]; then
+        for day in 2026-04-01 2026-07-01; do python src/land.py keep clients $day "$labs/ch32/data/clients/$day.csv"; done
+        python src/land.py keep slips 2026-12-24 "$labs/ch32/data/slips.csv"
+    fi
     list cbn_history "src/fetch_list.py cbn_history" "$labs/ch14/project/saved/cbn_history.json"
     list cbn_inflation "src/fetch_list.py cbn_inflation" "$labs/ch23/project/saved/cbn_inflation.json"
     git add raw/arrived.csv

@@ -1,0 +1,7 @@
+# The tables of the star, in the order in which they are made. Words first, because the facts point at them.
+dim_day
+dim_client
+dim_security
+dim_branch
+fact_trades
+fact_holdings

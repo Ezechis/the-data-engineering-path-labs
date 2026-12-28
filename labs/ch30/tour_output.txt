@@ -1,0 +1,111 @@
+==== Lab 30, Part C. The year arrives ====
+
+$ LAB=~/the-data-engineering-path-labs/labs/ch30
+
+$ cd ~/naija-markets
+
+$ source .venv/bin/activate
+
+(.venv) $ git switch -c questions
+Switched to a new branch 'questions'
+
+(.venv) $ python src/land.py keep trades 2026-12-24 $LAB/data/trades.csv
+kept raw/trades/2026-12-24/1/trades.csv
+
+(.venv) $ python src/land.py keep clients 2026-10-01 $LAB/data/clients.csv
+kept raw/clients/2026-10-01/1/clients.csv
+
+(.venv) $ python src/land.py keep branches 2026-12-24 $LAB/data/branches.csv
+kept raw/branches/2026-12-24/1/branches.csv
+
+(.venv) $ python src/land.py keep trade_branch 2026-12-24 $LAB/data/trade_branch.csv
+kept raw/trade_branch/2026-12-24/1/trade_branch.csv
+
+(.venv) $ python src/land.py keep contract_notes 2026-12-24 $LAB/data/contract_notes.csv
+kept raw/contract_notes/2026-12-24/1/contract_notes.csv
+
+(.venv) $ python src/land.py newest trades --each-day
+raw/trades/2026-02-02/1/trades.csv
+raw/trades/2026-12-24/1/trades.csv
+
+(.venv) $ cp $LAB/project/agreements/*.json agreements/
+
+(.venv) $ cp $LAB/project/{branches,load,history}.sql sql/
+
+(.venv) $ cp $LAB/project/commission_by_branch.sql reports/
+
+(.venv) $ cp $LAB/project/make_db.sh .
+
+(.venv) $ cp $LAB/project/check_answers.py src/
+
+(.venv) $ cp $LAB/project/{questions,tables}.md docs/
+
+(.venv) $ cp $LAB/project/test_{questions,design_page}.py tests/
+
+(.venv) $ bash make_db.sh
+28 files, all as they came
+clients.csv: as agreed, 12 lines
+securities.csv: as agreed, 5 lines
+trades.csv: as agreed, 300 lines
+orders.csv: as agreed, 14 lines
+branches.csv: as agreed, 4 lines
+trade_branch.csv: as agreed, 194 lines
+contract_notes.csv: as agreed, 301 lines
+cbn_history.json: as agreed, 63034 lines
+cbn_inflation.json: as agreed, 287 lines
+lists: 15, lines: 120, accepted: 118, refused: 2
+  2026-01-22.csv, line 4, BETAOIL: from 96.05 to 79.30 is not 1.30 per cent
+  2026-01-27.csv, line 6, DELTAFOODS: '12.9O' is not an amount
+made work/markets.duckdb
+
+==== Lab 30, Part C. One row is one trade ====
+
+(.venv) $ python src/check_answers.py trade_report trade_id
+trade_report              nothing found
+
+(.venv) $ python src/check_answers.py
+trades_in_dollars.sql     nothing found
+dollars_by_day.sql        nothing found
+dollars_by_week.sql       nothing found
+days_compared.sql         nothing found
+                          average_before is blank in 1 of 152 rows
+dollar_five.sql           nothing found
+dollar_beside_prices.sql  nothing found
+trades_beside_close.sql   nothing found
+                          close is blank in 278 of 300 rows
+                          percent_away is blank in 278 of 300 rows
+commission_by_branch.sql  nothing found
+
+(.venv) $ duckdb work/markets.duckdb < reports/commission_by_branch.sql
+┌─────────┬────────────────┬────────┬───────────────┬─────────┬────────────────┐
+│ branch  │ commission_ngn │ trades │     naira     │ clients │ without_a_note │
+│ varchar │ decimal(38,2)  │ int64  │ decimal(38,2) │  int64  │     int64      │
+├─────────┼────────────────┼────────┼───────────────┼─────────┼────────────────┤
+│ Lagos   │      293133.98 │     78 │   29313394.50 │       3 │              0 │
+│ Kano    │      136725.62 │     50 │   46528401.50 │       4 │              2 │
+│ Abuja   │      108951.01 │     36 │   10895100.00 │       1 │              0 │
+│ Onitsha │       91583.56 │     30 │    9158355.50 │       1 │              0 │
+│ The app │       59215.24 │    106 │   11843023.00 │       5 │              0 │
+└─────────┴────────────────┴────────┴───────────────┴─────────┴────────────────┘
+
+(.venv) $ python -m pytest -q
+........................................................................ [ 44%]
+........................................................................ [ 88%]
+...................                                                      [100%]
+163 passed in 46.26s
+
+(.venv) $ git add raw agreements src sql reports docs tests make_db.sh
+
+(.venv) $ git commit -q -m "The year's trades, and a report in which one row is one trade"
+
+(.venv) $ git switch main
+Switched to branch 'main'
+
+(.venv) $ git merge -q questions
+
+(.venv) $ git branch -d questions
+Deleted branch questions (was 583e20d).
+
+(.venv) $ git log --oneline -1
+583e20d (HEAD -> main) The year's trades, and a report in which one row is one trade
+
