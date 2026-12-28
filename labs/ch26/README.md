@@ -18,6 +18,7 @@ Time: about 1 hour. You need the environment of Lab 23, and nothing new. For Par
 | `tests/` | The promise holds at 40 requests in a second, and breaks at 42 |
 | `project/` | What Part C adds to your project |
 | `commands.sh`, `labkit.sh`, `expected_output.txt` | Everything the chapter types, and what it prints |
+| `requirements.txt` | The libraries. It is the file of Lab 23, in case you begin here |
 | `tour_output.txt` | Ada's Part C, as it was recorded |
 
 ## Before you start

@@ -1,4 +1,4 @@
-# What the labs of Part 4 need. One environment serves Labs 23, 24 and 25.
+# What the labs of Parts 4 and 5 need. One environment serves Labs 23 to 29.
 duckdb==2.0.1
 duckdb-cli==2.0.1
 pytest==9.1.1

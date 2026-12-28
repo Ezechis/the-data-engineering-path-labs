@@ -10,7 +10,7 @@ Time: about 1 hour 15 minutes. You need Python and Lab 12. For Part C you need y
 
 | File | What it holds |
 | --- | --- |
-| `requirements.txt` | The libraries for all three labs of Part 4 |
+| `requirements.txt` | The libraries for the labs of Parts 4 and 5, which share one environment |
 | `data/disclosures.json` | Five documents, one for each company |
 | `flatten.py` | The tool that made ₦255 |
 | `paths.py` | Lists every place in a set of documents, and what stands there. It works for any JSON file |

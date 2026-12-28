@@ -23,6 +23,7 @@ Time: about 1 hour 15 minutes. You need Lab 23, which made the environment for t
 | `tests/` | What is read, what is refused, and that nothing gets lost |
 | `project/` | What Part C adds to your project |
 | `commands.sh`, `labkit.sh`, `expected_output.txt` | Everything the chapter types, and what it prints |
+| `requirements.txt` | The libraries. It is the file of Lab 23, in case you begin here |
 | `tour_output.txt` | Ada's Part C, recorded on 28 December 2026 |
 
 ## Before you start
