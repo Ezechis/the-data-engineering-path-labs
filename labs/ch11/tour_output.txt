@@ -1,0 +1,149 @@
+==== 11.1 What Tunde saw ====
+
+$ cd ~/naija-markets
+
+$ python3 --version
+Python 3.9.25
+
+$ python3 src/cbn_day.py 2026-12-23
+Traceback (most recent call last):
+  File "/home/tunde/naija-markets/src/cbn_day.py", line 18, in <module>
+    from fetcher import FetchError, SettingsError, fetch, read_settings, save
+  File "/home/tunde/naija-markets/src/fetcher/__init__.py", line 3, in <module>
+    from fetcher.download import FetchError, NotPublished, download_day, fetch, save
+  File "/home/tunde/naija-markets/src/fetcher/download.py", line 9, in <module>
+    import requests
+ModuleNotFoundError: No module named 'requests'
+
+(Tunde installs requests, and tries again)
+
+$ python3 src/cbn_day.py 2026-12-23
+Traceback (most recent call last):
+  File "/home/tunde/naija-markets/src/cbn_day.py", line 45, in <module>
+    def main(words: list[str] | None = None) -> int:
+TypeError: unsupported operand type(s) for |: 'types.GenericAlias' and 'NoneType'
+
+==== 11.8 What a tag means today ====
+
+$ date -I
+2026-12-24
+
+$ docker run --rm postgres:16.15 postgres --version
+postgres (PostgreSQL) 16.15 (Debian 16.15-1.pgdg13+2)
+
+$ docker run --rm postgres:16.16 postgres --version
+postgres (PostgreSQL) 16.16 (Debian 16.16-1.pgdg13+1)
+
+$ docker run --rm postgres:16 postgres --version
+postgres (PostgreSQL) 16.16 (Debian 16.16-1.pgdg13+1)
+
+$ docker image inspect python:3.13.18-slim --format '{{index .RepoDigests 0}}'
+python@sha256:8ecf205d1da0963036b80808e1d91b2a92c6eb305ecf9e663b5b4934e33d0f1f
+
+==== Lab 11, Part C. The project gets a box and a database ====
+
+$ LAB=~/the-data-engineering-path-labs/labs/ch11
+
+$ cd ~/naija-markets
+
+$ git switch -c boxes
+Switched to a new branch 'boxes'
+
+$ cp $LAB/Dockerfile $LAB/.dockerignore $LAB/requirements.txt $LAB/sql.sh .
+
+$ cp $LAB/project/compose.yaml $LAB/project/.env.example $LAB/project/requirements-dev.txt .
+
+$ cp -r $LAB/sql .
+
+$ python3 -c "import secrets; print('POSTGRES_PASSWORD=' + secrets.token_hex(16))" >> .env
+
+$ git check-ignore .env
+.env
+
+$ grep -c POSTGRES_PASSWORD .env
+1
+
+(Type: docker build -t naija-fetch:1 .  The report is left out.)
+
+$ docker run --rm --entrypoint ls naija-fetch:1 -A
+requirements.txt
+src
+
+$ mkdir -p raw work
+
+$ docker compose run --rm fetch 2026-12-22
+saved work/cbn_2026-12-22.csv, 13 rates
+
+$ docker compose run --rm fetch 2026-12-23
+saved work/cbn_2026-12-23.csv, 13 rates
+
+$ docker compose up -d --wait db
+
+$ bash sql.sh < sql/rates.sql
+CREATE TABLE
+
+$ bash sql.sh -c "\copy fx_rate FROM STDIN CSV HEADER" < work/cbn_2026-12-22.csv
+COPY 13
+
+$ bash sql.sh -c "\copy fx_rate FROM STDIN CSV HEADER" < work/cbn_2026-12-23.csv
+COPY 13
+
+$ bash sql.sh -c "SELECT rate_date, count(*) FROM fx_rate GROUP BY rate_date ORDER BY rate_date"
+ rate_date  | count
+------------+-------
+ 2026-12-22 |    13
+ 2026-12-23 |    13
+(2 rows)
+
+$ bash sql.sh -c "SELECT rate_date, central FROM fx_rate WHERE currency = 'US DOLLAR' ORDER BY rate_date"
+ rate_date  |  central
+------------+-----------
+ 2026-12-22 | 1398.0854
+ 2026-12-23 | 1399.4356
+(2 rows)
+
+$ bash sql.sh -c "SELECT currency, central FROM fx_rate WHERE rate_date = '2026-12-23' AND central > 1000 ORDER BY central DESC"
+    currency     |  central
+-----------------+-----------
+ SDR             | 1859.2901
+ WAUA            | 1856.7769
+ POUNDS STERLING | 1785.3999
+ SWISS FRANC     | 1615.2304
+ EURO            | 1494.1774
+ US DOLLAR       | 1399.4356
+(6 rows)
+
+$ docker compose down
+
+$ docker volume ls -q --filter name=naija
+naija-markets_rates
+
+$ git status --short
+ M .env.example
+ M requirements.txt
+?? .dockerignore
+?? Dockerfile
+?? compose.yaml
+?? requirements-dev.txt
+?? sql.sh
+?? sql/
+
+$ git add .dockerignore .env.example Dockerfile compose.yaml requirements.txt requirements-dev.txt sql sql.sh
+
+$ git commit -q -m "Give the fetcher a box, and the rates a database"
+
+$ git switch main
+Switched to branch 'main'
+
+$ git merge -q boxes
+
+$ git branch -d boxes
+Deleted branch boxes (was 2c88d1a).
+
+$ git log --oneline
+2c88d1a (HEAD -> main) Give the fetcher a box, and the rates a database
+1e842a2 Fetch a day of the Central Bank's rates
+facb71a Read exchange rates exactly, and refuse bad files
+b9059e5 Count the rates for each currency
+10cfa7b Say who keeps the inventory
+2013236 Start the project with three pages

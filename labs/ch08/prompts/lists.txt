@@ -1,0 +1,10 @@
+central = [1546.20, 1547.35]
+len(central)
+central[0]
+central[1]
+sum(central) / len(central)
+central.append(1548.20)
+central
+sum(central) / len(central)
+max(central)
+central[-1]

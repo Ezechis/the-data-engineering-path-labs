@@ -1,0 +1,31 @@
+name: naija-markets
+
+services:
+  fetch:
+    build: .
+    image: naija-fetch:1
+    environment:
+      RATES_URL: ${RATES_URL:?write it in .env first}
+      RATES_KEY: ${RATES_KEY:-}
+    volumes:
+      - ./raw:/app/raw
+      - ./work:/app/work
+    profiles: ["job"]
+
+  db:
+    image: postgres:16.16
+    environment:
+      POSTGRES_DB: naija
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:?write it in .env first}
+      POSTGRES_INITDB_ARGS: --encoding=UTF8 --locale=C.UTF-8
+    ports:
+      - "127.0.0.1:5432:5432"
+    volumes:
+      - rates:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD", "pg_isready", "-h", "127.0.0.1", "-U", "postgres", "-d", "naija"]
+      interval: 1s
+      retries: 60
+
+volumes:
+  rates:

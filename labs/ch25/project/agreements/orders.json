@@ -1,0 +1,15 @@
+{
+  "what": "What our clients asked for. One line is one order. placed_at is the clock of our server, in UTC",
+  "agreed": "among ourselves",
+  "columns": {
+    "order_id": {"type": "VARCHAR", "looks_like": "O-[0-9]{3}"},
+    "placed_at": {"type": "TIMESTAMP"},
+    "client_no": {"type": "VARCHAR", "looks_like": "[0-9]{7}"},
+    "symbol": {"type": "VARCHAR", "looks_like": "[A-Z]{3,12}"},
+    "side": {"type": "VARCHAR", "looks_like": "BUY|SELL"},
+    "quantity": {"type": "INTEGER"},
+    "limit_ngn": {"type": "DECIMAL(10,2)", "may_be_blank": true},
+    "channel": {"type": "VARCHAR", "looks_like": "APP|PHONE", "may_be_blank": true},
+    "note": {"type": "VARCHAR", "may_be_blank": true}
+  }
+}

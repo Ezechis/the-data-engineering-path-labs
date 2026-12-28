@@ -1,0 +1,180 @@
+==== 12.3 A database in a file ====
+
+$ duckdb brokerage.duckdb
+DuckDB v2.0.1 (Cyanoptera)
+Enter ".help" for usage hints.
+brokerage D .read clients.sql
+brokerage D .tables
+ ───── brokerage ──────
+ ──────── main ────────
+┌──────────────────────┐
+│       clients        │
+│                      │
+│ client_no    varchar │
+│ name         varchar │
+│ city         varchar │
+│ risk_profile integer │
+│                      │
+│        0 rows        │
+└──────────────────────┘
+brokerage D INSERT INTO clients VALUES ('0091408', NULL, 'Lagos', 1);
+Constraint Error:
+NOT NULL constraint failed: clients."name"
+brokerage D .quit
+
+==== Lab 12, Part C. The project gets its tables ====
+
+$ LAB=~/the-data-engineering-path-labs/labs/ch12
+
+$ cd ~/naija-markets
+
+$ source .venv/bin/activate
+
+(.venv) $ git switch -c tables
+Switched to a new branch 'tables'
+
+(.venv) $ mkdir -p sql raw/brokerage
+
+(.venv) $ cp $LAB/clients.sql $LAB/trades.sql $LAB/project/load.sql sql/
+
+(.venv) $ cp $LAB/project/test_tables.py tests/
+
+(.venv) $ cp $LAB/project/requirements-dev.txt .
+
+(.venv) $ python -m pip install -q -r requirements-dev.txt
+
+(.venv) $ cp $LAB/data/*.csv raw/brokerage/
+
+(.venv) $ cat sql/clients.sql sql/trades.sql sql/rates.sql sql/load.sql | duckdb work/markets.duckdb
+
+(.venv) $ duckdb work/markets.duckdb -c "SELECT count(*) AS trades FROM trades"
+┌────────┐
+│ trades │
+│ int64  │
+├────────┤
+│     24 │
+└────────┘
+
+(.venv) $ duckdb work/markets.duckdb -c "SELECT count(*) AS rates FROM fx_rate"
+┌───────┐
+│ rates │
+│ int64 │
+├───────┤
+│    26 │
+└───────┘
+
+(.venv) $ duckdb work/markets.duckdb -c "SELECT rate_date, central FROM fx_rate WHERE currency = 'US DOLLAR' ORDER BY rate_date"
+┌────────────┬───────────────┐
+│ rate_date  │    central    │
+│    date    │ decimal(12,4) │
+├────────────┼───────────────┤
+│ 2026-12-22 │     1398.0854 │
+│ 2026-12-23 │     1399.4356 │
+└────────────┴───────────────┘
+
+(.venv) $ python -m pytest -q
+.........................................                                [100%]
+41 passed in 1.93s
+
+(.venv) $ git status --short
+ M requirements-dev.txt
+?? sql/clients.sql
+?? sql/load.sql
+?? sql/trades.sql
+?? tests/test_tables.py
+
+(.venv) $ git add requirements-dev.txt sql tests
+
+(.venv) $ git commit -q -m "Give the brokerage's records tables with rules"
+
+(.venv) $ git switch main
+Switched to branch 'main'
+
+(.venv) $ git merge -q tables
+
+(.venv) $ git branch -d tables
+Deleted branch tables (was fd60a39).
+
+(.venv) $ git log --oneline
+fd60a39 (HEAD -> main) Give the brokerage's records tables with rules
+2c88d1a Give the fetcher a box, and the rates a database
+1e842a2 Fetch a day of the Central Bank's rates
+facb71a Read exchange rates exactly, and refuse bad files
+b9059e5 Count the rates for each currency
+10cfa7b Say who keeps the inventory
+2013236 Start the project with three pages
+
+(.venv) $ duckdb work/markets.duckdb < sql/clients.sql
+Catalog Error:
+Table with name "clients" already exists!
+
+==== Second reading A. The same files in PostgreSQL ====
+
+$ cd ~/the-data-engineering-path-labs/labs/ch11
+
+$ export POSTGRES_PASSWORD=$(python3 -c 'import secrets; print(secrets.token_hex(16))')
+
+$ docker compose up -d --wait db
+
+$ bash sql.sh < ../ch12/clients.sql
+CREATE TABLE
+
+$ bash sql.sh < ../ch12/trades.sql
+CREATE TABLE
+CREATE TABLE
+
+$ bash sql.sh -c "\copy clients FROM STDIN CSV HEADER" < ../ch12/data/clients.csv
+COPY 9
+
+$ bash sql.sh -c "\copy securities FROM STDIN CSV HEADER" < ../ch12/data/securities.csv
+COPY 5
+
+$ bash sql.sh -c "\copy trades FROM STDIN CSV HEADER" < ../ch12/data/trades.csv
+COPY 24
+
+$ bash sql.sh < ../ch12/refused.sql
+ERROR:  duplicate key value violates unique constraint "clients_pkey"
+DETAIL:  Key (client_no)=(0013350) already exists.
+ERROR:  null value in column "name" of relation "clients" violates not-null constraint
+DETAIL:  Failing row contains (0091408, null, Lagos, 1).
+ERROR:  new row for relation "clients" violates check constraint "clients_risk_profile_check"
+DETAIL:  Failing row contains (0091408, Bola Ade, Lagos, 7).
+ERROR:  invalid input syntax for type integer: "cautious"
+LINE 1: ...O clients VALUES ('0091408', 'Bola Ade', 'Lagos', 'cautious'...
+                                                             ^
+ERROR:  insert or update on table "trades" violates foreign key constraint "trades_client_no_fkey"
+DETAIL:  Key (client_no)=(0099999) is not present in table "clients".
+ERROR:  date/time field value out of range: "2026-02-30"
+LINE 1: INSERT INTO trades VALUES ('T-1025', '2026-02-30', '0004127'...
+                                             ^
+ERROR:  update or delete on table "clients" violates foreign key constraint "trades_client_no_fkey" on table "trades"
+DETAIL:  Key (client_no)=(0004127) is still referenced from table "trades".
+
+$ bash sql.sh -c "SELECT count(*) FROM trades AS t JOIN clients AS c ON c.client_no = t.client_no"
+ count
+-------
+    24
+(1 row)
+
+$ bash sql.sh -c "\d clients"
+                      Table "public.clients"
+    Column    |       Type        | Collation | Nullable | Default
+--------------+-------------------+-----------+----------+---------
+ client_no    | character varying |           | not null |
+ name         | character varying |           | not null |
+ city         | character varying |           | not null |
+ risk_profile | integer           |           | not null |
+Indexes:
+    "clients_pkey" PRIMARY KEY, btree (client_no)
+Check constraints:
+    "clients_risk_profile_check" CHECK (risk_profile = ANY (ARRAY[1, 2, 3]))
+Referenced by:
+    TABLE "trades" CONSTRAINT "trades_client_no_fkey" FOREIGN KEY (client_no) REFERENCES clients(client_no)
+
+$ bash sql.sh -c "SELECT CAST(12.405 AS DECIMAL(10,2)) AS price_ngn"
+ price_ngn
+-----------
+     12.41
+(1 row)
+
+$ docker compose down --volumes

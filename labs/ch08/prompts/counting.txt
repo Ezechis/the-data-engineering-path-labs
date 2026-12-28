@@ -1,0 +1,13 @@
+central = [1546.20, 1547.35, 1548.20]
+high_days = 0
+for rate in central:
+    if rate > 1547:
+        high_days = high_days + 1
+
+high_days
+today = {"US DOLLAR": 1548.20, "EURO": 1596.75}
+for name, rate in today.items():
+    print(name, rate)
+
+[rate for rate in central if rate > 1547]
+[rate * 100 for rate in central]

@@ -1,0 +1,325 @@
+==== 19.1 Three troubles ====
+
+SELECT line, client, city, broker, extension AS ext, symbol, quantity FROM sheet ORDER BY line;
+┌───────┬────────────────┬─────────┬────────────┬─────────┬────────────┬──────────┐
+│ line  │     client     │  city   │   broker   │   ext   │   symbol   │ quantity │
+│ int32 │    varchar     │ varchar │  varchar   │ varchar │  varchar   │  int32   │
+├───────┼────────────────┼─────────┼────────────┼─────────┼────────────┼──────────┤
+│     1 │ Chidinma Okeke │ Asaba   │ Ngozi Eze  │ 214     │ BETAOIL    │      400 │
+│     2 │ Musa Danjuma   │ Zaria   │ Sadiq Bala │ 230     │ DELTAFOODS │     5000 │
+│     3 │ Grace Effiong  │ Calabar │ Ngozi Eze  │ 214     │ CHIBANK    │     1000 │
+│     4 │ Chidinma Okeke │ Asaba   │ Ngozi Eze  │ 214     │ DELTAFOODS │     3000 │
+│     5 │ Bashir Lawal   │ Sokoto  │ Sadiq Bala │ 230     │ ALPHACEM   │      200 │
+│     6 │ Chidinma Okeke │ Asaba   │ Sadiq Bala │ 230     │ CHIBANK    │      800 │
+│     7 │ Grace Effiong  │ Calabar │ Ngozi Eze  │ 214     │ BETAOIL    │      250 │
+│     8 │ Musa Danjuma   │ Zaria   │ Sadiq Bala │ 230     │ DELTAFOODS │     2000 │
+│     9 │ Chidinma Okeke │ Asaba   │ Ngozi Eze  │ 241     │ BETAOIL    │      300 │
+│    10 │ Nkechi Umeh    │ Enugu   │ Ngozi Eze  │ 214     │ ALPHACEM   │      150 │
+│    11 │ Musa Danjuma   │ Zaria   │ Sadiq Bala │ 230     │ CHIBANK    │     1200 │
+│    12 │ Chidinma Okeke │ Onitsha │ Ngozi Eze  │ 214     │ ALPHACEM   │      100 │
+│    13 │ Grace Effiong  │ Calabar │ Ngozi Eze  │ 241     │ DELTAFOODS │     4000 │
+│    14 │ Chidinma Okeke │ Asaba   │ Ngozi Eze  │ 214     │ DELTAFOODS │     1000 │
+│    15 │ Bashir Lawal   │ Sokoto  │ Sadiq Bala │ 230     │ BETAOIL    │      500 │
+│    16 │ Musa Danjuma   │ Zaria   │ Sadiq Bala │ 230     │ BETAOIL    │      350 │
+│    17 │ Chidinma Okeke │ Asaba   │ Ngozi Eze  │ 214     │ CHIBANK    │      300 │
+│    18 │ Grace Effiong  │ Calabar │ Ngozi Eze  │ 214     │ CHIBANK    │      500 │
+└───────┴────────────────┴─────────┴────────────┴─────────┴────────────┴──────────┘
+  18 rows                                                               7 columns
+
+SELECT extension, count(*) AS lines FROM sheet WHERE broker = 'Ngozi Eze' GROUP BY extension ORDER BY lines DESC;
+┌───────────┬───────┐
+│ extension │ lines │
+│  varchar  │ int64 │
+├───────────┼───────┤
+│ 214       │     9 │
+│ 241       │     2 │
+└───────────┴───────┘
+
+(questions.sql, Step 3)
+BEGIN;
+INSERT INTO sheet (line, broker, extension) VALUES (19, 'Tola Ajayi', '233');
+SELECT count(*) AS trades FROM sheet;
+┌────────┐
+│ trades │
+│ int64  │
+├────────┤
+│     19 │
+└────────┘
+ROLLBACK;
+
+(questions.sql, Step 4)
+BEGIN;
+DELETE FROM sheet WHERE line = 10;
+SELECT client, city, emails FROM sheet WHERE client = 'Nkechi Umeh';
+┌─────────┬─────────┬─────────┐
+│ client  │  city   │ emails  │
+│ varchar │ varchar │ varchar │
+└─────────┴─────────┴─────────┘
+            0 rows           
+ROLLBACK;
+
+==== 19.3 What is this a fact about? ====
+
+SELECT broker, count(DISTINCT extension) AS extensions, string_agg(DISTINCT extension, ' ' ORDER BY extension) AS which
+FROM sheet GROUP BY broker HAVING count(DISTINCT extension) > 1;
+┌───────────┬────────────┬─────────┐
+│  broker   │ extensions │  which  │
+│  varchar  │   int64    │ varchar │
+├───────────┼────────────┼─────────┤
+│ Ngozi Eze │          2 │ 214 241 │
+└───────────┴────────────┴─────────┘
+
+SELECT client, count(DISTINCT city) AS cities, count(DISTINCT broker) AS brokers
+FROM sheet GROUP BY client ORDER BY client;
+┌────────────────┬────────┬─────────┐
+│     client     │ cities │ brokers │
+│    varchar     │ int64  │  int64  │
+├────────────────┼────────┼─────────┤
+│ Bashir Lawal   │      1 │       1 │
+│ Chidinma Okeke │      2 │       2 │
+│ Grace Effiong  │      1 │       1 │
+│ Musa Danjuma   │      1 │       1 │
+│ Nkechi Umeh    │      1 │       1 │
+└────────────────┴────────┴─────────┘
+
+==== 19.4 One value in each box ====
+
+SELECT DISTINCT client FROM sheet WHERE emails = 'c.okeke@example.com';
+┌─────────┐
+│ client  │
+│ varchar │
+└─────────┘
+  0 rows 
+
+SELECT DISTINCT client, unnest(string_split(emails, ', ')) AS email FROM sheet ORDER BY client, email;
+┌────────────────┬───────────────────────────┐
+│     client     │           email           │
+│    varchar     │          varchar          │
+├────────────────┼───────────────────────────┤
+│ Bashir Lawal   │ bashir.musa@example.com   │
+│ Chidinma Okeke │ c.okeke@example.com       │
+│ Chidinma Okeke │ chidi.okeke@example.org   │
+│ Grace Effiong  │ g.effiong@example.com     │
+│ Grace Effiong  │ grace.effiong@example.org │
+│ Musa Danjuma   │ musa@example.com          │
+│ Nkechi Umeh    │ n.umeh@example.net        │
+└────────────────┴───────────────────────────┘
+
+==== 19.6 What you can count, and what you cannot ====
+
+SELECT line, quantity, price_ngn, amount_ngn, quantity * price_ngn AS worked_out
+FROM sheet WHERE amount_ngn <> quantity * price_ngn;
+┌───────┬──────────┬───────────────┬───────────────┬───────────────┐
+│ line  │ quantity │   price_ngn   │  amount_ngn   │  worked_out   │
+│ int32 │  int32   │ decimal(10,2) │ decimal(14,2) │ decimal(18,2) │
+├───────┼──────────┼───────────────┼───────────────┼───────────────┤
+│    16 │      350 │         96.50 │      33375.00 │      33775.00 │
+└───────┴──────────┴───────────────┴───────────────┴───────────────┘
+
+==== 19.7 The five tables ====
+
+(questions.sql, Step 10)
+SELECT * FROM brokers ORDER BY broker_id;
+┌───────────┬────────────┬───────────┐
+│ broker_id │    name    │ extension │
+│   int32   │  varchar   │  varchar  │
+├───────────┼────────────┼───────────┤
+│         1 │ Ngozi Eze  │ 214       │
+│         2 │ Sadiq Bala │ 230       │
+└───────────┴────────────┴───────────┘
+SELECT * FROM clients ORDER BY client_no;
+┌───────────┬────────────────┬─────────┐
+│ client_no │      name      │  city   │
+│  varchar  │    varchar     │ varchar │
+├───────────┼────────────────┼─────────┤
+│ 0300001   │ Bashir Lawal   │ Sokoto  │
+│ 0300002   │ Chidinma Okeke │ Asaba   │
+│ 0300003   │ Grace Effiong  │ Calabar │
+│ 0300004   │ Musa Danjuma   │ Zaria   │
+│ 0300005   │ Nkechi Umeh    │ Enugu   │
+└───────────┴────────────────┴─────────┘
+SELECT * FROM client_emails ORDER BY client_no, email;
+┌───────────┬───────────────────────────┐
+│ client_no │           email           │
+│  varchar  │          varchar          │
+├───────────┼───────────────────────────┤
+│ 0300001   │ bashir.musa@example.com   │
+│ 0300002   │ c.okeke@example.com       │
+│ 0300002   │ chidi.okeke@example.org   │
+│ 0300003   │ g.effiong@example.com     │
+│ 0300003   │ grace.effiong@example.org │
+│ 0300004   │ musa@example.com          │
+│ 0300005   │ n.umeh@example.net        │
+└───────────┴───────────────────────────┘
+
+(questions.sql, Step 11)
+INSERT INTO brokers VALUES (3, 'Tola Ajayi', '233');
+DELETE FROM trades WHERE trade_id = 'K-0010';
+SELECT name, city FROM clients WHERE name = 'Nkechi Umeh';
+┌─────────────┬─────────┐
+│    name     │  city   │
+│   varchar   │ varchar │
+├─────────────┼─────────┤
+│ Nkechi Umeh │ Enugu   │
+└─────────────┴─────────┘
+
+(questions.sql, Step 12)
+.changes on
+UPDATE brokers SET extension = '219' WHERE name = 'Ngozi Eze';
+changes:   1   total_changes: 1
+.changes off
+SELECT DISTINCT broker, extension FROM sheet_again ORDER BY broker;
+┌────────────┬───────────┐
+│   broker   │ extension │
+│  varchar   │  varchar  │
+├────────────┼───────────┤
+│ Ngozi Eze  │ 219       │
+│ Sadiq Bala │ 230       │
+└────────────┴───────────┘
+
+==== 19.8 The table in the middle ====
+
+(questions.sql, Step 13)
+CREATE TABLE watchlist (
+    client_no  VARCHAR  NOT NULL REFERENCES clients (client_no),
+    symbol     VARCHAR  NOT NULL REFERENCES securities (symbol),
+    since      DATE     NOT NULL,
+    PRIMARY KEY (client_no, symbol)
+);
+INSERT INTO watchlist VALUES
+    ('0300002', 'BETAOIL', '2026-02-02'), ('0300002', 'CHIBANK', '2026-02-02'), ('0300004', 'BETAOIL', '2026-02-03');
+INSERT INTO watchlist VALUES ('0300002', 'BETAOIL', '2026-02-09');
+Constraint Error: Duplicate key "client_no: 0300002, symbol: BETAOIL" violates primary key constraint.
+
+==== 19.9 Rules that keep it so ====
+
+(questions.sql, Step 14)
+INSERT INTO clients VALUES ('30006', 'Tari Ebi', 'Yenagoa');
+Constraint Error: CHECK constraint failed on table "clients" with expression CHECK(regexp_full_match(client_no, '[0-9]{7}'))
+INSERT INTO securities VALUES ('BETA', 'Beta Oil Plc');
+Constraint Error: Duplicate key "company: Beta Oil Plc" violates unique constraint.
+INSERT INTO client_emails VALUES ('0300004', 'musa@example.org, musa2@example.org');
+Constraint Error: CHECK constraint failed on table "client_emails" with expression CHECK(((email ~~ '%_@_%') AND (email !~~ '%,%')))
+INSERT INTO trades VALUES ('K-0019', '2025-12-19', '0300009', 1, 'BETAOIL', 'BUY', 100, 96.50);
+Constraint Error: Violates foreign key constraint because key "client_no: 0300009" does not exist in the referenced table
+
+==== 19.10 Proving it ====
+
+(the database is made again)
+
+WITH beside AS (
+    SELECT s.line,
+           concat_ws(', ', s.city, s.extension, s.company, s.amount_ngn) AS in_the_sheet,
+           concat_ws(', ', a.city, a.extension, a.company, a.amount_ngn) AS from_the_tables
+    FROM sheet AS s
+    FULL JOIN sheet_again AS a ON a.line = s.line
+)
+SELECT * FROM beside
+WHERE in_the_sheet IS DISTINCT FROM from_the_tables
+ORDER BY line;
+┌───────┬──────────────────────────────────────────┬─────────────────────────────────────────┐
+│ line  │               in_the_sheet               │             from_the_tables             │
+│ int32 │                 varchar                  │                 varchar                 │
+├───────┼──────────────────────────────────────────┼─────────────────────────────────────────┤
+│     7 │ Calabar, 214, Beta Oil, 23950.00         │ Calabar, 214, Beta Oil Plc, 23950.00    │
+│     9 │ Asaba, 241, Beta Oil Plc, 28830.00       │ Asaba, 214, Beta Oil Plc, 28830.00      │
+│    12 │ Onitsha, 214, Alpha Cement Plc, 41150.00 │ Asaba, 214, Alpha Cement Plc, 41150.00  │
+│    13 │ Calabar, 241, Delta Foods Plc, 48400.00  │ Calabar, 214, Delta Foods Plc, 48400.00 │
+│    16 │ Zaria, 230, Beta Oil Plc, 33375.00       │ Zaria, 230, Beta Oil Plc, 33775.00      │
+└───────┴──────────────────────────────────────────┴─────────────────────────────────────────┘
+
+$ python3 -m pytest -q
+...........                                                              [100%]
+11 passed
+
+==== Break it on purpose ====
+
+(break.sql, Step 1)
+CREATE TABLE people (name VARCHAR PRIMARY KEY, city VARCHAR NOT NULL);
+INSERT INTO people VALUES ('Kola Bello', 'Ibadan');
+INSERT INTO people VALUES ('Kola Bello', 'Abuja');
+Constraint Error: Duplicate key "name: Kola Bello" violates primary key constraint.
+
+(break.sql, Step 2)
+CREATE TABLE people_trades (trade_id VARCHAR PRIMARY KEY, name VARCHAR NOT NULL REFERENCES people (name));
+INSERT INTO people_trades VALUES ('T-1', 'Kola Bello');
+UPDATE people SET name = 'Kolawole Bello' WHERE name = 'Kola Bello';
+Constraint Error: Violates foreign key constraint because key "name: Kola Bello" is still referenced by a foreign key in a different table. If this is an unexpected constraint violation, please refer to our foreign key limitations in the documentation
+
+SELECT DISTINCT client, emails FROM sheet WHERE emails LIKE '%musa@example.com%' ORDER BY client;
+┌──────────────┬─────────────────────────┐
+│    client    │         emails          │
+│   varchar    │         varchar         │
+├──────────────┼─────────────────────────┤
+│ Bashir Lawal │ bashir.musa@example.com │
+│ Musa Danjuma │ musa@example.com        │
+└──────────────┴─────────────────────────┘
+
+==== Lab 19, Part B ====
+
+SELECT symbol, count(DISTINCT company) AS names, string_agg(DISTINCT company, ' / ' ORDER BY company) AS which
+FROM sheet GROUP BY symbol HAVING count(DISTINCT company) > 1;
+┌─────────┬───────┬─────────────────────────┐
+│ symbol  │ names │          which          │
+│ varchar │ int64 │         varchar         │
+├─────────┼───────┼─────────────────────────┤
+│ BETAOIL │     2 │ Beta Oil / Beta Oil Plc │
+└─────────┴───────┴─────────────────────────┘
+
+(answers.sql, Question 2)
+CREATE TABLE client_phones (
+    client_no  VARCHAR  NOT NULL REFERENCES clients (client_no),
+    phone      VARCHAR  NOT NULL,
+    kind       VARCHAR  NOT NULL CHECK (kind IN ('MOBILE', 'HOME', 'WORK')),
+    PRIMARY KEY (client_no, phone)
+);
+SELECT count(*) AS phones FROM client_phones;
+┌────────┐
+│ phones │
+│ int64  │
+├────────┤
+│      0 │
+└────────┘
+
+(answers.sql, Question 3)
+CREATE TABLE languages (
+    language  VARCHAR  PRIMARY KEY
+);
+CREATE TABLE broker_languages (
+    broker_id  INTEGER  NOT NULL REFERENCES brokers (broker_id),
+    language   VARCHAR  NOT NULL REFERENCES languages (language),
+    PRIMARY KEY (broker_id, language)
+);
+INSERT INTO languages VALUES ('English'), ('Hausa'), ('Igbo'), ('Yoruba');
+INSERT INTO broker_languages VALUES (1, 'English'), (1, 'Igbo'), (2, 'English'), (2, 'Hausa');
+SELECT b.name, b.extension
+FROM brokers AS b
+JOIN broker_languages AS l ON l.broker_id = b.broker_id
+WHERE l.language = 'Hausa';
+┌────────────┬───────────┐
+│    name    │ extension │
+│  varchar   │  varchar  │
+├────────────┼───────────┤
+│ Sadiq Bala │ 230       │
+└────────────┴───────────┘
+
+==== Second reading ====
+
+(questions.sql, Step 16)
+CREATE SEQUENCE next_broker START 4;
+INSERT INTO brokers VALUES (nextval('next_broker'), 'Uche Nna', '234');
+BEGIN;
+INSERT INTO brokers VALUES (nextval('next_broker'), 'Somebody Else', '235');
+ROLLBACK;
+INSERT INTO brokers VALUES (nextval('next_broker'), 'Amaka Obiora', '236');
+SELECT * FROM brokers ORDER BY broker_id;
+┌───────────┬──────────────┬───────────┐
+│ broker_id │     name     │ extension │
+│   int32   │   varchar    │  varchar  │
+├───────────┼──────────────┼───────────┤
+│         1 │ Ngozi Eze    │ 214       │
+│         2 │ Sadiq Bala   │ 230       │
+│         4 │ Uche Nna     │ 234       │
+│         6 │ Amaka Obiora │ 236       │
+└───────────┴──────────────┴───────────┘
+

@@ -1,2 +1,9 @@
 # Keep the same line endings on every computer, so that a file matches the book byte for byte.
 * text=auto eol=lf
+# These files have Windows line endings on purpose, because a lab looks at them. Leave them as they are.
+labs/ch06/data/cbn_sample_excel.csv -text
+labs/ch09/data/cbn_sample_excel.csv -text
+labs/ch10/expected_output.txt -text
+# Not text at all.
+*.gz binary
+*.bundle binary

@@ -1,0 +1,523 @@
+==== 23.1 The dividend that tripled ====
+
+$ python3 flatten.py
+5 documents became 18 lines
+ALPHACEM     255.00
+CHIBANK        5.40
+GREENAGRO      0.70
+
+==== 23.3 Which fields are there, really? ====
+
+DESCRIBE SELECT * EXCLUDE (dividends) FROM 'data/disclosures.json';
+┌────────────────────────────────────────────────────┐
+│               data/disclosures.json                │
+│                                                    │
+│ symbol    varchar                                  │
+│ name      varchar                                  │
+│ sector    varchar                                  │
+│ listing   struct(board varchar, listed_on date)    │
+│ directors struct("name" varchar, "role" varchar)[] │
+│ tags      varchar[]                                │
+│ regulator varchar                                  │
+└────────────────────────────────────────────────────┘
+
+DESCRIBE SELECT unnest(dividends[1]) FROM 'data/disclosures.json';
+┌───────────────────────────────────────────────┐
+│             data/disclosures.json             │
+│                                               │
+│ year      bigint                              │
+│ type      varchar                             │
+│ per_share json                                │
+│ payment   struct(date date, currency varchar) │
+└───────────────────────────────────────────────┘
+
+$ python3 paths.py data/disclosures.json
+symbol                         5 of 5   text
+name                           5 of 5   text
+sector                         5 of 5   null, text
+listing.board                  4 of 5   text
+listing.listed_on              5 of 5   text
+directors[].name               5 of 5   text
+directors[].role               5 of 5   text
+dividends[].year               3 of 5   number
+dividends[].type               3 of 5   text
+dividends[].per_share          3 of 5   number, text
+dividends[].payment.date       3 of 5   text
+dividends[].payment.currency   3 of 5   text
+tags[]                         5 of 5   empty list, text
+regulator                      1 of 5   text
+dividends[]                    1 of 5   empty list
+
+SELECT symbol, sector, len(directors) AS directors, len(dividends) AS dividends
+FROM 'data/disclosures.json'
+ORDER BY symbol;
+┌────────────┬────────────────────┬───────────┬───────────┐
+│   symbol   │       sector       │ directors │ dividends │
+│  varchar   │      varchar       │   int64   │   int64   │
+├────────────┼────────────────────┼───────────┼───────────┤
+│ ALPHACEM   │ Industrial goods   │         3 │         4 │
+│ BETAOIL    │ Oil and gas        │         2 │      NULL │
+│ CHIBANK    │ Financial services │         2 │         2 │
+│ DELTAFOODS │ Consumer goods     │         2 │         0 │
+│ GREENAGRO  │ NULL               │         2 │         1 │
+└────────────┴────────────────────┴───────────┴───────────┘
+
+==== 23.4 Reaching into a document ====
+
+SELECT symbol, listing.board, listing.listed_on, directors[1].name AS first_named
+FROM 'data/disclosures.json'
+ORDER BY symbol;
+┌────────────┬─────────┬────────────┬──────────────┐
+│   symbol   │  board  │ listed_on  │ first_named  │
+│  varchar   │ varchar │    date    │   varchar    │
+├────────────┼─────────┼────────────┼──────────────┤
+│ ALPHACEM   │ Premium │ 2009-07-14 │ Adaeze Nwosu │
+│ BETAOIL    │ Main    │ 2012-03-01 │ Emeka Udo    │
+│ CHIBANK    │ NULL    │ 2005-11-21 │ Ngozi Eze    │
+│ DELTAFOODS │ Growth  │ 2018-02-05 │ Bisi Okon    │
+│ GREENAGRO  │ Growth  │ 2021-09-13 │ Halima Sani  │
+└────────────┴─────────┴────────────┴──────────────┘
+
+SELECT symbol, unnest(directors) AS person
+FROM 'data/disclosures.json'
+WHERE symbol = 'ALPHACEM';
+┌──────────┬─────────────────────────────────────────────────────┐
+│  symbol  │                       person                        │
+│ varchar  │       struct("name" varchar, "role" varchar)        │
+├──────────┼─────────────────────────────────────────────────────┤
+│ ALPHACEM │ {'name': Adaeze Nwosu, 'role': Chair}               │
+│ ALPHACEM │ {'name': Kunle Ajayi, 'role': Managing Director}    │
+│ ALPHACEM │ {'name': Halima Sani, 'role': Independent Director} │
+└──────────┴─────────────────────────────────────────────────────┘
+
+SELECT c.symbol, d.person.name, d.person.role
+FROM 'data/disclosures.json' AS c, unnest(c.directors) AS d(person)
+ORDER BY c.symbol, d.person.name;
+┌────────────┬────────────────┬──────────────────────┐
+│   symbol   │      name      │         role         │
+│  varchar   │    varchar     │       varchar        │
+├────────────┼────────────────┼──────────────────────┤
+│ ALPHACEM   │ Adaeze Nwosu   │ Chair                │
+│ ALPHACEM   │ Halima Sani    │ Independent Director │
+│ ALPHACEM   │ Kunle Ajayi    │ Managing Director    │
+│ BETAOIL    │ Emeka Udo      │ Chair                │
+│ BETAOIL    │ Funmi Lawal    │ Managing Director    │
+│ CHIBANK    │ Musa Garba     │ Managing Director    │
+│ CHIBANK    │ Ngozi Eze      │ Chair                │
+│ DELTAFOODS │ Bisi Okon      │ Chair                │
+│ DELTAFOODS │ Yakubu Danjuma │ Managing Director    │
+│ GREENAGRO  │ Halima Sani    │ Chair                │
+│ GREENAGRO  │ Zainab Bako    │ Managing Director    │
+└────────────┴────────────────┴──────────────────────┘
+  11 rows                                  3 columns
+
+==== 23.5 One table for each list ====
+
+SELECT c.symbol, count(*) AS lines, sum(CAST(v.one.per_share AS DECIMAL(12,2))) AS per_share
+FROM 'data/disclosures.json' AS c, unnest(c.directors) AS d(person), unnest(c.dividends) AS v(one)
+GROUP BY c.symbol
+ORDER BY c.symbol;
+┌───────────┬───────┬───────────────┐
+│  symbol   │ lines │   per_share   │
+│  varchar  │ int64 │ decimal(38,2) │
+├───────────┼───────┼───────────────┤
+│ ALPHACEM  │    12 │        255.00 │
+│ CHIBANK   │     4 │          5.40 │
+│ GREENAGRO │     2 │          0.70 │
+└───────────┴───────┴───────────────┘
+
+SELECT symbol, unnest(directors).name AS director, unnest(dividends).per_share AS per_share
+FROM 'data/disclosures.json'
+WHERE symbol IN ('ALPHACEM', 'BETAOIL');
+┌──────────┬──────────────┬───────────┐
+│  symbol  │   director   │ per_share │
+│ varchar  │   varchar    │   json    │
+├──────────┼──────────────┼───────────┤
+│ ALPHACEM │ Adaeze Nwosu │ "15.00"   │
+│ ALPHACEM │ Kunle Ajayi  │ "20.00"   │
+│ ALPHACEM │ Halima Sani  │ "10.00"   │
+│ ALPHACEM │ NULL         │ "40.00"   │
+│ BETAOIL  │ Emeka Udo    │ NULL      │
+│ BETAOIL  │ Funmi Lawal  │ NULL      │
+└──────────┴──────────────┴───────────┘
+
+SELECT c.symbol, count(d.year) AS dividends, sum(d.per_share) AS per_share
+FROM company AS c
+LEFT JOIN dividend AS d ON d.symbol = c.symbol
+GROUP BY c.symbol
+ORDER BY c.symbol;
+┌────────────┬───────────┬───────────────┐
+│   symbol   │ dividends │   per_share   │
+│  varchar   │   int64   │ decimal(38,2) │
+├────────────┼───────────┼───────────────┤
+│ ALPHACEM   │         4 │         85.00 │
+│ BETAOIL    │         0 │          NULL │
+│ CHIBANK    │         2 │          2.70 │
+│ DELTAFOODS │         0 │          NULL │
+│ GREENAGRO  │         1 │          0.35 │
+└────────────┴───────────┴───────────────┘
+
+==== 23.6 A sheet made for people ====
+
+$ cat data/prices_sheet.csv
+CONSUMER PRICES BY REGION,,,,,,
+"Change on the same month of the year before, per cent",,,,,,
+,,,,,,
+,North,,,South,,
+Item,Jan 2026,Feb 2026,Mar 2026,Jan 2026,Feb 2026,Mar 2026
+Food,9.4,12.6,14.9*,8.5,11.7,13.8*
+Transport,17.2,16.8,16.1*,18.9,18.0,17.3*
+Rent,21.0,20.7,20.5*,23.6,23.1,22.8*
+All items,14.8,15.0,15.3*,15.4,15.2,15.6*
+,,,,,,
+* Not final. It may still be changed.,,,,,,
+Invented for teaching.,,,,,,
+
+$ python3 read_sheet.py data/prices_sheet.csv > prices.csv
+
+$ head -n 8 prices.csv
+region,item,month,change,is_final
+North,Food,Jan 2026,9.4,True
+North,Food,Feb 2026,12.6,True
+North,Food,Mar 2026,14.9,False
+South,Food,Jan 2026,8.5,True
+South,Food,Feb 2026,11.7,True
+South,Food,Mar 2026,13.8,False
+North,Transport,Jan 2026,17.2,True
+
+SELECT item, region, change, is_final
+FROM 'prices.csv'
+WHERE month = 'Mar 2026'
+ORDER BY item, region;
+┌───────────┬─────────┬────────┬──────────┐
+│   item    │ region  │ change │ is_final │
+│  varchar  │ varchar │ double │ boolean  │
+├───────────┼─────────┼────────┼──────────┤
+│ All items │ North   │   15.3 │ false    │
+│ All items │ South   │   15.6 │ false    │
+│ Food      │ North   │   14.9 │ false    │
+│ Food      │ South   │   13.8 │ false    │
+│ Rent      │ North   │   20.5 │ false    │
+│ Rent      │ South   │   22.8 │ false    │
+│ Transport │ North   │   16.1 │ false    │
+│ Transport │ South   │   17.3 │ false    │
+└───────────┴─────────┴────────┴──────────┘
+
+$ python3 read_sheet.py data/prices_sheet_april.csv
+REFUSED: line 7, South, Apr 2026: 'n.a.' is not a figure
+
+==== 23.7 Headings that are really values ====
+
+SELECT period, allItemsYearOn, foodYearOn, allItemsAverage, foodAverage
+FROM 'data/inflation_2026.json'
+ORDER BY tyear, tmonth;
+┌────────────────┬────────────────┬────────────┬─────────────────┬─────────────┐
+│     period     │ allItemsYearOn │ foodYearOn │ allItemsAverage │ foodAverage │
+│    varchar     │    varchar     │  varchar   │     varchar     │   varchar   │
+├────────────────┼────────────────┼────────────┼─────────────────┼─────────────┤
+│ September 2026 │ 14.63          │ 19.59      │ 15.80           │ 15.72       │
+│ October 2026   │ 14.06          │ 19.13      │ 15.40           │ 15.98       │
+│ November 2026  │ 13.92          │ 17.94      │ 15.12           │ 16.29       │
+└────────────────┴────────────────┴────────────┴─────────────────┴─────────────┘
+
+SELECT period, field, percent
+FROM (UNPIVOT 'data/inflation_2026.json'
+      ON COLUMNS(* EXCLUDE (id, tyear, tmonth, period))
+      INTO NAME field VALUE percent)
+WHERE period = 'November 2026';
+┌───────────────┬────────────────────────────────────┬─────────┐
+│    period     │               field                │ percent │
+│    varchar    │              varchar               │ varchar │
+├───────────────┼────────────────────────────────────┼─────────┤
+│ November 2026 │ allItemsYearOn                     │ 13.92   │
+│ November 2026 │ allItemsAverage                    │ 15.12   │
+│ November 2026 │ foodYearOn                         │ 17.94   │
+│ November 2026 │ foodAverage                        │ 16.29   │
+│ November 2026 │ allItemsLessFrmProdYearOn          │ 11.81   │
+│ November 2026 │ allItemsLessFrmProdAverage         │ 14.46   │
+│ November 2026 │ allItemsLessFrmProdAndEnergyYearOn │ 11.49   │
+│ November 2026 │ allItemsLessFrmProdAndEnergyAvg    │ 14.92   │
+└───────────────┴────────────────────────────────────┴─────────┘
+
+(questions.sql, Step 13)
+CREATE TABLE series (field VARCHAR PRIMARY KEY, basket VARCHAR NOT NULL, compared_with VARCHAR NOT NULL);
+INSERT INTO series VALUES
+    ('allItemsYearOn', 'all items', 'a year before'),
+    ('allItemsAverage', 'all items', 'twelve months'),
+    ('foodYearOn', 'food', 'a year before'),
+    ('foodAverage', 'food', 'twelve months'),
+    ('allItemsLessFrmProdYearOn', 'without farm produce', 'a year before'),
+    ('allItemsLessFrmProdAverage', 'without farm produce', 'twelve months'),
+    ('allItemsLessFrmProdAndEnergyYearOn', 'without farm produce and energy', 'a year before'),
+    ('allItemsLessFrmProdAndEnergyAvg', 'without farm produce and energy', 'twelve months');
+CREATE TABLE inflation AS
+SELECT make_date(tyear, tmonth, 1) AS month, s.basket, s.compared_with, CAST(u.percent AS DECIMAL(6,2)) AS percent
+FROM (UNPIVOT 'data/inflation_2026.json'
+      ON COLUMNS(* EXCLUDE (id, tyear, tmonth, period))
+      INTO NAME field VALUE percent) AS u
+JOIN series AS s ON s.field = u.field;
+SELECT count(*) AS figures, count(DISTINCT month) AS months, count(DISTINCT basket) AS baskets FROM inflation;
+┌─────────┬────────┬─────────┐
+│ figures │ months │ baskets │
+│  int64  │ int64  │  int64  │
+├─────────┼────────┼─────────┤
+│      24 │      3 │       4 │
+└─────────┴────────┴─────────┘
+
+SELECT month, basket, percent
+FROM inflation
+WHERE compared_with = 'a year before'
+QUALIFY row_number() OVER (PARTITION BY month ORDER BY percent DESC) = 1
+ORDER BY month;
+┌────────────┬─────────┬──────────────┐
+│   month    │ basket  │   percent    │
+│    date    │ varchar │ decimal(6,2) │
+├────────────┼─────────┼──────────────┤
+│ 2026-09-01 │ food    │        19.59 │
+│ 2026-10-01 │ food    │        19.13 │
+│ 2026-11-01 │ food    │        17.94 │
+└────────────┴─────────┴──────────────┘
+
+PIVOT (SELECT month, basket, percent FROM inflation WHERE compared_with = 'a year before')
+ON month USING first(percent)
+ORDER BY basket;
+┌─────────────────────────────────┬──────────────┬──────────────┬──────────────┐
+│             basket              │  2026-09-01  │  2026-10-01  │  2026-11-01  │
+│             varchar             │ decimal(6,2) │ decimal(6,2) │ decimal(6,2) │
+├─────────────────────────────────┼──────────────┼──────────────┼──────────────┤
+│ all items                       │        14.63 │        14.06 │        13.92 │
+│ food                            │        19.59 │        19.13 │        17.94 │
+│ without farm produce            │        12.78 │        10.91 │        11.81 │
+│ without farm produce and energy │        12.95 │        10.78 │        11.49 │
+└─────────────────────────────────┴──────────────┴──────────────┴──────────────┘
+
+==== 23.8 Facts out of a report ====
+
+$ head -n 13 data/annual_report.txt
+[page 6]
+CHAIR'S STATEMENT
+
+It has been a good year. Revenue for the year was ₦412.6 billion,
+against ₦388.1 billion in 2022. Our plant at Lokoja ran on 341 days.
+
+[page 14]
+DIVIDEND
+
+The Board recommends a final dividend of ₦40.00 for each share. This is
+in addition to the interim dividend of ₦10.00, which was paid on
+16 October 2023.
+
+
+$ python3 check_facts.py
+revenue 2023               388.1 NGN billion  page 6   found
+final dividend 2023        40.00 NGN a share  page 14  found
+interim dividend 2023      10.00 NGN a share  page 14  found
+people employed             2410 people       page 31  NOT ON THAT PAGE
+share of Alpha Logistics      60 per cent     page 85  THERE IS NO SUCH PAGE
+
+==== 23.9 Proving it ====
+
+$ python3 round_trip.py
+ALPHACEM
+    directors are in another order
+    tags is gone
+BETAOIL
+    tags is gone
+    dividends was not there, and is [] now
+CHIBANK
+    listing.board was not there, and is null now
+    regulator is gone
+    directors are in another order
+    dividends[2].per_share was 1.5, and is "1.50" now
+    tags is gone
+DELTAFOODS
+    tags is gone
+GREENAGRO
+    tags is gone
+
+$ python3 -m pytest -q
+.........                                                                [100%]
+9 passed
+
+==== Break it on purpose ====
+
+SELECT count(DISTINCT c.symbol) AS companies
+FROM 'data/disclosures.json' AS c, unnest(c.directors) AS d(person), unnest(c.dividends) AS v(one);
+┌───────────┐
+│ companies │
+│   int64   │
+├───────────┤
+│         3 │
+└───────────┘
+
+SELECT avg(len(dividends)) AS one_way, sum(len(dividends)) / count(*) AS another_way
+FROM 'data/disclosures.json';
+┌─────────┬─────────────┐
+│ one_way │ another_way │
+│ double  │   double    │
+├─────────┼─────────────┤
+│    1.75 │         1.4 │
+└─────────┴─────────────┘
+
+SELECT symbol, listing.bord FROM 'data/disclosures.json';
+Binder Error: Could not find key "bord" in struct
+
+Candidate Entries: "board"
+
+SELECT json ->> '$.symbol' AS symbol, json ->> '$.listing.bord' AS board
+FROM read_json_objects('data/disclosures.json')
+LIMIT 2;
+┌──────────┬─────────┐
+│  symbol  │  board  │
+│ varchar  │ varchar │
+├──────────┼─────────┤
+│ ALPHACEM │ NULL    │
+│ BETAOIL  │ NULL    │
+└──────────┴─────────┘
+
+(break.sql, Step 5)
+CREATE TABLE came AS SELECT *, NULL::VARCHAR AS transportYearOn FROM 'data/inflation_2026.json';
+UPDATE came SET foodYearOn = NULL WHERE tmonth = 11;
+SELECT count(*) AS lines FROM (UNPIVOT came ON COLUMNS(* EXCLUDE (id, tyear, tmonth, period)) INTO NAME field VALUE percent);
+┌───────┐
+│ lines │
+│ int64 │
+├───────┤
+│    23 │
+└───────┘
+SELECT field, count(*) AS lines, count(percent) AS figures
+FROM came UNPIVOT INCLUDE NULLS (percent FOR field IN (COLUMNS(* EXCLUDE (id, tyear, tmonth, period))))
+GROUP BY field
+HAVING count(percent) < count(*)
+ORDER BY field;
+┌─────────────────┬───────┬─────────┐
+│      field      │ lines │ figures │
+│     varchar     │ int64 │  int64  │
+├─────────────────┼───────┼─────────┤
+│ foodYearOn      │     3 │       2 │
+│ transportYearOn │     3 │       0 │
+└─────────────────┴───────┴─────────┘
+
+==== Lab 23, Part B ====
+
+SELECT name, count(*) AS companies, string_agg(symbol, ', ' ORDER BY symbol) AS which
+FROM director
+GROUP BY name
+HAVING count(*) > 1;
+┌─────────────┬───────────┬─────────────────────┐
+│    name     │ companies │        which        │
+│   varchar   │   int64   │       varchar       │
+├─────────────┼───────────┼─────────────────────┤
+│ Halima Sani │         2 │ ALPHACEM, GREENAGRO │
+└─────────────┴───────────┴─────────────────────┘
+
+SELECT c.symbol, max(d.paid_on) AS last_paid, arg_max(d.per_share, d.paid_on) AS per_share
+FROM company AS c
+LEFT JOIN dividend AS d ON d.symbol = c.symbol
+GROUP BY c.symbol
+ORDER BY c.symbol;
+┌────────────┬────────────┬───────────────┐
+│   symbol   │ last_paid  │   per_share   │
+│  varchar   │    date    │ decimal(12,2) │
+├────────────┼────────────┼───────────────┤
+│ ALPHACEM   │ 2024-05-27 │         40.00 │
+│ BETAOIL    │ NULL       │          NULL │
+│ CHIBANK    │ 2024-04-22 │          1.50 │
+│ DELTAFOODS │ NULL       │          NULL │
+│ GREENAGRO  │ 2024-06-10 │          0.35 │
+└────────────┴────────────┴───────────────┘
+
+SELECT c.symbol, d.place, d.person.name
+FROM 'data/disclosures.json' AS c, unnest(c.directors) WITH ORDINALITY AS d(person, place)
+WHERE c.symbol = 'ALPHACEM'
+ORDER BY d.place;
+┌──────────┬───────┬──────────────┐
+│  symbol  │ place │     name     │
+│ varchar  │ int64 │   varchar    │
+├──────────┼───────┼──────────────┤
+│ ALPHACEM │     1 │ Adaeze Nwosu │
+│ ALPHACEM │     2 │ Kunle Ajayi  │
+│ ALPHACEM │     3 │ Halima Sani  │
+└──────────┴───────┴──────────────┘
+
+==== Second reading A. Who controls this company? ====
+
+SELECT owner, stake FROM 'data/ownership.csv' WHERE owned = 'CHIAM' ORDER BY owner;
+┌─────────┬────────┐
+│  owner  │ stake  │
+│ varchar │ double │
+├─────────┼────────┤
+│ CHIBANK │    0.4 │
+│ CHICAP  │    0.5 │
+└─────────┴────────┘
+
+WITH RECURSIVE chain AS (
+    SELECT owned, CAST(stake AS DECIMAL(18,6)) AS stake, owner || ' > ' || owned AS path
+    FROM 'data/ownership.csv'
+    WHERE owner = 'CHIHOLD'
+  UNION ALL
+    SELECT o.owned, CAST(c.stake * o.stake AS DECIMAL(18,6)), c.path || ' > ' || o.owned
+    FROM chain AS c
+    JOIN 'data/ownership.csv' AS o ON o.owner = c.owned
+)
+SELECT path, stake FROM chain ORDER BY path;
+┌────────────────────────────────────┬───────────────┐
+│                path                │     stake     │
+│              varchar               │ decimal(18,6) │
+├────────────────────────────────────┼───────────────┤
+│ CHIHOLD > CHIBANK                  │      1.000000 │
+│ CHIHOLD > CHIBANK > CHIAM          │      0.400000 │
+│ CHIHOLD > CHIBANK > CHIAM > CHIPEN │      0.204000 │
+│ CHIHOLD > CHICAP                   │      0.300000 │
+│ CHIHOLD > CHICAP > CHIAM           │      0.150000 │
+│ CHIHOLD > CHICAP > CHIAM > CHIPEN  │      0.076500 │
+└────────────────────────────────────┴───────────────┘
+
+WITH RECURSIVE chain AS (
+    SELECT owned, CAST(stake AS DECIMAL(18,6)) AS stake
+    FROM 'data/ownership.csv'
+    WHERE owner = 'CHIHOLD'
+  UNION ALL
+    SELECT o.owned, CAST(c.stake * o.stake AS DECIMAL(18,6))
+    FROM chain AS c
+    JOIN 'data/ownership.csv' AS o ON o.owner = c.owned
+)
+SELECT owned, count(*) AS ways, sum(stake) AS stake FROM chain GROUP BY owned ORDER BY owned;
+┌─────────┬───────┬───────────────┐
+│  owned  │ ways  │     stake     │
+│ varchar │ int64 │ decimal(38,6) │
+├─────────┼───────┼───────────────┤
+│ CHIAM   │     2 │      0.550000 │
+│ CHIBANK │     1 │      1.000000 │
+│ CHICAP  │     1 │      0.300000 │
+│ CHIPEN  │     2 │      0.280500 │
+└─────────┴───────┴───────────────┘
+
+(questions.sql, Step 19)
+CREATE TABLE ownership AS SELECT owner, owned, CAST(stake AS DECIMAL(18,6)) AS stake FROM 'data/ownership.csv';
+INSERT INTO ownership VALUES ('CHIAM', 'CHIHOLD', 0.05);
+WITH RECURSIVE chain AS (
+    SELECT owned, stake, [owner, owned] AS path, false AS is_circle
+    FROM ownership
+    WHERE owner = 'CHIHOLD'
+  UNION ALL
+    SELECT o.owned, CAST(c.stake * o.stake AS DECIMAL(18,6)), list_append(c.path, o.owned), list_contains(c.path, o.owned)
+    FROM chain AS c
+    JOIN ownership AS o ON o.owner = c.owned
+    WHERE NOT c.is_circle
+)
+SELECT array_to_string(path, ' > ') AS path, stake, is_circle FROM chain ORDER BY path;
+┌─────────────────────────────────────┬───────────────┬───────────┐
+│                path                 │     stake     │ is_circle │
+│               varchar               │ decimal(18,6) │  boolean  │
+├─────────────────────────────────────┼───────────────┼───────────┤
+│ CHIHOLD > CHIBANK                   │      1.000000 │ false     │
+│ CHIHOLD > CHIBANK > CHIAM           │      0.400000 │ false     │
+│ CHIHOLD > CHIBANK > CHIAM > CHIHOLD │      0.020000 │ true      │
+│ CHIHOLD > CHIBANK > CHIAM > CHIPEN  │      0.204000 │ false     │
+│ CHIHOLD > CHICAP                    │      0.300000 │ false     │
+│ CHIHOLD > CHICAP > CHIAM            │      0.150000 │ false     │
+│ CHIHOLD > CHICAP > CHIAM > CHIHOLD  │      0.007500 │ true      │
+│ CHIHOLD > CHICAP > CHIAM > CHIPEN   │      0.076500 │ false     │
+└─────────────────────────────────────┴───────────────┴───────────┘
+

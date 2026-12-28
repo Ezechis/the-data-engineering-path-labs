@@ -1,0 +1,362 @@
+==== 24.1 The market hardly moved ====
+
+SELECT * FROM 'data/quiet_day.csv';
+┌────────────┬────────────────┐
+│   symbol   │ change_percent │
+│  varchar   │    varchar     │
+├────────────┼────────────────┤
+│ ALPHACEM   │ -3.35          │
+│ BETAOIL    │ -              │
+│ CHIBANK    │ -3.10          │
+│ DELTAFOODS │ -              │
+│ ECHOTEL    │ -3.42          │
+│ FOXPHARMA  │ -2.65          │
+│ GAMMAPAPER │ -              │
+│ GREENAGRO  │ -              │
+│ HOTELCO    │ -2.95          │
+│ INDIGOINS  │ -2.68          │
+│ JUTECO     │ -              │
+│ KOLATEL    │ -2.85          │
+└────────────┴────────────────┘
+  12 rows           2 columns
+
+SELECT count(*) AS shares,
+       round(avg(CASE WHEN change_percent = '-' THEN 0
+                      ELSE CAST(change_percent AS DECIMAL(6,2)) END), 2) AS dash_is_zero,
+       round(avg(CASE WHEN change_percent <> '-'
+                      THEN CAST(change_percent AS DECIMAL(6,2)) END), 2) AS dash_is_nothing
+FROM 'data/quiet_day.csv';
+┌────────┬──────────────┬─────────────────┐
+│ shares │ dash_is_zero │ dash_is_nothing │
+│ int64  │    double    │     double      │
+├────────┼──────────────┼─────────────────┤
+│     12 │        -1.75 │            -3.0 │
+└────────┴──────────────┴─────────────────┘
+
+==== 24.3 Which code book? ====
+
+$ python3 books.py
+utf-8      stops at byte 20, which is e9
+cp1252     Café Brokers,Abidjan,£1200
+mac_roman  CafÈ Brokers,Abidjan,£1200
+cp437      CafΘ Brokers,Abidjan,ú1200
+
+$ duckdb -c "FROM 'data/partners_old.csv'" 2>&1 | head -n 3
+Invalid Input Error: CSV Error on Line: 2
+Original Line: partner,city,fee
+Invalid unicode (byte sequence mismatch) detected. This file is not utf-8 encoded.
+
+$ iconv -f WINDOWS-1252 -t UTF-8 data/partners_old.csv > partners.csv
+
+$ duckdb -c "FROM 'partners.csv'"
+┌────────────────┬─────────┬─────────┐
+│    partner     │  city   │   fee   │
+│    varchar     │ varchar │ varchar │
+├────────────────┼─────────┼─────────┤
+│ Café Brokers   │ Abidjan │ £1200   │
+│ Müller & Söhne │ Lomé    │ £950    │
+└────────────────┴─────────┴─────────┘
+
+==== 24.4 One name, two strings ====
+
+SELECT came_from, name, length(name) AS characters, strlen(name) AS bytes
+FROM 'data/names.csv';
+┌────────────┬───────────────┬────────────┬───────┐
+│ came_from  │     name      │ characters │ bytes │
+│  varchar   │    varchar    │   int64    │ int64 │
+├────────────┼───────────────┼────────────┼───────┤
+│ web form   │ Bísí Ọláníyì  │         12 │    19 │
+│ phone      │ Bísí Ọláníyì  │         18 │    24 │
+│ letter     │ BÍSÍ  ỌLÁNÍYÌ │         13 │    20 │
+│ old ledger │ Bisi Olaniyi  │         12 │    12 │
+└────────────┴───────────────┴────────────┴───────┘
+
+SELECT came_from, name,
+       lower(regexp_replace(nfc_normalize(name), ' +', ' ', 'g')) AS match_key
+FROM 'data/names.csv';
+┌────────────┬───────────────┬──────────────┐
+│ came_from  │     name      │  match_key   │
+│  varchar   │    varchar    │   varchar    │
+├────────────┼───────────────┼──────────────┤
+│ web form   │ Bísí Ọláníyì  │ bísí ọláníyì │
+│ phone      │ Bísí Ọláníyì  │ bísí ọláníyì │
+│ letter     │ BÍSÍ  ỌLÁNÍYÌ │ bísí ọláníyì │
+│ old ledger │ Bisi Olaniyi  │ bisi olaniyi │
+└────────────┴───────────────┴──────────────┘
+
+SELECT count(DISTINCT name) AS as_written,
+       count(DISTINCT lower(regexp_replace(nfc_normalize(name), ' +', ' ', 'g'))) AS by_key
+FROM 'data/names.csv';
+┌────────────┬────────┐
+│ as_written │ by_key │
+│   int64    │ int64  │
+├────────────┼────────┤
+│          4 │      2 │
+└────────────┴────────┘
+
+==== 24.5 How people write amounts ====
+
+$ python3 amounts.py
+written      point      comma
+₦1,548.20    1548.20    refused
+1.548,20     refused    1548.20
+1,234        1234       1.234
+(0.15)       -0.15      refused
+−0.40        -0.40      refused
+-0.40        -0.40      refused
+-            None       None
+–            None       None
+1,23,000     refused    refused
+7.5O         refused    refused
+
+$ python3 dashes.py
+-      45   HYPHEN-MINUS
+−    8722   MINUS SIGN
+–    8211   EN DASH
+—    8212   EM DASH
+
+==== 24.6 A box that is too small ====
+
+SELECT CAST(21000000.00 * 100 AS INTEGER) AS fits, CAST(22000000.00 * 100 AS INTEGER) AS does_not;
+Conversion Error: Failed to cast decimal value 2200000000 to type INT32
+
+LINE 1: SELECT CAST(21000000.00 * 100 AS INTEGER) AS fits, CAST(22000000.00 * 100 AS INTEGER) AS does_not;
+                                                           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+
+SELECT CAST(CAST(2026012500004127301 AS DOUBLE) AS BIGINT) AS order_number,
+       CAST('1548.20567' AS DECIMAL(12,4)) AS rate;
+┌─────────────────────┬───────────────┐
+│    order_number     │     rate      │
+│        int64        │ decimal(12,4) │
+├─────────────────────┼───────────────┤
+│ 2026012500004127232 │     1548.2057 │
+└─────────────────────┴───────────────┘
+
+==== 24.7 One day, written five ways ====
+
+SELECT CAST(strptime('30/01/2026', '%d/%m/%Y') AS DATE) AS in_words,
+       CAST(strptime('20260130', '%Y%m%d') AS DATE) AS eight_figures,
+       DATE '1899-12-30' + 46052 AS from_a_spreadsheet,
+       to_timestamp(1769727600) AT TIME ZONE 'Africa/Lagos' AS from_a_computer;
+┌────────────┬───────────────┬────────────────────┬─────────────────────┐
+│  in_words  │ eight_figures │ from_a_spreadsheet │   from_a_computer   │
+│    date    │     date      │        date        │      timestamp      │
+├────────────┼───────────────┼────────────────────┼─────────────────────┤
+│ 2026-01-30 │ 2026-01-30    │ 2026-01-30         │ 2026-01-30 00:00:00 │
+└────────────┴───────────────┴────────────────────┴─────────────────────┘
+
+==== 24.8 The hour that London has twice ====
+
+SELECT TIMESTAMP '2026-10-25 01:30' AT TIME ZONE 'Europe/London' AT TIME ZONE 'UTC' AS october,
+       TIMESTAMP '2026-03-29 01:30' AT TIME ZONE 'Europe/London' AT TIME ZONE 'UTC' AS march;
+┌─────────────────────┬─────────────────────┐
+│       october       │        march        │
+│      timestamp      │      timestamp      │
+├─────────────────────┼─────────────────────┤
+│ 2026-10-25 01:30:00 │ 2026-03-29 01:30:00 │
+└─────────────────────┴─────────────────────┘
+
+$ python3 moments.py
+Python, if nobody asks: 2026-10-25 00:30 UTC
+REFUSED: 2026-03-29 01:30 was never there in Europe/London
+2026-07-01 01:30 in Europe/London is 2026-07-01 00:30 UTC
+REFUSED: 2026-10-25 01:30 was there twice in Europe/London: at 00:30 and at 01:30 UTC
+2026-03-29 01:30 in Africa/Lagos is 2026-03-29 00:30 UTC
+2026-07-01 01:30 in Africa/Lagos is 2026-07-01 00:30 UTC
+2026-10-25 01:30 in Africa/Lagos is 2026-10-25 00:30 UTC
+
+==== 24.9 Three dates for one fact ====
+
+(questions.sql, Step 10)
+CREATE TABLE said (
+    about         DATE,
+    percent       DECIMAL(6,2),
+    published_on  DATE,
+    fetched_on    DATE NOT NULL,
+    said_in       VARCHAR,
+    PRIMARY KEY (about, fetched_on)
+);
+INSERT INTO said VALUES
+    ('2025-01-01', 24.48, '2025-02-20', '2026-12-23', 'a statement of the Central Bank'),
+    ('2025-01-01', 27.61, NULL, '2026-12-26', 'the list on its website');
+SELECT * FROM said ORDER BY fetched_on;
+┌────────────┬──────────────┬──────────────┬────────────┬─────────────────────────────────┐
+│   about    │   percent    │ published_on │ fetched_on │             said_in             │
+│    date    │ decimal(6,2) │     date     │    date    │             varchar             │
+├────────────┼──────────────┼──────────────┼────────────┼─────────────────────────────────┤
+│ 2025-01-01 │        24.48 │ 2025-02-20   │ 2026-12-23 │ a statement of the Central Bank │
+│ 2025-01-01 │        27.61 │ NULL         │ 2026-12-26 │ the list on its website         │
+└────────────┴──────────────┴──────────────┴────────────┴─────────────────────────────────┘
+
+SELECT about, percent, published_on
+FROM said
+WHERE published_on <= '2025-03-01';
+┌────────────┬──────────────┬──────────────┐
+│   about    │   percent    │ published_on │
+│    date    │ decimal(6,2) │     date     │
+├────────────┼──────────────┼──────────────┤
+│ 2025-01-01 │        24.48 │ 2025-02-20   │
+└────────────┴──────────────┴──────────────┘
+
+==== 24.10 Accept it, or say why not ====
+
+$ cat data/price_list_2026-03-13.csv
+Daily Price List,13/03/2026,,,,
+Symbol,Previous,Close,Change %,Volume,Value (₦'000)
+ALPHACEM,431.00,436.00,1.16,"120,300","52,450.80"
+BETAOIL,98.10,–,–,–,–
+CHIBANK,66.90,66.20,(1.05),"1,980,000","131,076.00"
+DELTAFOODS,13.35,13.40,0.37,"75,000","1,005.00"
+ECHOTEL,35.45,35.10,−0.99,"230,000","8,073.00"
+FOXPHARMA,7.50,7.5O,0.67,"61,000",460.55
+GAMMAPAPER,"1,230.00","1.234,50",0.37,900,"1,111.05"
+GREENAGRO,4.10,4.12,0.49,"1,23,000",506.76
+HOTELCO,18.40,16.85,1.36,"54,000","1,007.10"
+INDIGOINS,2.60,2.61,0.38,"800,000","2,088.00"
+JUTECO,9.80,-,-,-,-
+KOLATEL,251.00,254.00,1.20,"199,000","50,546.00"
+
+$ python3 read_prices.py read data/price_list_2026-03-13.csv
+lists: 1, lines: 12, accepted: 8, refused: 4
+  price_list_2026-03-13.csv, line 8, FOXPHARMA: '7.5O' is not an amount
+  price_list_2026-03-13.csv, line 9, GAMMAPAPER: '1.234,50' is not an amount
+  price_list_2026-03-13.csv, line 10, GREENAGRO: '1,23,000' is not an amount
+  price_list_2026-03-13.csv, line 11, HOTELCO: from 18.40 to 16.85 is not 1.36 per cent
+
+$ head -n 4 read/prices.csv
+day,symbol,previous,close,change_percent,volume,value_ngn
+2026-03-13,ALPHACEM,431.00,436.00,1.16,120300,52450800.00
+2026-03-13,BETAOIL,98.10,,,0,0
+2026-03-13,CHIBANK,66.90,66.20,-1.05,1980000,131076000.00
+
+$ python3 read_prices.py read data/price_list_2026-03-16.csv data/price_list_2026-03-17.csv
+lists: 2, lines: 23, accepted: 23, refused: 0
+
+==== 24.11 Does today look like yesterday? ====
+
+SELECT day, count(*) AS shares, count(close) AS traded, round(avg(change_percent), 2) AS average
+FROM prices
+GROUP BY day
+ORDER BY day;
+┌────────────┬────────┬────────┬─────────┐
+│    day     │ shares │ traded │ average │
+│    date    │ int64  │ int64  │ double  │
+├────────────┼────────┼────────┼─────────┤
+│ 2026-03-16 │     12 │      7 │    -3.0 │
+│ 2026-03-17 │     11 │      9 │    0.47 │
+└────────────┴────────┴────────┴─────────┘
+
+SELECT symbol FROM prices WHERE day = '2026-03-16'
+EXCEPT
+SELECT symbol FROM prices WHERE day = '2026-03-17';
+┌─────────┐
+│ symbol  │
+│ varchar │
+├─────────┤
+│ ECHOTEL │
+└─────────┘
+
+SELECT t.symbol, coalesce(y.close, y.previous) AS ended_at, t.previous AS begins_at
+FROM prices AS t
+JOIN prices AS y ON y.symbol = t.symbol AND y.day = '2026-03-16'
+WHERE t.day = '2026-03-17'
+  AND t.previous <> coalesce(y.close, y.previous);
+┌───────────┬───────────────┬───────────────┐
+│  symbol   │   ended_at    │   begins_at   │
+│  varchar  │ decimal(12,2) │ decimal(12,2) │
+├───────────┼───────────────┼───────────────┤
+│ FOXPHARMA │          7.35 │         73.50 │
+└───────────┴───────────────┴───────────────┘
+
+$ python3 -m pytest -q
+....................................                                     [100%]
+36 passed
+
+==== Break it on purpose ====
+
+$ python3 -c "print(open('data/partners_old.csv', encoding='utf-8', errors='ignore').read())"
+partner,city,fee
+Caf Brokers,Abidjan,1200
+Mller & Shne,Lom,950
+
+
+$ python3 -c "from amounts import read_amount; print(read_amount('1,234', ','))"
+1.234
+
+(break.sql, Step 1)
+CREATE TABLE director (name VARCHAR PRIMARY KEY);
+INSERT INTO director SELECT name FROM 'data/names.csv' WHERE came_from IN ('web form', 'phone');
+SELECT name FROM director;
+┌──────────────┐
+│     name     │
+│   varchar    │
+├──────────────┤
+│ Bísí Ọláníyì │
+│ Bísí Ọláníyì │
+└──────────────┘
+
+SELECT to_timestamp(1769727600000) AT TIME ZONE 'UTC' AS far_away;
+┌──────────────────────┐
+│       far_away       │
+│      timestamp       │
+├──────────────────────┤
+│ 58050-06-08 08:00:00 │
+└──────────────────────┘
+
+==== Lab 24, Part B ====
+
+SELECT symbol, previous AS last_known
+FROM prices
+WHERE day = '2026-03-16' AND close IS NULL
+ORDER BY symbol;
+┌────────────┬───────────────┐
+│   symbol   │  last_known   │
+│  varchar   │ decimal(12,2) │
+├────────────┼───────────────┤
+│ BETAOIL    │         98.10 │
+│ DELTAFOODS │         13.40 │
+│ GAMMAPAPER │       1234.50 │
+│ GREENAGRO  │          4.12 │
+│ JUTECO     │          9.80 │
+└────────────┴───────────────┘
+
+SELECT sum(value_ngn) AS naira
+FROM prices
+WHERE day = '2026-03-16';
+┌───────────────┐
+│     naira     │
+│ decimal(38,2) │
+├───────────────┤
+│  340278480.00 │
+└───────────────┘
+
+SELECT TIMESTAMP '2026-07-01 09:00' AT TIME ZONE 'Europe/London' AT TIME ZONE 'Africa/Lagos' AS july,
+       TIMESTAMP '2026-12-01 09:00' AT TIME ZONE 'Europe/London' AT TIME ZONE 'Africa/Lagos' AS december;
+┌─────────────────────┬─────────────────────┐
+│        july         │      december       │
+│      timestamp      │      timestamp      │
+├─────────────────────┼─────────────────────┤
+│ 2026-07-01 09:00:00 │ 2026-12-01 10:00:00 │
+└─────────────────────┴─────────────────────┘
+
+==== Second reading A. How long is a name? ====
+
+SELECT came_from, left(name, 4) AS four_characters, left_grapheme(name, 4) AS four_letters,
+       length_grapheme(name) AS letters
+FROM 'data/names.csv'
+WHERE came_from IN ('web form', 'phone');
+┌───────────┬─────────────────┬──────────────┬─────────┐
+│ came_from │ four_characters │ four_letters │ letters │
+│  varchar  │     varchar     │   varchar    │  int64  │
+├───────────┼─────────────────┼──────────────┼─────────┤
+│ web form  │ Bísí            │ Bísí         │      12 │
+│ phone     │ Bís             │ Bísí         │      12 │
+└───────────┴─────────────────┴──────────────┴─────────┘
+
+==== Second reading B. A text that was read with the wrong book ====
+
+$ python3 repair.py
+spoilt:   â‚¦1,548.20 for CafÃ© Brokers
+bytes:    e2 82 a6 31 2c 35 34
+repaired: ₦1,548.20 for Café Brokers
+

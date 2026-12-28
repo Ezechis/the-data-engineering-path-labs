@@ -1,0 +1,27 @@
+# Files that Git must leave alone. Section 7.8 explains why.
+
+# Passwords, keys and private settings
+.env
+.env.*
+!.env.example
+password*
+
+# Data. raw/ is its home, and src/land.py looks after it. Only the list of fingerprints goes into Git.
+raw/*
+!raw/arrived.csv
+work/
+*.duckdb
+*.duckdb.wal
+*.parquet
+
+# Things a program makes, and can make again
+.venv/
+__pycache__/
+*.pyc
+.pytest_cache/
+
+# Clutter from Windows, the Mac and editors
+Thumbs.db
+.DS_Store
+.vscode/
+.idea/

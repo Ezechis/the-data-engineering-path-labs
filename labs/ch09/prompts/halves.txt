@@ -1,0 +1,4 @@
+from decimal import Decimal, ROUND_HALF_EVEN, ROUND_HALF_UP
+kobo = Decimal("0.01")
+[str(Decimal(text).quantize(kobo, ROUND_HALF_UP)) for text in ["0.125", "0.135", "0.145", "0.155"]]
+[str(Decimal(text).quantize(kobo, ROUND_HALF_EVEN)) for text in ["0.125", "0.135", "0.145", "0.155"]]

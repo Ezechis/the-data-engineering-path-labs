@@ -1,0 +1,201 @@
+==== 6.5 Look before you load ====
+
+$ head -n 3 data/cbn_sample.csv
+rate_date,currency,buying,central,selling
+2025-01-13,US DOLLAR,1545.70,1546.20,1546.70
+2025-01-13,POUNDS STERLING,1886.80,1887.40,1888.00
+
+$ wc -l data/cbn_sample.csv
+13 data/cbn_sample.csv
+
+$ tail -n +2 data/cbn_sample.csv | wc -l
+12
+
+==== 6.6 What a file holds ====
+
+$ cat data/naira.txt
+₦1,548.20
+
+$ iconv -f WINDOWS-1252 -t UTF-8 data/naira.txt
+â‚¦1,548.20
+
+$ wc -m data/naira.txt
+10 data/naira.txt
+
+$ wc -c data/naira.txt
+12 data/naira.txt
+
+$ od -An -tx1z data/naira.txt
+ e2 82 a6 31 2c 35 34 38 2e 32 30 0a              >...1,548.20.<
+
+==== 6.7 The sixteen bytes ====
+
+$ wc -c data/cbn_sample.csv data/cbn_sample_excel.csv
+ 588 data/cbn_sample.csv
+ 604 data/cbn_sample_excel.csv
+1192 total
+
+$ head -n 1 data/cbn_sample.csv | od -An -tx1z
+ 72 61 74 65 5f 64 61 74 65 2c 63 75 72 72 65 6e  >rate_date,curren<
+ 63 79 2c 62 75 79 69 6e 67 2c 63 65 6e 74 72 61  >cy,buying,centra<
+ 6c 2c 73 65 6c 6c 69 6e 67 0a                    >l,selling.<
+
+$ head -n 1 data/cbn_sample_excel.csv | od -An -tx1z
+ ef bb bf 72 61 74 65 5f 64 61 74 65 2c 63 75 72  >...rate_date,cur<
+ 72 65 6e 63 79 2c 62 75 79 69 6e 67 2c 63 65 6e  >rency,buying,cen<
+ 74 72 61 6c 2c 73 65 6c 6c 69 6e 67 0d 0a        >tral,selling..<
+
+$ file data/cbn_sample.csv data/cbn_sample_excel.csv data/naira.txt
+data/cbn_sample.csv:       CSV ASCII text
+data/cbn_sample_excel.csv: CSV Unicode text, UTF-8 (with BOM) text
+data/naira.txt:            Unicode text, UTF-8 text
+
+==== 6.8 Small tools, joined together ====
+
+$ head -n 3 data/ngx_sample.csv
+trade_date,symbol,close,volume
+2025-01-13,ALPHACEM,412.50,183200
+2025-01-13,BETAOIL,96.10,0
+
+$ tail -n +2 data/ngx_sample.csv | wc -l
+21
+
+$ tail -n +2 data/ngx_sample.csv | cut -d, -f2 | sort | uniq -c
+      5 ALPHACEM
+      5 BETAOIL
+      6 CHIBANK
+      5 DELTAFOODS
+
+$ tail -n +2 data/ngx_sample.csv | sort | uniq -d
+2025-01-15,CHIBANK,53.10,2875600
+
+$ grep -c ',0$' data/ngx_sample.csv
+6
+
+$ grep ',0$' data/ngx_sample.csv | cut -d, -f2 | sort | uniq -c
+      4 BETAOIL
+      2 DELTAFOODS
+
+$ grep 'US DOLLAR' data/cbn_sample.csv > dollars.csv
+
+$ wc -l dollars.csv
+3 dollars.csv
+
+$ grep 'US DOLLAR' data/cbn_sample.csv > dollars.csv
+
+$ wc -l dollars.csv
+3 dollars.csv
+
+$ grep 'US DOLLAR' data/cbn_sample.csv >> dollars.csv
+
+$ wc -l dollars.csv
+6 dollars.csv
+
+$ rm dollars.csv
+
+==== 6.9 Did it work? ====
+
+$ grep -q 'EURO' data/cbn_sample.csv; echo $?
+0
+
+$ grep -q 'RAND' data/cbn_sample.csv; echo $?
+1
+
+$ wc -l data/rates.csv; echo $?
+wc: data/rates.csv: No such file or directory
+1
+
+$ wc -l data/rates.csv > count.txt
+wc: data/rates.csv: No such file or directory
+
+$ wc -c count.txt
+0 count.txt
+
+$ wc -l data/rates.csv > count.txt 2>&1
+
+$ cat count.txt
+wc: data/rates.csv: No such file or directory
+
+$ rm count.txt
+
+==== 6.10 Put the file right, and prove it ====
+
+$ printf '1546.70' | sha256sum | cut -c1-16
+51e4fb23aa743a60
+
+$ printf '1546.71' | sha256sum | cut -c1-16
+1f7b5371dc38108c
+
+$ sha256sum data/cbn_sample.csv data/cbn_sample_excel.csv | cut -c1-16
+1933d56a569a2968
+9368477fb5f1f604
+
+$ tail -c +4 data/cbn_sample_excel.csv | tr -d '\r' > repaired.csv
+
+$ wc -c repaired.csv
+588 repaired.csv
+
+$ cmp data/cbn_sample.csv repaired.csv; echo $?
+0
+
+$ sha256sum data/cbn_sample.csv repaired.csv | cut -c1-16
+1933d56a569a2968
+1933d56a569a2968
+
+$ rm repaired.csv
+
+==== Break it on purpose ====
+
+$ cp data/cbn_sample.csv mine.csv
+
+$ sort mine.csv > mine.csv
+
+$ wc -c mine.csv
+0 mine.csv
+
+$ rm mine.csv
+
+$ iconv -f WINDOWS-1252 -t UTF-8 data/naira.txt > saved.txt
+
+$ wc -c saved.txt
+16 saved.txt
+
+$ od -An -tx1z saved.txt
+ c3 a2 e2 80 9a c2 a6 31 2c 35 34 38 2e 32 30 0a  >.......1,548.20.<
+
+$ iconv -f UTF-8 -t WINDOWS-1252 saved.txt | cmp - data/naira.txt; echo $?
+0
+
+$ rm saved.txt
+
+==== Second reading B. Names that hold a value ====
+
+$ city=Lagos
+
+$ echo "$city"
+Lagos
+
+$ bash -c 'echo "The new program sees [$city]"'
+The new program sees []
+
+$ export city
+
+$ bash -c 'echo "The new program sees [$city]"'
+The new program sees [Lagos]
+
+==== Second reading C. Sorting numbers as words, and files that are not text ====
+
+$ tail -n +2 data/cbn_sample.csv | sort -t, -k3,3 | tail -n 1
+2025-01-15,YUAN/RENMINBI,211.28,211.35,211.42
+
+$ tail -n +2 data/cbn_sample.csv | sort -t, -k3,3 -g | tail -n 1
+2025-01-15,POUNDS STERLING,1892.50,1893.10,1893.70
+
+$ file data/cbn_sample.csv.gz
+data/cbn_sample.csv.gz: gzip compressed data, max compression, from Unix, original size modulo 2^32 588
+
+$ gzip -dc data/cbn_sample.csv.gz | head -n 3
+rate_date,currency,buying,central,selling
+2025-01-13,US DOLLAR,1545.70,1546.20,1546.70
+2025-01-13,POUNDS STERLING,1886.80,1887.40,1888.00
+

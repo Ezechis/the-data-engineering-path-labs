@@ -1,0 +1,85 @@
+==== Lab 15, Part C. What were the day's trades worth in dollars? ====
+
+$ LAB=~/the-data-engineering-path-labs/labs/ch15
+
+$ cd ~/naija-markets
+
+$ source .venv/bin/activate
+
+(.venv) $ git switch -c by-day
+Switched to a new branch 'by-day'
+
+(.venv) $ cp $LAB/project/dollars_by_day.sql reports/
+
+(.venv) $ cp $LAB/project/test_dollars.py tests/
+
+(.venv) $ duckdb work/markets.duckdb < reports/dollars_by_day.sql
+┌────────────┬────────┬───────────────┬───────────────┬────────────────┐
+│ trade_date │ trades │     naira     │    dollars    │ without_a_rate │
+│    date    │ int64  │ decimal(38,2) │ decimal(12,2) │     int64      │
+├────────────┼────────┼───────────────┼───────────────┼────────────────┤
+│ 2026-01-12 │      2 │     339875.00 │        239.19 │              0 │
+│ 2026-01-13 │      1 │     126000.00 │         88.79 │              0 │
+│ 2026-01-15 │      2 │      91630.00 │         64.58 │              0 │
+│ 2026-01-16 │      1 │     331600.00 │        233.94 │              0 │
+│ 2026-01-19 │      2 │     123195.00 │         86.77 │              0 │
+│ 2026-01-20 │      2 │     904800.00 │        637.70 │              0 │
+│ 2026-01-21 │      2 │     193475.00 │        136.23 │              0 │
+│ 2026-01-22 │      2 │     211980.00 │        149.12 │              0 │
+│ 2026-01-23 │      2 │     660750.00 │        464.95 │              0 │
+│ 2026-01-26 │      2 │     791100.00 │        557.72 │              0 │
+│ 2026-01-27 │      1 │      64250.00 │         45.87 │              0 │
+│ 2026-01-28 │      1 │      97800.00 │         69.86 │              0 │
+│ 2026-01-29 │      2 │     257250.00 │        184.21 │              0 │
+│ 2026-01-30 │      2 │     100600.00 │         72.58 │              0 │
+└────────────┴────────┴───────────────┴───────────────┴────────────────┘
+  14 rows                                                    5 columns
+
+(.venv) $ python -m pytest -q
+...............................................                          [100%]
+47 passed in 7.35s
+
+(.venv) $ git add reports tests
+
+(.venv) $ git commit -q -m "Answer the question: each day's trades in dollars"
+
+(.venv) $ git switch main
+Switched to branch 'main'
+
+(.venv) $ git merge -q by-day
+
+(.venv) $ git branch -d by-day
+Deleted branch by-day (was 8d6788d).
+
+(.venv) $ git log --oneline -1
+8d6788d (HEAD -> main) Answer the question: each day's trades in dollars
+
+==== Second reading B. The same groups in PostgreSQL ====
+
+$ cd ~/the-data-engineering-path-labs/labs/ch11
+
+$ export POSTGRES_PASSWORD=$(python3 -c 'import secrets; print(secrets.token_hex(16))')
+
+$ docker compose up -d --wait db
+
+$ bash ../ch15/load_postgres.sh
+COPY 9
+COPY 5
+COPY 24
+COPY 14
+COPY 8
+COPY 40
+
+$ bash sql.sh -c "SELECT avg(price_ngn) FROM trades WHERE symbol = 'DELTAFOODS' AND side = 'BUY'"
+         avg
+---------------------
+ 12.7000000000000000
+(1 row)
+
+$ bash sql.sh -c "SELECT symbol, trade_date, sum(quantity) FROM trades GROUP BY symbol"
+ERROR:  column "trades.trade_date" must appear in the GROUP BY clause or be used in an aggregate function
+LINE 1: SELECT symbol, trade_date, sum(quantity) FROM trades GROUP B...
+                       ^
+
+$ docker compose down --volumes
+

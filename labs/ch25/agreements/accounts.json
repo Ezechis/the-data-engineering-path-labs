@@ -1,0 +1,10 @@
+{
+  "what": "The accounts that we share with Lagoon Brokers. One line is one account",
+  "agreed": "by e-mail with Lagoon Brokers, on 27 February 2026",
+  "columns": {
+    "account_no": {"type": "VARCHAR", "looks_like": "[0-9]{7}"},
+    "name": {"type": "VARCHAR"},
+    "opened_on": {"type": "DATE"},
+    "balance_ngn": {"type": "DECIMAL(18,2)"}
+  }
+}

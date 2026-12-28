@@ -1,0 +1,15 @@
+def to_naira(dollars, rate):
+    return dollars * rate
+
+to_naira(100, 1548.20)
+to_naira(2500, 1548.20)
+def average(numbers):
+    return sum(numbers) / len(numbers)
+
+average([1546.20, 1547.35])
+average([1546.20, 1547.35, 1548.20])
+def show_naira(dollars, rate):
+    print(dollars * rate)
+
+answer = show_naira(100, 1548.20)
+print(answer)

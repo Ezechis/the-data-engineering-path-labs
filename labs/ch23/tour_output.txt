@@ -1,0 +1,101 @@
+==== Lab 23, Part C. The third source ====
+
+$ LAB=~/the-data-engineering-path-labs/labs/ch23
+
+$ cd ~/naija-markets
+
+$ source .venv/bin/activate
+
+(.venv) $ git switch -c inflation
+Switched to a new branch 'inflation'
+
+(.venv) $ cp $LAB/project/cbn_inflation.py src/
+
+(.venv) $ cp $LAB/project/{inflation,load_inflation}.sql sql/
+
+(.venv) $ cp $LAB/project/figures_missing.sql checks/
+
+(.venv) $ cp $LAB/project/make_db.sh .
+
+(.venv) $ cp $LAB/project/tables.md docs/
+
+(.venv) $ cat $LAB/project/sheet_e.md >> docs/source-inventory.md
+
+(.venv) $ cp $LAB/project/{test_inflation,test_design_page}.py tests/
+
+(.venv) $ python src/cbn_inflation.py
+saved raw/cbn_inflation.json: 287 months, from 2003-01 to 2026-11
+
+(.venv) $ python $LAB/paths.py raw/cbn_inflation.json
+id                                   287 of 287   number
+tyear                                287 of 287   number
+tmonth                               287 of 287   number
+period                               287 of 287   text
+allItemsYearOn                       287 of 287   text
+allItemsAverage                      287 of 287   text
+foodYearOn                           287 of 287   text
+foodAverage                          287 of 287   text
+allItemsLessFrmProdYearOn            287 of 287   text
+allItemsLessFrmProdAverage           287 of 287   text
+allItemsLessFrmProdAndEnergyYearOn   287 of 287   text
+allItemsLessFrmProdAndEnergyAvg      287 of 287   text
+
+(.venv) $ bash make_db.sh
+made work/markets.duckdb
+
+(.venv) $ duckdb work/markets.duckdb -c "SELECT count(*) AS figures, count(DISTINCT month) AS months, months * (SELECT count(*) FROM inflation_series) AS expected FROM inflation"
+┌─────────┬────────┬──────────┐
+│ figures │ months │ expected │
+│  int64  │ int64  │  int64   │
+├─────────┼────────┼──────────┤
+│    2296 │    287 │     2296 │
+└─────────┴────────┴──────────┘
+
+(.venv) $ duckdb work/markets.duckdb < checks/figures_missing.sql
+┌───────┬─────────┬───────────────┐
+│ month │ basket  │ compared_with │
+│ date  │ varchar │    varchar    │
+└───────┴─────────┴───────────────┘
+              0 rows
+
+(.venv) $ duckdb work/markets.duckdb -c "SELECT month, percent FROM inflation WHERE basket = 'food' AND compared_with = 'a year before' ORDER BY percent DESC LIMIT 3"
+┌────────────┬──────────────┐
+│   month    │   percent    │
+│    date    │ decimal(6,2) │
+├────────────┼──────────────┤
+│ 2024-06-01 │        40.87 │
+│ 2024-05-01 │        40.66 │
+│ 2024-04-01 │        40.53 │
+└────────────┴──────────────┘
+
+(.venv) $ duckdb work/markets.duckdb -c "SELECT count(*) AS below_zero, min(month) AS first, max(month) AS last FROM inflation WHERE percent < 0"
+┌────────────┬────────────┬────────────┐
+│ below_zero │   first    │    last    │
+│   int64    │    date    │    date    │
+├────────────┼────────────┼────────────┤
+│         14 │ 2004-12-01 │ 2008-03-01 │
+└────────────┴────────────┴────────────┘
+
+(.venv) $ python src/check_answers.py inflation "month, basket, compared_with"
+inflation               nothing found
+
+(.venv) $ python -m pytest -q
+........................................................................ [ 75%]
+.......................                                                  [100%]
+95 passed in 9.03s
+
+(.venv) $ git add make_db.sh src sql checks docs tests
+
+(.venv) $ git commit -q -m "Bring in the inflation figures, one row for each"
+
+(.venv) $ git switch main
+Switched to branch 'main'
+
+(.venv) $ git merge -q inflation
+
+(.venv) $ git branch -d inflation
+Deleted branch inflation (was 4454a88).
+
+(.venv) $ git log --oneline -1
+4454a88 (HEAD -> main) Bring in the inflation figures, one row for each
+

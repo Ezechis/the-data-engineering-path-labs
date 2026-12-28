@@ -1,0 +1,42 @@
+name: lab11
+
+services:
+  publisher:
+    image: python:3.13.18-slim
+    working_dir: /app
+    command: python publisher.py 0.0.0.0
+    stop_signal: SIGINT
+    volumes:
+      - ./publisher:/app:ro
+    healthcheck:
+      test: python -c "import socket; socket.create_connection(('127.0.0.1', 8765), 1)"
+      interval: 1s
+      retries: 30
+
+  fetch:
+    build: .
+    image: fetch:1
+    environment:
+      RATES_URL: http://publisher:8765/list
+    volumes:
+      - ./raw:/app/raw
+      - ./work:/app/work
+    profiles: ["job"]
+
+  db:
+    image: postgres:16.16
+    environment:
+      POSTGRES_DB: naija
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:?make one up first}
+      POSTGRES_INITDB_ARGS: --encoding=UTF8 --locale=C.UTF-8
+    ports:
+      - "127.0.0.1:5432:5432"
+    volumes:
+      - rates:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD", "pg_isready", "-h", "127.0.0.1", "-U", "postgres", "-d", "naija"]
+      interval: 1s
+      retries: 60
+
+volumes:
+  rates:

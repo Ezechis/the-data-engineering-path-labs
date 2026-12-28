@@ -1,0 +1,13 @@
+f"{0.5:.25f}"
+f"{0.1:.25f}"
+total = 0.0
+for count in range(1000):
+    total = total + 0.10
+
+total
+from decimal import Decimal
+total = Decimal("0")
+for count in range(1000):
+    total = total + Decimal("0.10")
+
+total

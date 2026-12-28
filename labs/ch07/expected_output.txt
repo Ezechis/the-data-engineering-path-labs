@@ -1,0 +1,432 @@
+==== 7.4 Your first commit ====
+
+$ cat rates.md
+# The exchange rate we use
+
+- Source: Central Bank of Nigeria
+- Figure: central rate
+- Unit: naira for one of the currency
+- Currencies: US dollar
+- Kept by: Ada
+
+$ git status
+On branch main
+
+No commits yet
+
+Untracked files:
+  (use "git add <file>..." to include in what will be committed)
+	rates.md
+
+nothing added to commit but untracked files present (use "git add" to track)
+
+$ git add rates.md
+
+$ git status
+On branch main
+
+No commits yet
+
+Changes to be committed:
+  (use "git rm --cached <file>..." to unstage)
+	new file:   rates.md
+
+
+$ git commit -m "Describe the exchange rate we use"
+[main (root-commit) dc37a24] Describe the exchange rate we use
+ 1 file changed, 7 insertions(+)
+ create mode 100644 rates.md
+
+$ git status
+On branch main
+nothing to commit, working tree clean
+
+$ git log
+commit dc37a243074677220c7e4aba00d5786c944d8e30
+Author: Ada Okafor <ada@example.com>
+Date:   Mon Jan 13 09:00:00 2025 +0100
+
+    Describe the exchange rate we use
+
+==== 7.5 See what changed ====
+
+(In nano, in rates.md: add the line "- Weekends: use Friday's rate")
+
+$ git status --short
+ M rates.md
+
+$ git diff
+diff --git a/rates.md b/rates.md
+index bc5b8ac..936767a 100644
+--- a/rates.md
++++ b/rates.md
+@@ -4,4 +4,5 @@
+ - Figure: central rate
+ - Unit: naira for one of the currency
+ - Currencies: US dollar
++- Weekends: use Friday's rate
+ - Kept by: Ada
+
+$ git add rates.md
+
+$ git commit -m "Say what to do at weekends"
+[main 1a07703] Say what to do at weekends
+ 1 file changed, 1 insertion(+)
+
+(In nano, in rates.md: change "central rate" to "selling rate")
+
+$ git diff
+diff --git a/rates.md b/rates.md
+index 936767a..4e5a821 100644
+--- a/rates.md
++++ b/rates.md
+@@ -1,7 +1,7 @@
+ # The exchange rate we use
+ 
+ - Source: Central Bank of Nigeria
+-- Figure: central rate
++- Figure: selling rate
+ - Unit: naira for one of the currency
+ - Currencies: US dollar
+ - Weekends: use Friday's rate
+
+$ git add rates.md
+
+$ git commit -m "Use the selling rate" -m "The sales desk asked for the price a client pays."
+[main 61ff733] Use the selling rate
+ 1 file changed, 1 insertion(+), 1 deletion(-)
+
+$ git log --oneline
+61ff733 Use the selling rate
+1a07703 Say what to do at weekends
+dc37a24 Describe the exchange rate we use
+
+$ git show 61ff733
+commit 61ff733001332b4af0f54e231adaf2000c6a8876
+Author: Ada Okafor <ada@example.com>
+Date:   Thu Jan 16 08:45:00 2025 +0100
+
+    Use the selling rate
+    
+    The sales desk asked for the price a client pays.
+
+diff --git a/rates.md b/rates.md
+index 936767a..4e5a821 100644
+--- a/rates.md
++++ b/rates.md
+@@ -1,7 +1,7 @@
+ # The exchange rate we use
+ 
+ - Source: Central Bank of Nigeria
+-- Figure: central rate
++- Figure: selling rate
+ - Unit: naira for one of the currency
+ - Currencies: US dollar
+ - Weekends: use Friday's rate
+
+==== 7.6 Three ways back ====
+
+(In nano, in rates.md: the line that starts "- Source" is deleted by accident)
+
+$ git status --short
+ M rates.md
+
+$ git restore rates.md
+
+$ git status --short
+
+$ git show 1a07703:rates.md
+# The exchange rate we use
+
+- Source: Central Bank of Nigeria
+- Figure: central rate
+- Unit: naira for one of the currency
+- Currencies: US dollar
+- Weekends: use Friday's rate
+- Kept by: Ada
+
+$ git revert --no-edit 61ff733
+[main c616663] Revert "Use the selling rate"
+ Date: Thu Jan 16 11:20:00 2025 +0100
+ 1 file changed, 1 insertion(+), 1 deletion(-)
+
+$ git log --oneline
+c616663 Revert "Use the selling rate"
+61ff733 Use the selling rate
+1a07703 Say what to do at weekends
+dc37a24 Describe the exchange rate we use
+
+$ cat rates.md
+# The exchange rate we use
+
+- Source: Central Bank of Nigeria
+- Figure: central rate
+- Unit: naira for one of the currency
+- Currencies: US dollar
+- Weekends: use Friday's rate
+- Kept by: Ada
+
+==== 7.7 Try something without touching the good copy ====
+
+$ git switch -c add-euro
+Switched to a new branch 'add-euro'
+
+(In nano, in rates.md: change "US dollar" to "US dollar, euro")
+
+$ git add rates.md
+
+$ git commit -m "Keep a rate for the euro as well"
+[add-euro be8647e] Keep a rate for the euro as well
+ 1 file changed, 1 insertion(+), 1 deletion(-)
+
+$ git switch main
+Switched to branch 'main'
+
+$ grep Currencies rates.md
+- Currencies: US dollar
+
+$ git branch
+  add-euro
+* main
+
+$ git merge add-euro
+Updating c616663..be8647e
+Fast-forward
+ rates.md | 2 +-
+ 1 file changed, 1 insertion(+), 1 deletion(-)
+
+$ grep Currencies rates.md
+- Currencies: US dollar, euro
+
+$ git branch -d add-euro
+Deleted branch add-euro (was be8647e).
+
+==== 7.8 What never goes in ====
+
+$ git init -q -b main leak
+
+$ cd leak
+
+$ echo "not-a-real-password" > password.txt
+
+$ git add password.txt
+
+$ git commit -q -m "Add the settings"
+
+$ git rm -q password.txt
+
+$ git commit -q -m "Remove the password"
+
+$ ls
+
+$ git show HEAD~1:password.txt
+not-a-real-password
+
+$ echo "password*" > .gitignore
+
+$ echo "a-new-password" > password.txt
+
+$ git status --short
+?? .gitignore
+
+$ git check-ignore -v password.txt
+.gitignore:1:password*	password.txt
+
+==== 7.9 Share it ====
+
+$ git init -q --bare -b main ../shared.git
+
+$ git remote add origin ../shared.git
+
+$ git push -q -u origin main
+
+$ cd ..
+
+$ git clone -q shared.git tunde
+
+$ cd tunde
+
+$ git config user.name "Tunde Bello"
+
+$ git config user.email "tunde@example.com"
+
+$ git log --oneline -n 2
+be8647e Keep a rate for the euro as well
+c616663 Revert "Use the selling rate"
+
+(In nano, in rates.md: change "Kept by: Ada" to "Kept by: Ada and Tunde")
+
+$ git add rates.md
+
+$ git commit -q -m "Tunde helps to keep this page"
+
+$ git push -q
+
+$ cd ../rate-page
+
+$ git pull -q
+
+$ git log -n 3 --format="%h  %an  %s"
+6e4c68c  Tunde Bello  Tunde helps to keep this page
+be8647e  Ada Okafor  Keep a rate for the euro as well
+c616663  Ada Okafor  Revert "Use the selling rate"
+
+==== 7.10 Prove it ====
+
+$ git status
+On branch main
+Your branch is up to date with 'origin/main'.
+
+nothing to commit, working tree clean
+
+$ git rev-parse HEAD
+6e4c68cbd5ba83af96cebeadf3a21060c0575b20
+
+$ cd ../tunde
+
+$ git rev-parse HEAD
+6e4c68cbd5ba83af96cebeadf3a21060c0575b20
+
+$ cd ../rate-page
+
+==== Break it on purpose ====
+
+$ echo "An hour of work" >> rates.md
+
+$ git restore rates.md
+
+$ grep -c "An hour of work" rates.md
+0
+
+$ cd ..
+
+$ git status; echo $?
+fatal: not a git repository (or any of the parent directories): .git
+128
+
+$ cd tunde
+
+$ echo "2025-01-01: closed, New Year" > holidays.md
+
+$ git add holidays.md
+
+$ git commit -q -m "List the days with no rate"
+
+$ git push -q
+
+$ cd ../rate-page
+
+(In nano, in rates.md: change "euro" to "euro, pound")
+
+$ git add rates.md
+
+$ git commit -q -m "Keep a rate for the pound as well"
+
+$ git push 2>&1 | head -n 2
+To ../shared.git
+ ! [rejected]        main -> main (fetch first)
+
+$ git pull -q --no-rebase --no-edit
+
+$ git push -q
+
+$ git log --oneline --graph -n 4
+*   6adf822 Merge branch 'main' of ../shared
+|\  
+| * d8f8c18 List the days with no rate
+* | de57ac5 Keep a rate for the pound as well
+|/  
+* 6e4c68c Tunde helps to keep this page
+
+==== Second reading A. Two people, one line ====
+
+$ git switch -q -c holidays
+
+(In nano, in rates.md: change "Weekends: use Friday's rate" to "Weekends and holidays: use the last rate before them")
+
+$ git commit -q -a -m "Cover holidays too"
+
+$ git switch -q main
+
+(In nano, in rates.md: change "use Friday's rate" to "use Friday's rate, and say so")
+
+$ git commit -q -a -m "Say so when the rate is an old one"
+
+$ git merge holidays
+Auto-merging rates.md
+CONFLICT (content): Merge conflict in rates.md
+Automatic merge failed; fix conflicts and then commit the result.
+
+$ cat rates.md
+# The exchange rate we use
+
+- Source: Central Bank of Nigeria
+- Figure: central rate
+- Unit: naira for one of the currency
+- Currencies: US dollar, euro, pound
+<<<<<<< HEAD
+- Weekends: use Friday's rate, and say so
+=======
+- Weekends and holidays: use the last rate before them
+>>>>>>> holidays
+- Kept by: Ada and Tunde
+
+(In nano, in rates.md: keep one line that says both things, and delete the three marker lines)
+
+$ git add rates.md
+
+$ git commit -q -m "Merge the two rules about old rates"
+
+$ git log --oneline --graph -n 4
+*   c8d3d06 Merge the two rules about old rates
+|\  
+| * 1b2f39a Cover holidays too
+* | 4bfd882 Say so when the rate is an old one
+|/  
+*   6adf822 Merge branch 'main' of ../shared
+|\  
+
+==== Second reading B. A fingerprint of the whole history ====
+
+$ git cat-file -p HEAD~1
+tree 3de595270f0955a9d45b17e1dab3c695dee9bea8
+parent 6adf822b268afb7ccf0be0ff0a732fee3f72afc2
+author Ada Okafor <ada@example.com> 1737534600 +0100
+committer Ada Okafor <ada@example.com> 1737534600 +0100
+
+Say so when the rate is an old one
+
+$ git log --oneline -n 1
+c8d3d06 Merge the two rules about old rates
+
+$ git commit -q --amend --no-edit
+
+$ git log --oneline -n 1
+b7d13db Merge the two rules about old rates
+
+==== Second reading C. Lost and found ====
+
+$ echo "- Checked on: the first Monday of each month" >> rates.md
+
+$ git commit -q -a -m "Say when the page is checked"
+
+$ git log --oneline -n 2
+d426c83 Say when the page is checked
+b7d13db Merge the two rules about old rates
+
+$ git reset --hard HEAD~1
+HEAD is now at b7d13db Merge the two rules about old rates
+
+$ git log --oneline -n 1
+b7d13db Merge the two rules about old rates
+
+$ git reflog -n 2
+b7d13db HEAD@{0}: reset: moving to HEAD~1
+d426c83 HEAD@{1}: commit: Say when the page is checked
+
+$ git reset --hard d426c83
+HEAD is now at d426c83 Say when the page is checked
+
+$ tail -n 1 rates.md
+- Checked on: the first Monday of each month
+

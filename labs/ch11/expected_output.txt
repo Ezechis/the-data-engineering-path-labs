@@ -1,0 +1,296 @@
+==== 11.3 Run somebody else's box ====
+
+$ docker run --rm hello-world | head -n 3
+
+Hello from Docker!
+This message shows that your installation appears to be working correctly.
+
+$ docker run --rm python:3.13.18-slim python --version
+Python 3.13.18
+
+$ docker run --rm python:3.9.25-slim python --version
+Python 3.9.25
+
+$ docker run --name box-one python:3.13.18-slim python -c "print(1 + 1)"
+2
+
+$ docker run --name box-two python:3.13.18-slim python -c "print(2 + 2)"
+4
+
+$ docker ps -a --filter name=box- --format 'table {{.Names}}\t{{.Image}}\t{{.State}}'
+NAMES     IMAGE                 STATE
+box-two   python:3.13.18-slim   exited
+box-one   python:3.13.18-slim   exited
+
+$ docker rm box-one box-two
+box-one
+box-two
+
+$ docker ps -a --filter name=box- --format 'table {{.Names}}\t{{.Image}}\t{{.State}}'
+NAMES     IMAGE     STATE
+
+==== 11.3 Tunde's computer, in one line ====
+
+$ RATES=publisher/source/2025-01-13.csv
+
+$ docker run --rm -v .:/lab:ro -w /lab/src python:3.9.25-slim python -m ratesparser ../$RATES 2>&1 | tail -n 1
+TypeError: unsupported operand type(s) for |: 'types.GenericAlias' and 'NoneType'
+
+$ docker run --rm -v .:/lab:ro -w /lab/src python:3.13.18-slim python -m ratesparser ../$RATES
+EURO             1 rates, average 1591.8500
+POUNDS STERLING  1 rates, average 1887.4000
+US DOLLAR        1 rates, average 1546.2000
+YUAN/RENMINBI    1 rates, average 210.9500
+
+==== 11.4 What a box can see, and what it forgets ====
+
+$ docker run --rm python:3.13.18-slim head -n 1 /etc/os-release
+PRETTY_NAME="Debian GNU/Linux 13 (trixie)"
+
+$ docker run --rm python:3.13.18-slim ls /home
+
+$ docker run --rm python:3.13.18-slim sh -c "echo hello > /note.txt; cat /note.txt"
+hello
+
+$ docker run --rm python:3.13.18-slim cat /note.txt
+cat: /note.txt: No such file or directory
+
+$ mkdir -p work raw
+
+$ docker run --rm -v ./work:/work python:3.13.18-slim sh -c "echo hello > /work/note.txt"
+
+$ cat work/note.txt
+hello
+
+$ rm -f work/note.txt
+
+==== 11.5 The packing list ====
+
+$ docker build -t fetch:1 .
+(Its report is left out. The names and times in it are never the same twice.)
+
+$ docker run --rm fetch:1 --help | head -n 1
+usage: cbn_day [-h] day
+
+$ docker run --rm fetch:1 2025-01-15; echo $?
+ERROR: RATES_URL is not set. Is your .env file switched on?
+1
+
+$ docker build --progress=plain -t fetch:1 . 2>&1 | python3 steps.py
+kept       WORKDIR /app
+kept       COPY requirements.txt .
+kept       RUN pip install --no-cache-dir -r requirements.txt
+kept       COPY src/ src/
+kept       RUN useradd --uid 1000 app && chown app /app
+
+(In nano: add a line with a comment to the end of src/cbn_day.py)
+
+$ docker build --progress=plain -t fetch:1 . 2>&1 | python3 steps.py
+kept       WORKDIR /app
+kept       COPY requirements.txt .
+kept       RUN pip install --no-cache-dir -r requirements.txt
+made again COPY src/ src/
+made again RUN useradd --uid 1000 app && chown app /app
+
+==== 11.6 Talking to a box ====
+
+(In another window: python3 publisher/publisher.py)
+
+$ curl -s -I http://127.0.0.1:8765/list | head -n 1
+HTTP/1.1 200 OK
+
+$ docker run --rm -e RATES_URL=http://127.0.0.1:8765/list -e RATES_TRIES=1 fetch:1 2025-01-15
+ERROR: gave up after 1 tries: the connection was lost
+
+(Close the publisher with Ctrl+C)
+
+$ docker compose up -d --wait publisher; echo $?
+error while interpolating services.db.environment.POSTGRES_PASSWORD: required variable POSTGRES_PASSWORD is missing a value: make one up first
+1
+
+$ export POSTGRES_PASSWORD=$(python3 -c 'import secrets; print(secrets.token_hex(16))')
+
+$ docker compose up -d --wait publisher; echo $?
+0
+
+$ docker compose ps --format 'table {{.Service}}\t{{.Image}}\t{{.State}}'
+SERVICE     IMAGE                 STATE
+publisher   python:3.13.18-slim   running
+
+$ docker compose run --rm fetch 2025-01-15
+saved work/cbn_2025-01-15.csv, 4 rates
+
+$ cat work/cbn_2025-01-15.csv
+rate_date,currency,buying,central,selling
+2025-01-15,US DOLLAR,1547.70,1548.20,1548.70
+2025-01-15,POUNDS STERLING,1892.50,1893.10,1893.70
+2025-01-15,EURO,1596.23,1596.75,1597.27
+2025-01-15,YUAN/RENMINBI,211.28,211.35,211.42
+
+$ docker compose logs --no-log-prefix publisher | tail -n 1
+GET /list 200
+
+==== 11.7 A database in a box ====
+
+$ docker compose up -d --wait db
+
+$ docker compose ps --format 'table {{.Service}}\t{{.Image}}\t{{.State}}'
+SERVICE     IMAGE                 STATE
+db          postgres:16.16        running
+publisher   python:3.13.18-slim   running
+
+$ docker compose port db 5432
+127.0.0.1:5432
+
+$ cat sql.sh
+# Ask the database something: bash sql.sh -c "SELECT ..."
+docker compose exec -T db psql -X -U postgres -d naija "$@"
+
+$ bash sql.sh < sql/rates.sql
+CREATE TABLE
+
+$ bash sql.sh -c "\copy fx_rate FROM STDIN CSV HEADER" < work/cbn_2025-01-15.csv
+COPY 4
+
+$ bash sql.sh -c "SELECT currency, central FROM fx_rate ORDER BY central DESC"
+    currency     |  central  
+-----------------+-----------
+ POUNDS STERLING | 1893.1000
+ EURO            | 1596.7500
+ US DOLLAR       | 1548.2000
+ YUAN/RENMINBI   |  211.3500
+(4 rows)
+
+
+$ bash sql.sh -c "\copy fx_rate FROM STDIN CSV HEADER" < work/cbn_2025-01-15.csv
+ERROR:  duplicate key value violates unique constraint "fx_rate_pkey"
+DETAIL:  Key (rate_date, currency)=(2025-01-15, US DOLLAR) already exists.
+CONTEXT:  COPY fx_rate, line 2
+
+$ docker compose down
+
+$ docker compose ps -a --format 'table {{.Service}}\t{{.Image}}\t{{.State}}'
+SERVICE   IMAGE     STATE
+
+$ docker compose up -d --wait db
+
+$ bash sql.sh -c "SELECT count(*) FROM fx_rate"
+ count 
+-------
+     4
+(1 row)
+
+
+$ docker compose down --volumes
+
+$ docker compose up -d --wait db
+
+$ bash sql.sh -c "SELECT count(*) FROM fx_rate"
+ERROR:  relation "fx_rate" does not exist
+LINE 1: SELECT count(*) FROM fx_rate
+                             ^
+
+==== 11.9 Proving it ====
+
+$ docker compose up -d --wait publisher
+
+$ rm work/cbn_2025-01-15.csv
+
+$ docker compose run --rm fetch 2025-01-15
+saved work/cbn_2025-01-15.csv, 4 rates
+
+$ sha256sum work/cbn_2025-01-15.csv
+bb5ae23bb346f8e1a0abd32903c7f08501f8ce96f09d8a5cf520d0d830f5d948  work/cbn_2025-01-15.csv
+
+==== Lab 11, Part B. A box for the gate ====
+
+(Write Dockerfile.gate)
+
+$ docker build -t gate:1 -f Dockerfile.gate .
+(Its report is left out. The names and times in it are never the same twice.)
+
+$ docker run --rm -v ./work:/work:ro gate:1 /work/cbn_2025-01-15.csv; echo $?
+EURO             1 rates, average 1596.7500
+POUNDS STERLING  1 rates, average 1893.1000
+US DOLLAR        1 rates, average 1548.2000
+YUAN/RENMINBI    1 rates, average 211.3500
+0
+
+$ docker run --rm --entrypoint id gate:1 -un
+app
+
+==== Break it on purpose ====
+
+(Mistake 1. Pack everything)
+
+$ docker build -t lab11-leak .
+(Its report is left out. The names and times in it are never the same twice.)
+
+$ docker run --rm --entrypoint cat lab11-leak .env
+RATES_KEY=lab-key-0000
+
+(Mistake 2. Pack in the wrong order)
+
+$ docker build -t lab11-order .
+(Its report is left out. The names and times in it are never the same twice.)
+
+$ docker build --progress=plain -t lab11-order . 2>&1 | python3 steps.py
+kept       WORKDIR /app
+made again COPY src/ src/
+made again COPY requirements.txt .
+made again RUN pip install --no-cache-dir -r requirements.txt
+made again RUN useradd --uid 1000 app && chown app /app
+
+(Mistake 3. Give the database no volume)
+
+$ docker compose up -d --wait db
+
+$ bash sql.sh < sql/rates.sql
+CREATE TABLE
+
+$ docker compose down
+
+$ docker compose up -d --wait db
+
+$ bash sql.sh -c "SELECT count(*) FROM fx_rate"
+ERROR:  relation "fx_rate" does not exist
+LINE 1: SELECT count(*) FROM fx_rate
+                             ^
+
+(Mistake 4. Open the hatch to everybody)
+
+$ docker compose up -d db
+
+$ docker compose port db 5432
+0.0.0.0:5432
+
+==== Second reading A. What was taken out is still there ====
+
+$ cat leaky/Dockerfile
+FROM python:3.13.18-slim
+COPY secret.txt /secret.txt
+RUN rm /secret.txt
+
+$ docker build -t lab11-leaky leaky
+(Its report is left out. The names and times in it are never the same twice.)
+
+$ docker run --rm lab11-leaky cat /secret.txt
+cat: /secret.txt: No such file or directory
+
+$ docker save lab11-leaky | python3 look_inside.py secret.txt
+layer 5 of 6: RATES_KEY=lab-key-0000
+layer 6 of 6: a mark that hides secret.txt
+
+==== Second reading B. A box is a program that is running ====
+
+$ docker run -d --name sleeper python:3.13.18-slim sleep 600 > /dev/null
+
+$ docker exec sleeper cat /proc/1/comm
+sleep
+
+$ docker rm -f sleeper
+sleeper
+
+$ docker run --rm --memory 64m --memory-swap 64m python:3.13.18-slim python -c "x = bytearray(200_000_000)"; echo $?
+137
+

@@ -1,0 +1,474 @@
+==== 14.1 Twenty-five lines for twenty-four trades ====
+
+SELECT count(*) AS lines, sum(quantity * price_ngn) AS naira FROM trades;
+┌───────┬───────────────┐
+│ lines │     naira     │
+│ int64 │ decimal(38,2) │
+├───────┼───────────────┤
+│    24 │    4294305.00 │
+└───────┴───────────────┘
+
+SELECT count(*) AS lines, sum(t.quantity * t.price_ngn) AS naira
+FROM trades AS t
+JOIN client_emails AS e ON e.client_no = t.client_no;
+┌───────┬───────────────┐
+│ lines │     naira     │
+│ int64 │ decimal(38,2) │
+├───────┼───────────────┤
+│    25 │    5181535.00 │
+└───────┴───────────────┘
+
+SELECT trade_id, client_no, symbol, quantity
+FROM trades
+WHERE trade_date <= '2026-01-15'
+ORDER BY trade_id;
+┌──────────┬───────────┬────────────┬──────────┐
+│ trade_id │ client_no │   symbol   │ quantity │
+│ varchar  │  varchar  │  varchar   │  int32   │
+├──────────┼───────────┼────────────┼──────────┤
+│ T-1001   │ 0004127   │ DELTAFOODS │    20000 │
+│ T-1002   │ 0013350   │ CHIBANK    │     1500 │
+│ T-1003   │ 0004127   │ DELTAFOODS │    10000 │
+│ T-1004   │ 0020981   │ BETAOIL    │      300 │
+│ T-1005   │ 0013350   │ DELTAFOODS │     5000 │
+└──────────┴───────────┴────────────┴──────────┘
+
+SELECT t.trade_id, t.client_no, t.quantity, e.email
+FROM trades AS t
+JOIN client_emails AS e ON e.client_no = t.client_no
+WHERE t.trade_date <= '2026-01-15'
+ORDER BY t.trade_id, e.email;
+┌──────────┬───────────┬──────────┬────────────────────────────┐
+│ trade_id │ client_no │ quantity │           email            │
+│ varchar  │  varchar  │  int32   │          varchar           │
+├──────────┼───────────┼──────────┼────────────────────────────┤
+│ T-1001   │ 0004127   │    20000 │ a.obi@example.org          │
+│ T-1001   │ 0004127   │    20000 │ adaeze.obi@example.com     │
+│ T-1003   │ 0004127   │    10000 │ a.obi@example.org          │
+│ T-1003   │ 0004127   │    10000 │ adaeze.obi@example.com     │
+│ T-1004   │ 0020981   │      300 │ accounts@harmattan.example │
+└──────────┴───────────┴──────────┴────────────────────────────┘
+
+==== 14.3 How many lines will there be? ====
+
+SELECT client_no, email FROM client_emails ORDER BY client_no, email;
+┌───────────┬────────────────────────────┐
+│ client_no │           email            │
+│  varchar  │          varchar           │
+├───────────┼────────────────────────────┤
+│ 0004127   │ a.obi@example.org          │
+│ 0004127   │ adaeze.obi@example.com     │
+│ 0020981   │ accounts@harmattan.example │
+│ 0031544   │ halima.yusuf@example.com   │
+│ 0046190   │ ibrahim.sani@example.com   │
+│ 0047720   │ t.briggs@example.org       │
+│ 0052216   │ kola.bello@example.net     │
+│ 0060214   │ ifeoma.udo@example.com     │
+└───────────┴────────────────────────────┘
+
+SELECT c.client_no, c.name, e.email
+FROM clients AS c
+JOIN client_emails AS e ON e.client_no = c.client_no
+ORDER BY c.client_no, e.email;
+┌───────────┬─────────────────────────┬────────────────────────────┐
+│ client_no │          name           │           email            │
+│  varchar  │         varchar         │          varchar           │
+├───────────┼─────────────────────────┼────────────────────────────┤
+│ 0004127   │ Adaeze Obi              │ a.obi@example.org          │
+│ 0004127   │ Adaeze Obi              │ adaeze.obi@example.com     │
+│ 0020981   │ Harmattan Logistics Ltd │ accounts@harmattan.example │
+│ 0031544   │ Halima Yusuf            │ halima.yusuf@example.com   │
+│ 0046190   │ Ibrahim Sani            │ ibrahim.sani@example.com   │
+│ 0047720   │ Tamuno Briggs           │ t.briggs@example.org       │
+│ 0052216   │ Kola Bello              │ kola.bello@example.net     │
+│ 0060214   │ Ifeoma Udo              │ ifeoma.udo@example.com     │
+└───────────┴─────────────────────────┴────────────────────────────┘
+
+==== 14.4 Keep everybody ====
+
+SELECT c.client_no, c.name, e.email
+FROM clients AS c
+LEFT JOIN client_emails AS e ON e.client_no = c.client_no
+ORDER BY c.client_no, e.email;
+┌───────────┬─────────────────────────┬────────────────────────────┐
+│ client_no │          name           │           email            │
+│  varchar  │         varchar         │          varchar           │
+├───────────┼─────────────────────────┼────────────────────────────┤
+│ 0004127   │ Adaeze Obi              │ a.obi@example.org          │
+│ 0004127   │ Adaeze Obi              │ adaeze.obi@example.com     │
+│ 0013350   │ Kola Bello              │ NULL                       │
+│ 0020981   │ Harmattan Logistics Ltd │ accounts@harmattan.example │
+│ 0031544   │ Halima Yusuf            │ halima.yusuf@example.com   │
+│ 0046190   │ Ibrahim Sani            │ ibrahim.sani@example.com   │
+│ 0047720   │ Tamuno Briggs           │ t.briggs@example.org       │
+│ 0052216   │ Kola Bello              │ kola.bello@example.net     │
+│ 0060214   │ Ifeoma Udo              │ ifeoma.udo@example.com     │
+│ 0087201   │ Efe Okoh                │ NULL                       │
+└───────────┴─────────────────────────┴────────────────────────────┘
+  10 rows                                                3 columns
+
+SELECT count(*) AS lines
+FROM trades AS t
+LEFT JOIN client_emails AS e ON e.client_no = t.client_no;
+┌───────┐
+│ lines │
+│ int64 │
+├───────┤
+│    29 │
+└───────┘
+
+==== 14.5 Who is not there? ====
+
+SELECT c.client_no, c.name
+FROM clients AS c
+LEFT JOIN trades AS t ON t.client_no = c.client_no
+WHERE t.trade_id IS NULL
+ORDER BY c.client_no;
+┌───────────┬──────────────┐
+│ client_no │     name     │
+│  varchar  │   varchar    │
+├───────────┼──────────────┤
+│ 0046190   │ Ibrahim Sani │
+│ 0060214   │ Ifeoma Udo   │
+│ 0087201   │ Efe Okoh     │
+└───────────┴──────────────┘
+
+SELECT c.client_no, c.name
+FROM clients AS c
+WHERE NOT EXISTS (SELECT 1 FROM trades AS t WHERE t.client_no = c.client_no)
+ORDER BY c.client_no;
+┌───────────┬──────────────┐
+│ client_no │     name     │
+│  varchar  │   varchar    │
+├───────────┼──────────────┤
+│ 0046190   │ Ibrahim Sani │
+│ 0060214   │ Ifeoma Udo   │
+│ 0087201   │ Efe Okoh     │
+└───────────┴──────────────┘
+
+SELECT count(*) AS their_lines FROM their_trades;
+┌─────────────┐
+│ their_lines │
+│    int64    │
+├─────────────┤
+│          24 │
+└─────────────┘
+
+SELECT trade_id, trade_date, symbol, side, quantity
+FROM trades
+WHERE trade_id NOT IN (SELECT our_ref FROM their_trades);
+┌──────────┬────────────┬─────────┬─────────┬──────────┐
+│ trade_id │ trade_date │ symbol  │  side   │ quantity │
+│ varchar  │    date    │ varchar │ varchar │  int32   │
+└──────────┴────────────┴─────────┴─────────┴──────────┘
+                         0 rows                       
+
+SELECT t.trade_id, t.trade_date, t.symbol, t.side, t.quantity
+FROM trades AS t
+WHERE NOT EXISTS (SELECT 1 FROM their_trades AS x WHERE x.our_ref = t.trade_id);
+┌──────────┬────────────┬────────────┬─────────┬──────────┐
+│ trade_id │ trade_date │   symbol   │  side   │ quantity │
+│ varchar  │    date    │  varchar   │ varchar │  int32   │
+├──────────┼────────────┼────────────┼─────────┼──────────┤
+│ T-1017   │ 2026-01-26 │ DELTAFOODS │ SELL    │     3000 │
+└──────────┴────────────┴────────────┴─────────┴──────────┘
+
+SELECT exchange_ref, our_ref, trade_date, symbol, side, quantity
+FROM their_trades
+WHERE our_ref IS NULL;
+┌──────────────┬─────────┬────────────┬─────────┬─────────┬──────────┐
+│ exchange_ref │ our_ref │ trade_date │ symbol  │  side   │ quantity │
+│   varchar    │ varchar │    date    │ varchar │ varchar │  int32   │
+├──────────────┼─────────┼────────────┼─────────┼─────────┼──────────┤
+│ X-88553      │ NULL    │ 2026-01-28 │ BETAOIL │ SELL    │      400 │
+└──────────────┴─────────┴────────────┴─────────┴─────────┴──────────┘
+
+==== 14.6 ON or WHERE? ====
+
+SELECT c.client_no, c.name, t.trade_id, t.side
+FROM clients AS c
+LEFT JOIN trades AS t ON t.client_no = c.client_no
+WHERE t.symbol = 'CHIBANK'
+ORDER BY c.client_no, t.trade_id;
+┌───────────┬─────────────────────────┬──────────┬─────────┐
+│ client_no │          name           │ trade_id │  side   │
+│  varchar  │         varchar         │ varchar  │ varchar │
+├───────────┼─────────────────────────┼──────────┼─────────┤
+│ 0004127   │ Adaeze Obi              │ T-1023   │ SELL    │
+│ 0013350   │ Kola Bello              │ T-1002   │ SELL    │
+│ 0013350   │ Kola Bello              │ T-1012   │ BUY     │
+│ 0020981   │ Harmattan Logistics Ltd │ T-1016   │ SELL    │
+│ 0031544   │ Halima Yusuf            │ T-1022   │ BUY     │
+│ 0047720   │ Tamuno Briggs           │ T-1009   │ BUY     │
+└───────────┴─────────────────────────┴──────────┴─────────┘
+
+SELECT c.client_no, c.name, t.trade_id, t.side
+FROM clients AS c
+LEFT JOIN trades AS t ON t.client_no = c.client_no AND t.symbol = 'CHIBANK'
+ORDER BY c.client_no, t.trade_id;
+┌───────────┬─────────────────────────┬──────────┬─────────┐
+│ client_no │          name           │ trade_id │  side   │
+│  varchar  │         varchar         │ varchar  │ varchar │
+├───────────┼─────────────────────────┼──────────┼─────────┤
+│ 0004127   │ Adaeze Obi              │ T-1023   │ SELL    │
+│ 0013350   │ Kola Bello              │ T-1002   │ SELL    │
+│ 0013350   │ Kola Bello              │ T-1012   │ BUY     │
+│ 0020981   │ Harmattan Logistics Ltd │ T-1016   │ SELL    │
+│ 0031544   │ Halima Yusuf            │ T-1022   │ BUY     │
+│ 0046190   │ Ibrahim Sani            │ NULL     │ NULL    │
+│ 0047720   │ Tamuno Briggs           │ T-1009   │ BUY     │
+│ 0052216   │ Kola Bello              │ NULL     │ NULL    │
+│ 0060214   │ Ifeoma Udo              │ NULL     │ NULL    │
+│ 0087201   │ Efe Okoh                │ NULL     │ NULL    │
+└───────────┴─────────────────────────┴──────────┴─────────┘
+  10 rows                                        4 columns
+
+==== 14.7 A trade and its rate ====
+
+SELECT rate_date, currency, central FROM fx_rate WHERE rate_date = '2026-01-22' ORDER BY currency;
+┌────────────┬─────────────────┬───────────────┐
+│ rate_date  │    currency     │    central    │
+│    date    │     varchar     │ decimal(12,4) │
+├────────────┼─────────────────┼───────────────┤
+│ 2026-01-22 │ POUNDS STERLING │     1975.0000 │
+│ 2026-01-22 │ US DOLLAR       │     1463.0000 │
+└────────────┴─────────────────┴───────────────┘
+
+SELECT count(*) AS lines
+FROM trades AS t
+JOIN fx_rate AS r ON r.rate_date = t.trade_date;
+┌───────┐
+│ lines │
+│ int64 │
+├───────┤
+│    44 │
+└───────┘
+
+SELECT count(*) AS lines
+FROM trades AS t
+JOIN fx_rate AS r ON r.rate_date = t.trade_date AND r.currency = 'US DOLLAR';
+┌───────┐
+│ lines │
+│ int64 │
+├───────┤
+│    22 │
+└───────┘
+
+SELECT t.trade_id, t.trade_date,
+       CAST(t.quantity * t.price_ngn AS DECIMAL(12,2)) AS naira,
+       r.central AS naira_per_dollar,
+       CAST(t.quantity * t.price_ngn / r.central AS DECIMAL(12,2)) AS dollars
+FROM trades AS t
+LEFT JOIN fx_rate AS r ON r.rate_date = t.trade_date AND r.currency = 'US DOLLAR'
+WHERE t.trade_date BETWEEN '2026-01-19' AND '2026-01-21'
+ORDER BY t.trade_id;
+┌──────────┬────────────┬───────────────┬──────────────────┬───────────────┐
+│ trade_id │ trade_date │     naira     │ naira_per_dollar │    dollars    │
+│ varchar  │    date    │ decimal(12,2) │  decimal(12,4)   │ decimal(12,2) │
+├──────────┼────────────┼───────────────┼──────────────────┼───────────────┤
+│ T-1007   │ 2026-01-19 │      94125.00 │        1459.0000 │         64.51 │
+│ T-1008   │ 2026-01-19 │      29070.00 │        1459.0000 │         19.92 │
+│ T-1009   │ 2026-01-20 │      74400.00 │             NULL │          NULL │
+│ T-1010   │ 2026-01-20 │     830400.00 │             NULL │          NULL │
+│ T-1011   │ 2026-01-21 │      38100.00 │        1461.0000 │         26.08 │
+│ T-1012   │ 2026-01-21 │     155375.00 │        1461.0000 │        106.35 │
+└──────────┴────────────┴───────────────┴──────────────────┴───────────────┘
+
+SELECT DISTINCT t.trade_date
+FROM trades AS t
+WHERE NOT EXISTS (
+    SELECT 1 FROM fx_rate AS r
+    WHERE r.rate_date = t.trade_date AND r.currency = 'US DOLLAR'
+)
+ORDER BY t.trade_date;
+┌────────────┐
+│ trade_date │
+│    date    │
+├────────────┤
+│ 2026-01-20 │
+└────────────┘
+
+==== 14.8 One under the other ====
+
+SELECT CAST(placed_at AS DATE) AS day, 'order' AS what, symbol, side, quantity
+FROM orders WHERE client_no = '0004127'
+UNION ALL
+SELECT trade_date, 'trade', symbol, side, quantity
+FROM trades WHERE client_no = '0004127'
+ORDER BY day, what;
+┌────────────┬─────────┬────────────┬─────────┬──────────┐
+│    day     │  what   │   symbol   │  side   │ quantity │
+│    date    │ varchar │  varchar   │ varchar │  int32   │
+├────────────┼─────────┼────────────┼─────────┼──────────┤
+│ 2026-01-12 │ trade   │ DELTAFOODS │ BUY     │    20000 │
+│ 2026-01-13 │ trade   │ DELTAFOODS │ BUY     │    10000 │
+│ 2026-01-20 │ trade   │ ALPHACEM   │ BUY     │     2000 │
+│ 2026-01-22 │ trade   │ BETAOIL    │ BUY     │      600 │
+│ 2026-01-30 │ order   │ CHIBANK    │ SELL    │      500 │
+│ 2026-01-30 │ trade   │ CHIBANK    │ SELL    │      500 │
+│ 2026-01-31 │ order   │ GREENAGRO  │ BUY     │     5000 │
+└────────────┴─────────┴────────────┴─────────┴──────────┘
+
+SELECT symbol FROM orders
+UNION
+SELECT symbol FROM trades
+ORDER BY symbol;
+┌────────────┐
+│   symbol   │
+│  varchar   │
+├────────────┤
+│ ALPHACEM   │
+│ BETAOIL    │
+│ CHIBANK    │
+│ DELTAFOODS │
+│ GREENAGRO  │
+└────────────┘
+
+SELECT symbol FROM orders
+EXCEPT
+SELECT symbol FROM trades;
+┌───────────┐
+│  symbol   │
+│  varchar  │
+├───────────┤
+│ GREENAGRO │
+└───────────┘
+
+==== 14.9 Proving it ====
+
+$ python3 check_join.py
+before: 24 4294305.00
+to an e-mail address: 25 5181535.00 DIFFERENT
+to a rate, by the day: 46 7683810.00 DIFFERENT
+to a rate, by day and currency: 24 4294305.00 the same
+
+$ python3 -m pytest -q
+......                                                                   [100%]
+6 passed
+
+==== Break it on purpose ====
+
+SELECT sum(quantity) AS shares FROM trades;
+┌────────┐
+│ shares │
+│ int128 │
+├────────┤
+│  95050 │
+└────────┘
+
+SELECT sum(DISTINCT t.quantity) AS shares
+FROM trades AS t
+LEFT JOIN client_emails AS e ON e.client_no = t.client_no;
+┌────────┐
+│ shares │
+│ int128 │
+├────────┤
+│  86750 │
+└────────┘
+
+SELECT (SELECT count(*) FROM orders) + (SELECT count(*) FROM trades) AS lines;
+┌───────┐
+│ lines │
+│ int64 │
+├───────┤
+│    38 │
+└───────┘
+
+SELECT count(*) AS lines
+FROM (SELECT client_no, symbol, side FROM orders
+      UNION
+      SELECT client_no, symbol, side FROM trades);
+┌───────┐
+│ lines │
+│ int64 │
+├───────┤
+│    24 │
+└───────┘
+
+SELECT symbol, side FROM orders WHERE order_id = 'O-501'
+UNION ALL
+SELECT side, symbol FROM trades WHERE trade_id = 'T-1001';
+┌────────────┬────────────┐
+│   symbol   │    side    │
+│  varchar   │  varchar   │
+├────────────┼────────────┤
+│ DELTAFOODS │ SELL       │
+│ BUY        │ DELTAFOODS │
+└────────────┴────────────┘
+
+==== Lab 14, Part B ====
+
+SELECT c.client_no, c.name, c.city
+FROM clients AS c
+WHERE EXISTS (SELECT 1 FROM trades AS t WHERE t.client_no = c.client_no)
+  AND NOT EXISTS (SELECT 1 FROM client_emails AS e WHERE e.client_no = c.client_no);
+┌───────────┬────────────┬─────────┐
+│ client_no │    name    │  city   │
+│  varchar  │  varchar   │ varchar │
+├───────────┼────────────┼─────────┤
+│ 0013350   │ Kola Bello │ Ibadan  │
+└───────────┴────────────┴─────────┘
+
+SELECT count(*) AS lines
+FROM orders AS o
+JOIN client_emails AS e ON e.client_no = o.client_no;
+┌───────┐
+│ lines │
+│ int64 │
+├───────┤
+│    13 │
+└───────┘
+
+SELECT t.trade_id, t.trade_date, r.central AS naira_per_pound,
+       CAST(t.quantity * t.price_ngn / r.central AS DECIMAL(12,2)) AS pounds
+FROM trades AS t
+LEFT JOIN fx_rate AS r ON r.rate_date = t.trade_date AND r.currency = 'POUNDS STERLING'
+WHERE t.trade_date BETWEEN '2026-01-26' AND '2026-01-30'
+ORDER BY t.trade_id;
+┌──────────┬────────────┬─────────────────┬───────────────┐
+│ trade_id │ trade_date │ naira_per_pound │    pounds     │
+│ varchar  │    date    │  decimal(12,4)  │ decimal(12,2) │
+├──────────┼────────────┼─────────────────┼───────────────┤
+│ T-1017   │ 2026-01-26 │       1977.7500 │         19.57 │
+│ T-1018   │ 2026-01-26 │       1977.7500 │        380.43 │
+│ T-1019   │ 2026-01-27 │       1944.0000 │         33.05 │
+│ T-1020   │ 2026-01-28 │       1946.7500 │         50.24 │
+│ T-1021   │ 2026-01-29 │       1941.2500 │         60.27 │
+│ T-1022   │ 2026-01-29 │       1941.2500 │         72.25 │
+│ T-1023   │ 2026-01-30 │       1937.2500 │         16.52 │
+│ T-1024   │ 2026-01-30 │       1937.2500 │         35.41 │
+└──────────┴────────────┴─────────────────┴───────────────┘
+
+==== Second reading ====
+
+SELECT coalesce(t.trade_id, x.exchange_ref) AS line,
+       t.quantity AS ours, x.quantity AS theirs,
+       CASE WHEN x.exchange_ref IS NULL THEN 'they do not have it'
+            WHEN t.trade_id IS NULL THEN 'we do not have it'
+            ELSE 'different quantity'
+       END AS trouble
+FROM trades AS t
+FULL JOIN their_trades AS x ON x.our_ref = t.trade_id
+WHERE t.trade_id IS NULL
+   OR x.exchange_ref IS NULL
+   OR t.quantity <> x.quantity
+ORDER BY line;
+┌─────────┬───────┬────────┬─────────────────────┐
+│  line   │ ours  │ theirs │       trouble       │
+│ varchar │ int32 │ int32  │       varchar       │
+├─────────┼───────┼────────┼─────────────────────┤
+│ T-1009  │  1200 │   1250 │ different quantity  │
+│ T-1017  │  3000 │   NULL │ they do not have it │
+│ X-88553 │  NULL │    400 │ we do not have it   │
+└─────────┴───────┴────────┴─────────────────────┘
+
+SELECT a.client_no AS one, b.client_no AS other, a.name
+FROM clients AS a
+JOIN clients AS b ON b.name = a.name AND a.client_no < b.client_no;
+┌─────────┬─────────┬────────────┐
+│   one   │  other  │    name    │
+│ varchar │ varchar │  varchar   │
+├─────────┼─────────┼────────────┤
+│ 0013350 │ 0052216 │ Kola Bello │
+└─────────┴─────────┴────────────┘
+

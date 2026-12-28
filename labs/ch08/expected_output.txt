@@ -1,0 +1,360 @@
+==== 8.3 Names and values ====
+
+>>> 2 + 3
+5
+>>> 100 * 1546.20
+154620.0
+>>> dollars = 100
+>>> rate = 1546.20
+>>> dollars * rate
+154620.0
+>>> rate = 1548.20
+>>> dollars * rate
+154820.0
+
+>>> currency = "US DOLLAR"
+>>> currency
+'US DOLLAR'
+>>> print(currency)
+US DOLLAR
+>>> len(currency)
+9
+>>> currency.lower()
+'us dollar'
+>>> type(currency)
+<class 'str'>
+>>> type(100)
+<class 'int'>
+>>> type(1548.20)
+<class 'float'>
+>>> 1548.20 > 1500
+True
+>>> type(1548.20 > 1500)
+<class 'bool'>
+>>> "1546.20" + "1547.35"
+'1546.201547.35'
+>>> float("1546.20") + float("1547.35")
+3093.55
+>>> rate = 1548.20
+>>> f"One {currency} costs {rate} naira"
+'One US DOLLAR costs 1548.2 naira'
+>>> f"One {currency} costs {rate:.2f} naira"
+'One US DOLLAR costs 1548.20 naira'
+
+==== 8.4 Keeping things together ====
+
+>>> central = [1546.20, 1547.35]
+>>> len(central)
+2
+>>> central[0]
+1546.2
+>>> central[1]
+1547.35
+>>> sum(central) / len(central)
+1546.775
+>>> central.append(1548.20)
+>>> central
+[1546.2, 1547.35, 1548.2]
+>>> sum(central) / len(central)
+1547.25
+>>> max(central)
+1548.2
+>>> central[-1]
+1548.2
+
+>>> today = {"US DOLLAR": 1548.20, "EURO": 1596.75, "YUAN/RENMINBI": 211.35}
+>>> today["EURO"]
+1596.75
+>>> today["POUNDS STERLING"] = 1893.10
+>>> len(today)
+4
+>>> "NAIRA" in today
+False
+>>> row = {"rate_date": "2025-01-15", "currency": "US DOLLAR", "central": "1548.20"}
+>>> row["currency"]
+'US DOLLAR'
+>>> float(row["central"])
+1548.2
+
+>>> seen = {"EURO", "US DOLLAR", "EURO"}
+>>> len(seen)
+2
+>>> pair = ("US DOLLAR", 1548.20)
+>>> pair[0]
+'US DOLLAR'
+>>> name, rate = pair
+>>> rate
+1548.2
+
+==== 8.5 Decisions and repetition ====
+
+>>> rate = 1548.20
+>>> if rate > 1548:
+...     print("Above 1,548")
+... else:
+...     print("1,548 or below")
+...
+Above 1,548
+>>> central = [1546.20, 1547.35, 1548.20]
+>>> for rate in central:
+...     print(rate)
+...
+1546.2
+1547.35
+1548.2
+>>> total = 0
+>>> for rate in central:
+...     total = total + rate
+...
+>>> total / len(central)
+1547.25
+
+>>> central = [1546.20, 1547.35, 1548.20]
+>>> high_days = 0
+>>> for rate in central:
+...     if rate > 1547:
+...         high_days = high_days + 1
+...
+>>> high_days
+2
+>>> today = {"US DOLLAR": 1548.20, "EURO": 1596.75}
+>>> for name, rate in today.items():
+...     print(name, rate)
+...
+US DOLLAR 1548.2
+EURO 1596.75
+>>> [rate for rate in central if rate > 1547]
+[1547.35, 1548.2]
+>>> [rate * 100 for rate in central]
+[154620.0, 154735.0, 154820.0]
+
+>>> saved = 0
+>>> weeks = 0
+>>> while saved < 15000:
+...     saved = saved + 2000
+...     weeks = weeks + 1
+...
+>>> weeks
+8
+>>> saved
+16000
+
+==== 8.6 A recipe with a name ====
+
+>>> def to_naira(dollars, rate):
+...     return dollars * rate
+...
+>>> to_naira(100, 1548.20)
+154820.0
+>>> to_naira(2500, 1548.20)
+3870500.0
+>>> def average(numbers):
+...     return sum(numbers) / len(numbers)
+...
+>>> average([1546.20, 1547.35])
+1546.775
+>>> average([1546.20, 1547.35, 1548.20])
+1547.25
+>>> def show_naira(dollars, rate):
+...     print(dollars * rate)
+...
+>>> answer = show_naira(100, 1548.20)
+154820.0
+>>> print(answer)
+None
+
+==== 8.7 From the prompt to a file ====
+
+$ cat hello.py
+name = "Adaeze"
+print(f"Good morning, {name}")
+2 + 3
+
+$ python3 hello.py
+Good morning, Adaeze
+
+$ cat data/notes.csv
+trade_id,settled_on,note
+T-1001,2026-01-14,
+T-1005,,"Part of a larger order, client called"
+
+$ cut -d, -f3 data/notes.csv
+note
+
+"Part of a larger order
+
+$ python3 read_notes.py
+T-1001 - 
+T-1005 - Part of a larger order, client called
+
+$ python3 average.py data/cbn_sample.csv "US DOLLAR"
+US DOLLAR: 3 rates, average 1547.25 naira
+
+$ python3 average.py data/cbn_sample.csv EURO
+EURO: 3 rates, average 1593.67 naira
+
+==== 8.8 When it stops ====
+
+$ python3 wrong_key.py; echo $?
+Reading the row for US DOLLAR
+Traceback (most recent call last):
+  File "wrong_key.py", line 11, in <module>
+    print(central_rate(row))
+          ^^^^^^^^^^^^^^^^^
+  File "wrong_key.py", line 6, in central_rate
+    return float(row["centre"])
+                 ~~~^^^^^^^^^^
+KeyError: 'centre'
+1
+
+$ python3 average.py data/cbn_samples.csv "US DOLLAR"
+Traceback (most recent call last):
+  File "average.py", line 25, in <module>
+    for row in read_rows(path):
+               ^^^^^^^^^^^^^^^
+  File "average.py", line 12, in read_rows
+    with open(path, encoding="utf-8", newline="") as file:
+         ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+FileNotFoundError: [Errno 2] No such file or directory: 'data/cbn_samples.csv'
+
+$ python3 average.py data/cbn_sample.csv "us dollar"
+Traceback (most recent call last):
+  File "average.py", line 29, in <module>
+    print(f"{wanted}: {len(rates)} rates, average {average(rates):.2f} naira")
+                                                   ^^^^^^^^^^^^^^
+  File "average.py", line 18, in average
+    return sum(numbers) / len(numbers)
+           ~~~~~~~~~~~~~^~~~~~~~~~~~~~
+ZeroDivisionError: division by zero
+
+==== 8.9 Two tools ====
+
+$ python3 ask.py; echo $?
+Every trade                     24  agrees
+Trades in DELTAFOODS             9  agrees
+Large purchases of DELTAFOODS    6  agrees
+Clients to call                  4  agrees
+0
+
+$ python3 same_question.py
+('T-1001', '0004127', 20000)
+('T-1003', '0004127', 10000)
+('T-1007', '0031544', 7500)
+('T-1014', '0052216', 12000)
+('T-1019', '0031544', 5000)
+('T-1021', '0020981', 9000)
+The two answers are the same: True
+
+==== 8.10 Prove it ====
+
+$ python3 check.py; echo $?
+to_naira(100, 1548.20): not answered yet
+is_large(7500): not answered yet
+is_large(5000): not answered yet
+is_large(4999): not answered yet
+how_many_currencies(one day's rows): not answered yet
+how_many_currencies(the same rows twice): not answered yet
+dearest(one day's rows): not answered yet
+tally("data/cbn_sample.csv"): not answered yet
+tally("data/cbn_short.csv"): not answered yet
+
+0 of 9 checks passed.
+1
+
+$ python3 check.py answers; echo $?
+to_naira(100, 1548.20): PASS
+is_large(7500): PASS
+is_large(5000): PASS
+is_large(4999): PASS
+how_many_currencies(one day's rows): PASS
+how_many_currencies(the same rows twice): PASS
+dearest(one day's rows): PASS
+tally("data/cbn_sample.csv"): PASS
+tally("data/cbn_short.csv"): PASS
+
+9 of 9 checks passed.
+0
+
+==== Lab 8 ====
+
+$ python3 tally.py data/cbn_sample.csv
+EURO             3
+POUNDS STERLING  3
+US DOLLAR        3
+YUAN/RENMINBI    3
+Total            12
+
+$ python3 tally.py data/cbn_short.csv
+EURO             2
+POUNDS STERLING  3
+US DOLLAR        3
+YUAN/RENMINBI    3
+Total            11
+
+==== Break it on purpose ====
+
+$ cat broken_indent.py
+print("Starting")
+
+for rate in [1546.20, 1547.35, 1548.20]:
+print(rate)
+
+$ python3 broken_indent.py; echo $?
+  File "broken_indent.py", line 4
+    print(rate)
+    ^
+IndentationError: expected an indented block after 'for' statement on line 3
+1
+
+>>> rates = ["1548.20", "1893.10", "1596.75", "211.35"]
+>>> max(rates)
+'211.35'
+>>> max([float(rate) for rate in rates])
+1893.1
+
+>>> quantities = [300, 800, 950, 2000, 500]
+>>> for quantity in quantities:
+...     if quantity < 1000:
+...         quantities.remove(quantity)
+...
+>>> quantities
+[800, 2000]
+>>> quantities = [300, 800, 950, 2000, 500]
+>>> [quantity for quantity in quantities if quantity >= 1000]
+[2000]
+
+==== Second reading A. Two names, one list ====
+
+>>> monday = [1546.20, 1887.40]
+>>> tuesday = monday
+>>> tuesday.append(211.10)
+>>> monday
+[1546.2, 1887.4, 211.1]
+>>> wednesday = monday.copy()
+>>> wednesday.append(1596.75)
+>>> monday
+[1546.2, 1887.4, 211.1]
+
+==== Second reading B. Better ways to loop ====
+
+>>> names = ["US DOLLAR", "EURO", "YUAN/RENMINBI"]
+>>> for position, name in enumerate(names, start=1):
+...     print(position, name)
+...
+1 US DOLLAR
+2 EURO
+3 YUAN/RENMINBI
+>>> rates = [1548.20, 1596.75, 211.35]
+>>> for name, rate in zip(names, rates):
+...     print(name, rate)
+...
+US DOLLAR 1548.2
+EURO 1596.75
+YUAN/RENMINBI 211.35
+>>> trades = [("T-1007", 7500), ("T-1001", 20000), ("T-1014", 12000)]
+>>> def quantity_of(trade):
+...     return trade[1]
+...
+>>> sorted(trades, key=quantity_of, reverse=True)
+[('T-1001', 20000), ('T-1014', 12000), ('T-1007', 7500)]
+

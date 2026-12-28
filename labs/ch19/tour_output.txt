@@ -1,0 +1,70 @@
+==== Lab 19, Part C. A reason for each table ====
+
+$ LAB=~/the-data-engineering-path-labs/labs/ch19
+
+$ cd ~/naija-markets
+
+$ source .venv/bin/activate
+
+(.venv) $ git switch -c design
+Switched to a new branch 'design'
+
+(.venv) $ mkdir -p docs
+
+(.venv) $ cp $LAB/project/clients.sql sql/
+
+(.venv) $ cp $LAB/project/tables.md docs/
+
+(.venv) $ cp $LAB/project/test_design_page.py tests/
+
+(.venv) $ bash make_db.sh
+made work/markets.duckdb
+
+(.venv) $ duckdb work/markets.duckdb -c "INSERT INTO clients VALUES ('4127', 'Adaeze Obi', 'Lagos', 2)"
+Constraint Error:
+CHECK constraint failed on table "clients" with expression CHECK(regexp_full_match(client_no, '[0-9]{7}'))
+
+(.venv) $ duckdb work/markets.duckdb -c "CREATE TABLE scratch (x INTEGER)"
+
+(.venv) $ duckdb work/markets.duckdb -c "SHOW TABLES"
+┌───────────────────┐
+│       name        │
+│      varchar      │
+├───────────────────┤
+│ clients           │
+│ currency_name     │
+│ days_in_dollars   │
+│ fx_rate           │
+│ orders            │
+│ orders_lagos      │
+│ published         │
+│ rate_once         │
+│ scratch           │
+│ securities        │
+│ trades            │
+│ trades_in_dollars │
+└───────────────────┘
+       12 rows
+
+(.venv) $ bash make_db.sh
+made work/markets.duckdb
+
+(.venv) $ python -m pytest -q
+...............................................................          [100%]
+63 passed in 5.21s
+
+(.venv) $ git add docs sql tests
+
+(.venv) $ git commit -q -m "Say why each table is there, and what a client number looks like"
+
+(.venv) $ git switch main
+Switched to branch 'main'
+
+(.venv) $ git merge -q design
+
+(.venv) $ git branch -d design
+Deleted branch design (was dff0558).
+
+(.venv) $ git log --oneline -1
+dff0558 (HEAD -> main) Say why each table is there, and what a client number looks like
+

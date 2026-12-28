@@ -1,0 +1,5 @@
+import json
+rates = json.loads('[{"currency": "EURO", "centralrate": "1596.7500"}]')
+rates[0]["centralrate"]
+from decimal import Decimal
+Decimal(rates[0]["centralrate"])

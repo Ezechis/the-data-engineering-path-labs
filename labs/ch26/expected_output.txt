@@ -1,0 +1,269 @@
+==== 26.1 The average was fine ====
+
+$ python3 make_visits.py
+wrote work/visits.csv: 33,032 visits
+
+$ head -n 3 work/visits.csv
+visit,day,clock,page,ms
+1,2026-03-02,09:00:01,prices,45
+2,2026-03-02,09:00:05,statement,45
+
+SELECT count(*) AS visits, round(avg(ms)) AS average_ms
+FROM 'work/visits.csv';
+┌────────┬────────────┐
+│ visits │ average_ms │
+│ int64  │   double   │
+├────────┼────────────┤
+│  33032 │      149.0 │
+└────────┴────────────┘
+
+SELECT day, count(*) AS waited, min(clock) AS first_one, max(clock) AS last_one, round(avg(ms)) AS average_ms
+FROM 'work/visits.csv'
+WHERE ms > 2000
+GROUP BY day;
+┌────────────┬────────┬───────────┬──────────┬────────────┐
+│    day     │ waited │ first_one │ last_one │ average_ms │
+│    date    │ int64  │   time    │   time   │   double   │
+├────────────┼────────┼───────────┼──────────┼────────────┤
+│ 2026-03-31 │    307 │ 14:00:23  │ 15:59:06 │     7278.0 │
+└────────────┴────────┴───────────┴──────────┴────────────┘
+
+==== 26.3 Which wait is the wait? ====
+
+SELECT CASE WHEN ms < 50 THEN 50 WHEN ms < 100 THEN 100 WHEN ms < 200 THEN 200
+            WHEN ms < 500 THEN 500 WHEN ms < 1000 THEN 1000 ELSE 12000 END AS under_ms,
+       count(*) AS visits, bar(count(*), 0, 15000, 30) AS picture
+FROM 'work/visits.csv'
+GROUP BY under_ms
+ORDER BY under_ms;
+┌──────────┬────────┬────────────────────────────────┐
+│ under_ms │ visits │            picture             │
+│  int32   │ int64  │            varchar             │
+├──────────┼────────┼────────────────────────────────┤
+│       50 │  10975 │ █████████████████████▉         │
+│      100 │  13383 │ ██████████████████████████▊    │
+│      200 │   8021 │ ████████████████               │
+│      500 │    119 │ ▏                              │
+│     1000 │    227 │ ▍                              │
+│    12000 │    307 │ ▌                              │
+└──────────┴────────┴────────────────────────────────┘
+
+SELECT quantile_disc(ms, 0.50) AS half, quantile_disc(ms, 0.95) AS of_100_95,
+       quantile_disc(ms, 0.99) AS of_100_99, max(ms) AS the_slowest
+FROM 'work/visits.csv';
+┌───────┬───────────┬───────────┬─────────────┐
+│ half  │ of_100_95 │ of_100_99 │ the_slowest │
+│ int64 │   int64   │   int64   │    int64    │
+├───────┼───────────┼───────────┼─────────────┤
+│    61 │       162 │       795 │       11402 │
+└───────┴───────────┴───────────┴─────────────┘
+
+SELECT day, round(avg(ms)) AS average_ms, quantile_disc(ms, 0.50) AS half, quantile_disc(ms, 0.99) AS of_100_99
+FROM 'work/visits.csv'
+GROUP BY day
+ORDER BY of_100_99 DESC
+LIMIT 3;
+┌────────────┬────────────┬───────┬───────────┐
+│    day     │ average_ms │ half  │ of_100_99 │
+│    date    │   double   │ int64 │   int64   │
+├────────────┼────────────┼───────┼───────────┤
+│ 2026-03-31 │     1294.0 │    74 │     10903 │
+│ 2026-03-02 │       84.0 │    60 │       557 │
+│ 2026-03-26 │       84.0 │    61 │       513 │
+└────────────┴────────────┴───────┴───────────┘
+
+==== 26.4 One page, five questions ====
+
+WITH ordinary AS (
+    SELECT visit, ms FROM 'work/visits.csv' WHERE day < '2026-03-31'
+), slow AS (
+    SELECT quantile_disc(ms, 0.99) AS of_100_99 FROM ordinary
+), pages AS (
+    SELECT (visit - 1) // 5 AS page, max(ms) AS slowest_ask FROM ordinary GROUP BY page
+)
+SELECT any_value(of_100_99) AS of_100_99, count(*) AS pages,
+       count(*) FILTER (WHERE slowest_ask > of_100_99) AS slower_than_that
+FROM pages CROSS JOIN slow;
+┌───────────┬───────┬──────────────────┐
+│ of_100_99 │ pages │ slower_than_that │
+│   int64   │ int64 │      int64       │
+├───────────┼───────┼──────────────────┤
+│       331 │  6242 │              301 │
+└───────────┴───────┴──────────────────┘
+
+SELECT asks, round(100 * (1 - 0.99 ** asks), 1) AS slow_pages_in_100
+FROM (VALUES (1), (5), (20), (50), (100)) AS pages(asks);
+┌───────┬───────────────────┐
+│ asks  │ slow_pages_in_100 │
+│ int32 │      double       │
+├───────┼───────────────────┤
+│     1 │               1.0 │
+│     5 │               4.9 │
+│    20 │              18.2 │
+│    50 │              39.5 │
+│   100 │              63.4 │
+└───────┴───────────────────┘
+
+==== 26.5 What may be added up ====
+
+SELECT hour(clock) AS from_hour, count(*) AS visits, quantile_disc(ms, 0.99) AS of_100_99,
+       count(*) FILTER (WHERE ms <= 1000) AS within_a_second
+FROM 'work/visits.csv'
+WHERE day = '2026-03-31'
+GROUP BY from_hour
+ORDER BY from_hour;
+┌───────────┬────────┬───────────┬─────────────────┐
+│ from_hour │ visits │ of_100_99 │ within_a_second │
+│   int64   │ int64  │   int64   │      int64      │
+├───────────┼────────┼───────────┼─────────────────┤
+│         9 │    482 │       337 │             482 │
+│        10 │    284 │       172 │             284 │
+│        11 │    225 │       652 │             225 │
+│        12 │    223 │       655 │             223 │
+│        13 │    160 │       682 │             160 │
+│        14 │    149 │     11385 │               0 │
+│        15 │    158 │     11243 │               0 │
+│        16 │    143 │       430 │             143 │
+└───────────┴────────┴───────────┴─────────────────┘
+
+WITH hours AS (
+    SELECT hour(clock) AS from_hour, count(*) AS visits, quantile_disc(ms, 0.99) AS of_100_99,
+           count(*) FILTER (WHERE ms <= 1000) AS within_a_second
+    FROM 'work/visits.csv' WHERE day = '2026-03-31' GROUP BY from_hour
+)
+SELECT round(avg(of_100_99)) AS average_of_the_hours,
+       (SELECT quantile_disc(ms, 0.99) FROM 'work/visits.csv' WHERE day = '2026-03-31') AS the_whole_day,
+       round(100.0 * sum(within_a_second) / sum(visits), 1) AS in_100_within_a_second
+FROM hours;
+┌──────────────────────┬───────────────┬────────────────────────┐
+│ average_of_the_hours │ the_whole_day │ in_100_within_a_second │
+│        double        │     int64     │         double         │
+├──────────────────────┼───────────────┼────────────────────────┤
+│               3195.0 │         10903 │                   83.2 │
+└──────────────────────┴───────────────┴────────────────────────┘
+
+==== 26.6 Nearly full ====
+
+$ python3 how_busy.py
+a second   busy   half wait up to   99 of 100 wait up to
+      25    50%             27 ms                  182 ms
+      30    60%             34 ms                  232 ms
+      35    70%             45 ms                  317 ms
+      40    80%             66 ms                  476 ms
+      45    90%            132 ms                  867 ms
+    47.5    95%            254 ms                2,291 ms
+      49    98%            622 ms                3,676 ms
+
+==== 26.7 Something always breaks ====
+
+$ python3 try_again.py
+2 in 100 tries fail, each by itself:           2 requests lost
+2 minutes in 100, the power is away:       2,030 requests lost
+
+==== 26.9 A promise that can be checked ====
+
+SELECT round(100.0 * count(*) FILTER (WHERE ms <= 1000) / count(*), 2) AS in_100, in_100 >= 99 AS kept
+FROM 'work/visits.csv';
+┌────────┬─────────┐
+│ in_100 │  kept   │
+│ double │ boolean │
+├────────┼─────────┤
+│  99.07 │ true    │
+└────────┴─────────┘
+
+SELECT day, round(100.0 * count(*) FILTER (WHERE ms <= 1000) / count(*), 1) AS in_100, in_100 >= 99 AS kept
+FROM 'work/visits.csv'
+GROUP BY day
+ORDER BY in_100, day
+LIMIT 3;
+┌────────────┬────────┬─────────┐
+│    day     │ in_100 │  kept   │
+│    date    │ double │ boolean │
+├────────────┼────────┼─────────┤
+│ 2026-03-31 │   83.2 │ false   │
+│ 2026-03-02 │  100.0 │ true    │
+│ 2026-03-03 │  100.0 │ true    │
+└────────────┴────────┴─────────┘
+
+==== 26.10 Proving it ====
+
+$ python3 how_busy.py 40 42
+a second   busy   half wait up to   99 of 100 wait up to
+      40    80%             66 ms                  476 ms
+      42    84%             82 ms                  591 ms
+
+$ python3 -m pytest -q
+......                                                                   [100%]
+6 passed
+
+==== Lab 26, Part B ====
+
+SELECT day, count(*) AS statements, count(*) FILTER (WHERE ms > 3000) AS too_slow, too_slow = 0 AS kept
+FROM 'work/visits.csv'
+WHERE page = 'statement'
+GROUP BY day
+ORDER BY too_slow DESC, day
+LIMIT 3;
+┌────────────┬────────────┬──────────┬─────────┐
+│    day     │ statements │ too_slow │  kept   │
+│    date    │   int64    │  int64   │ boolean │
+├────────────┼────────────┼──────────┼─────────┤
+│ 2026-03-31 │        451 │       73 │ false   │
+│ 2026-03-02 │        378 │        0 │ true    │
+│ 2026-03-03 │        385 │        0 │ true    │
+└────────────┴────────────┴──────────┴─────────┘
+
+$ python3 how_busy.py 40; python3 how_busy.py 80 --needs 10
+a second   busy   half wait up to   99 of 100 wait up to
+      40    80%             66 ms                  476 ms
+a second   busy   half wait up to   99 of 100 wait up to
+      80    80%             33 ms                  238 ms
+
+==== Break it on purpose ====
+
+SELECT 'everybody' AS counted, quantile_disc(ms, 0.99) AS of_100_99, max(ms) AS the_slowest
+FROM 'work/visits.csv' WHERE day = '2026-03-31'
+UNION ALL
+SELECT 'only up to 5 seconds', quantile_disc(ms, 0.99), max(ms)
+FROM 'work/visits.csv' WHERE day = '2026-03-31' AND ms <= 5000;
+┌──────────────────────┬───────────┬─────────────┐
+│       counted        │ of_100_99 │ the_slowest │
+│       varchar        │   int64   │    int64    │
+├──────────────────────┼───────────┼─────────────┤
+│ everybody            │     10903 │       11402 │
+│ only up to 5 seconds │      4388 │        4981 │
+└──────────────────────┴───────────┴─────────────┘
+
+SELECT day, round(avg(ms)) AS average_ms, average_ms <= 2000 AS kept
+FROM 'work/visits.csv'
+GROUP BY day
+ORDER BY average_ms DESC
+LIMIT 1;
+┌────────────┬────────────┬─────────┐
+│    day     │ average_ms │  kept   │
+│    date    │   double   │ boolean │
+├────────────┼────────────┼─────────┤
+│ 2026-03-31 │     1294.0 │ true    │
+└────────────┴────────────┴─────────┘
+
+$ python3 how_busy.py 50 55
+a second   busy   half wait up to   99 of 100 wait up to
+      50   100%          2,360 ms                5,928 ms
+      55   110%         54,039 ms              104,120 ms
+
+==== Second reading A. How many are waiting? ====
+
+$ python3 waiting.py
+a second   counted   a second x how long they stay
+      25       1.0       25.1 x 0.040 s = 1.0
+      40       4.0       40.2 x 0.099 s = 4.0
+      45       8.6       45.2 x 0.192 s = 8.7
+
+==== Second reading B. When everybody asks again ====
+
+$ python3 everybody_again.py
+waiting after … seconds         10     14     20     30     40     60     90
+nobody asks again               40    200    140     40      0      0      0
+everybody asks three times      40    280    660  1,360  2,060  3,460  5,560
+the same, and it looks first    40    280    100      0      0      0      0
+

@@ -1,0 +1,9 @@
+{
+  "what": "The companies whose shares our clients can trade. One line is one company",
+  "agreed": "among ourselves",
+  "columns": {
+    "symbol": {"type": "VARCHAR", "looks_like": "[A-Z]{3,12}"},
+    "company": {"type": "VARCHAR"},
+    "sector": {"type": "VARCHAR", "may_be_blank": true}
+  }
+}

@@ -1,0 +1,333 @@
+==== 25.1 The only copy ====
+
+$ python3 spreadsheet.py data/accounts_2026-03-02.csv work/saved_again.csv
+
+$ head -n 4 data/accounts_2026-03-02.csv
+account_no,name,opened_on,balance_ngn
+0004127,Adaeze Obi,2019-01-12,125000.50
+0013350,"Bello, Kola and Sons",2020-06-30,98000.10
+0020981,Harmattan Logistics Ltd,2015-11-02,4310250.00
+
+$ head -n 4 work/saved_again.csv
+account_no,name,opened_on,balance_ngn
+4127,Adaeze Obi,2019-01-12,125000.50
+13350,"Bello, Kola and Sons",2020-06-30,98000.10
+20981,Harmattan Logistics Ltd,2015-11-02,4310250.00
+
+SELECT count(*) AS accounts, count(c.client_no) AS found
+FROM read_csv('work/saved_again.csv', all_varchar = true) AS a
+LEFT JOIN read_csv('data/our_clients.csv', all_varchar = true) AS c ON c.client_no = a.account_no;
+┌──────────┬───────┐
+│ accounts │ found │
+│  int64   │ int64 │
+├──────────┼───────┤
+│        6 │     2 │
+└──────────┴───────┘
+
+==== 25.3 Keep what came ====
+
+$ python3 land.py keep accounts 2026-03-02 data/accounts_2026-03-02.csv --arrived 2026-03-02
+kept raw/accounts/2026-03-02/1/accounts_2026-03-02.csv
+
+$ python3 land.py keep accounts 2026-03-02 data/accounts_2026-03-02.csv
+the same as raw/accounts/2026-03-02/1/accounts_2026-03-02.csv
+
+$ for day in 02 03 04; do python3 land.py keep prices 2026-03-$day data/prices/2026-03-$day.csv --arrived 2026-03-$day; done
+kept raw/prices/2026-03-02/1/2026-03-02.csv
+kept raw/prices/2026-03-03/1/2026-03-03.csv
+kept raw/prices/2026-03-04/1/2026-03-04.csv
+
+$ cut -d , -f 1-5 raw/arrived.csv
+source,day,copy,arrived,bytes
+accounts,2026-03-02,1,2026-03-02,299
+prices,2026-03-02,1,2026-03-02,121
+prices,2026-03-03,1,2026-03-03,145
+prices,2026-03-04,1,2026-03-04,136
+
+$ python3 land.py check
+4 files, all as they came
+
+==== 25.5 An agreement in writing ====
+
+$ python3 commas.py
+the line:  0013350,"Bello, Kola and Sons",2020-06-30,98000.10
+cut up:    ['0013350', '"Bello', ' Kola and Sons"', '2020-06-30', '98000.10']
+read:      ['0013350', 'Bello, Kola and Sons', '2020-06-30', '98000.10']
+
+SELECT 'Monday' AS list, typeof(account_no) AS type, min(account_no)::VARCHAR AS first FROM 'data/accounts_2026-03-02.csv' GROUP BY ALL
+UNION ALL
+SELECT 'Tuesday', typeof(account_no), min(account_no)::VARCHAR FROM 'data/accounts_2026-03-03.csv' GROUP BY ALL;
+┌─────────┬─────────┬─────────┐
+│  list   │  type   │  first  │
+│ varchar │ varchar │ varchar │
+├─────────┼─────────┼─────────┤
+│ Monday  │ VARCHAR │ 0004127 │
+│ Tuesday │ BIGINT  │ 1000455 │
+└─────────┴─────────┴─────────┘
+
+$ python3 agree.py agreements/accounts.json "$(python3 land.py newest accounts)" work/accounts.parquet
+accounts_2026-03-02.csv: as agreed, 6 lines
+
+SELECT * FROM 'work/accounts.parquet' LIMIT 3;
+┌────────────┬─────────────────────────┬────────────┬───────────────┐
+│ account_no │          name           │ opened_on  │  balance_ngn  │
+│  varchar   │         varchar         │    date    │ decimal(18,2) │
+├────────────┼─────────────────────────┼────────────┼───────────────┤
+│ 0004127    │ Adaeze Obi              │ 2019-01-12 │     125000.50 │
+│ 0013350    │ Bello, Kola and Sons    │ 2020-06-30 │      98000.10 │
+│ 0020981    │ Harmattan Logistics Ltd │ 2015-11-02 │    4310250.00 │
+└────────────┴─────────────────────────┴────────────┴───────────────┘
+
+$ python3 agree.py agreements/accounts.json work/saved_again.csv; echo $?
+saved_again.csv: REFUSED, 6 lines
+  account_no is not VARCHAR like [0-9]{7} in 4 of the lines, such as '13350'
+1
+
+==== 25.6 Rules for a document ====
+
+$ python3 documents.py agreements/company.schema.json data/companies.json
+ALPHACEM    as agreed
+BETAOIL     as agreed
+CHIBANK     put aside
+  dividends/1/per_share: 1.5 is not of type 'string'
+DELTAFOODS  as agreed
+GREENAGRO   as agreed
+
+$ head -n 9 aside/CHIBANK.json
+{
+  "why": [
+    "dividends/1/per_share: 1.5 is not of type 'string'"
+  ],
+  "document": {
+    "symbol": "CHIBANK",
+    "name": "Chi Bank Plc",
+    "sector": "Financial services",
+    "listing": {
+
+==== 25.7 The same rows, column by column ====
+
+$ mkdir -p big; duckdb < make_prices.sql
+
+SELECT parse_filename(filename) AS file, round(size / 1000000, 1) AS megabytes
+FROM read_blob('big/prices.*')
+ORDER BY size DESC;
+┌────────────────┬───────────┐
+│      file      │ megabytes │
+│    varchar     │  double   │
+├────────────────┼───────────┤
+│ prices.json    │      14.1 │
+│ prices.csv     │       6.7 │
+│ prices.csv.gz  │       1.8 │
+│ prices.parquet │       1.4 │
+└────────────────┴───────────┘
+
+SELECT path_in_schema AS "column", round(sum(total_compressed_size) / 1000) AS kilobytes
+FROM parquet_metadata('big/prices.parquet')
+GROUP BY path_in_schema
+ORDER BY kilobytes DESC;
+┌─────────┬───────────┐
+│ column  │ kilobytes │
+│ varchar │  double   │
+├─────────┼───────────┤
+│ volume  │    1001.0 │
+│ close   │     366.0 │
+│ symbol  │      20.0 │
+│ day     │       4.0 │
+└─────────┴───────────┘
+
+SELECT row_group_id AS block, row_group_num_rows AS "rows", stats_min_value AS first_day, stats_max_value AS last_day
+FROM parquet_metadata('big/prices.parquet')
+WHERE path_in_schema = 'day'
+ORDER BY block;
+┌───────┬───────┬────────────┬────────────┐
+│ block │ rows  │ first_day  │  last_day  │
+│ int64 │ int64 │  varchar   │  varchar   │
+├───────┼───────┼────────────┼────────────┤
+│     0 │ 51200 │ 2024-01-01 │ 2024-06-26 │
+│     1 │ 51200 │ 2024-06-27 │ 2024-12-23 │
+│     2 │ 51200 │ 2024-12-24 │ 2025-06-19 │
+│     3 │ 46400 │ 2025-06-20 │ 2025-11-28 │
+└───────┴───────┴────────────┴────────────┘
+
+$ duckdb -c "EXPLAIN ANALYZE SELECT avg(close) FROM 'big/prices.parquet' WHERE day = '2025-05-01'" | grep -o 'Row Groups Scanned: [0-9] / [0-9]'
+Row Groups Scanned: 1 / 4
+
+==== 25.8 The publisher changes something ====
+
+$ head -n 3 data/prices/2026-03-02.csv data/prices/2026-03-03.csv data/prices/2026-03-04.csv
+==> data/prices/2026-03-02.csv <==
+day,symbol,close,volume
+2026-03-02,ALPHACEM,420.00,125000
+2026-03-02,BETAOIL,97.45,51000
+
+==> data/prices/2026-03-03.csv <==
+day,symbol,close,volume,board
+2026-03-03,ALPHACEM,421.00,118000,Premium
+2026-03-03,BETAOIL,97.90,64000,Main
+
+==> data/prices/2026-03-04.csv <==
+day,symbol,close,volume,board
+2026-03-04,ALPHACEM,422.00,97000,Premium
+2026-03-04,BETAOIL,-,0,Main
+
+SELECT max(close) AS highest FROM read_csv(['data/prices/2026-03-02.csv', 'data/prices/2026-03-03.csv']);
+┌─────────┐
+│ highest │
+│ double  │
+├─────────┤
+│   421.0 │
+└─────────┘
+
+SELECT max(close) AS highest
+FROM read_csv(['data/prices/2026-03-02.csv', 'data/prices/2026-03-03.csv', 'data/prices/2026-03-04.csv']);
+┌─────────┐
+│ highest │
+│ varchar │
+├─────────┤
+│ 97.90   │
+└─────────┘
+
+DESCRIBE FROM read_csv(['data/prices/2026-03-02.csv', 'data/prices/2026-03-03.csv', 'data/prices/2026-03-04.csv']);
+┌────────────────┐
+│    Describe    │
+│                │
+│ day    date    │
+│ symbol varchar │
+│ close  varchar │
+│ volume bigint  │
+└────────────────┘
+
+==== 25.9 Let it in, or say why not ====
+
+$ for day in 02 03 04 05; do python3 agree.py agreements/prices.json data/prices/2026-03-$day.csv; done
+2026-03-02.csv: as agreed, 3 lines
+2026-03-03.csv: as agreed, 3 lines
+  board is new. Nobody has agreed to it, so it stays behind
+2026-03-04.csv: REFUSED, 3 lines
+  close is not DECIMAL(12,2) in 1 of the lines, such as '-'
+  board is new. Nobody has agreed to it, so it stays behind
+2026-03-05.csv: REFUSED, 3 lines
+  close is missing
+  closing_price is new. Nobody has agreed to it, so it stays behind
+  board is new. Nobody has agreed to it, so it stays behind
+
+$ python3 land.py keep prices 2026-03-04 data/prices_again/2026-03-04.csv --arrived 2026-03-05
+kept raw/prices/2026-03-04/2/2026-03-04.csv
+
+$ for file in $(python3 land.py newest prices --each-day); do python3 agree.py agreements/prices_2.json $file work/prices/$(basename $file .csv).parquet; done
+2026-03-02.csv: as agreed, 3 lines
+2026-03-03.csv: as agreed, 3 lines
+2026-03-04.csv: as agreed, 3 lines
+
+SELECT max(close) AS highest, count(*) AS lines, count(close) AS prices, count(board) AS boards FROM 'work/prices/*.parquet';
+┌───────────────┬───────┬────────┬────────┐
+│    highest    │ lines │ prices │ boards │
+│ decimal(12,2) │ int64 │ int64  │ int64  │
+├───────────────┼───────┼────────┼────────┤
+│        422.00 │     9 │      8 │      6 │
+└───────────────┴───────┴────────┴────────┘
+
+$ python3 agree.py agreements/prices_2.json data/prices/2026-03-06.csv; head -n 2 data/prices/2026-03-06.csv
+2026-03-06.csv: as agreed, 3 lines
+day,symbol,close,volume,board
+2026-03-06,ALPHACEM,423.00,99,Premium
+
+==== 25.10 Proving it ====
+
+SELECT (SELECT count(*) FROM 'big/prices.csv') AS in_csv,
+       (SELECT count(*) FROM 'big/prices.parquet') AS in_parquet,
+       (SELECT count(*) FROM (
+            SELECT * FROM 'big/prices.parquet'
+            EXCEPT ALL
+            SELECT day, symbol, CAST(close AS DECIMAL(12,2)), volume FROM 'big/prices.csv'
+       )) AS only_in_parquet;
+┌────────┬────────────┬─────────────────┐
+│ in_csv │ in_parquet │ only_in_parquet │
+│ int64  │   int64    │      int64      │
+├────────┼────────────┼─────────────────┤
+│ 200000 │     200000 │               0 │
+└────────┴────────────┴─────────────────┘
+
+$ python3 -m pytest -q
+.................                                                        [100%]
+17 passed
+
+==== Lab 25, Part B ====
+
+SELECT source, day, "copy", arrived, arrived - day AS days_later
+FROM 'raw/arrived.csv'
+WHERE arrived > day
+ORDER BY day, "copy";
+┌─────────┬────────────┬───────┬────────────┬────────────┐
+│ source  │    day     │ copy  │  arrived   │ days_later │
+│ varchar │    date    │ int64 │    date    │   int64    │
+├─────────┼────────────┼───────┼────────────┼────────────┤
+│ prices  │ 2026-03-04 │     2 │ 2026-03-05 │          1 │
+└─────────┴────────────┴───────┴────────────┴────────────┘
+
+$ python3 agree.py agreements/accounts_2.json data/accounts_2026-03-02.csv; python3 agree.py agreements/accounts_2.json data/accounts_2026-03-09.csv
+accounts_2026-03-02.csv: as agreed, 6 lines
+accounts_2026-03-09.csv: as agreed, 3 lines
+
+COPY (SELECT * FROM 'big/prices.parquet' ORDER BY symbol, day) TO 'big/by_share.parquet' (ROW_GROUP_SIZE 50000);
+SELECT row_group_id AS block, min(stats_min_value) FILTER (path_in_schema = 'day') AS first_day,
+       max(stats_max_value) FILTER (path_in_schema = 'day') AS last_day,
+       min(stats_min_value) FILTER (path_in_schema = 'symbol') AS first_share,
+       max(stats_max_value) FILTER (path_in_schema = 'symbol') AS last_share
+FROM parquet_metadata('big/by_share.parquet')
+GROUP BY block
+ORDER BY block;
+┌───────┬────────────┬────────────┬─────────────┬────────────┐
+│ block │ first_day  │  last_day  │ first_share │ last_share │
+│ int64 │  varchar   │  varchar   │   varchar   │  varchar   │
+├───────┼────────────┼────────────┼─────────────┼────────────┤
+│     0 │ 2024-01-01 │ 2025-11-28 │ SHARE001    │ SHARE103   │
+│     1 │ 2024-01-01 │ 2025-11-28 │ SHARE103    │ SHARE205   │
+│     2 │ 2024-01-01 │ 2025-11-28 │ SHARE205    │ SHARE308   │
+│     3 │ 2024-01-01 │ 2025-11-28 │ SHARE308    │ SHARE400   │
+└───────┴────────────┴────────────┴─────────────┴────────────┘
+
+==== Break it on purpose ====
+
+$ chmod u+w raw/accounts/2026-03-02/1/accounts_2026-03-02.csv
+
+$ sed -i 's/125000.50/125000.05/' raw/accounts/2026-03-02/1/accounts_2026-03-02.csv
+
+$ python3 land.py check
+CHANGED: raw/accounts/2026-03-02/1/accounts_2026-03-02.csv
+
+$ head -n 100001 big/prices.csv > work/cut.csv; head -c 700000 big/prices.parquet > work/cut.parquet
+
+SELECT count(*) AS lines FROM 'work/cut.csv';
+┌────────┐
+│ lines  │
+│ int64  │
+├────────┤
+│ 100000 │
+└────────┘
+
+SELECT count(*) AS lines FROM 'work/cut.parquet';
+Invalid Input Error: No magic bytes found at end of file 'work/cut.parquet'
+
+$ python3 -c "from jsonschema import Draft202012Validator as V; print(V({'format': 'date'}).is_valid('31/02/2009'), V({'format': 'date'}, format_checker=V.FORMAT_CHECKER).is_valid('31/02/2009'))"
+True False
+
+$ python3 agree.py agreements/anything.json work/saved_again.csv
+saved_again.csv: as agreed, 6 lines
+
+==== Second reading A. An agreement that travels with the data ====
+
+$ python3 avro_prices.py
+1,000 prices: 41,893 bytes as JSON, and 12,933 as Avro
+a new field with a default: SHARE001 1.45 None
+a new field without one: REFUSED, No default value for field board in Price
+
+==== Second reading B. One big file, and four workers ====
+
+$ tail -c 1000000 big/prices.csv | tail -n 1
+2025-11-28,SHARE400,16.70,852100
+
+$ tail -c 1000000 big/prices.csv.gz | gzip -dc | tail -n 1
+
+gzip: stdin: not in gzip format
+

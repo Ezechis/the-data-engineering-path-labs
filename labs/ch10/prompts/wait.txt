@@ -1,0 +1,6 @@
+import requests
+try:
+    requests.get("http://127.0.0.1:8765/slow/2025-01-13.csv", timeout=1)
+except requests.Timeout:
+    print("nobody answered within a second")
+

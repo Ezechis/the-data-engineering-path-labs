@@ -1,0 +1,7 @@
+# Lab 11, Part B: a box for the gate alone.
+FROM python:3.13.18-slim
+WORKDIR /app
+COPY src/ratesparser/ ratesparser/
+RUN useradd --uid 1000 app
+USER app
+ENTRYPOINT ["python", "-m", "ratesparser"]

@@ -1,0 +1,133 @@
+==== Lab 17, Part C. Names, weeks, and rates that cannot be true ====
+
+$ LAB=~/the-data-engineering-path-labs/labs/ch17
+
+$ cd ~/naija-markets
+
+$ source .venv/bin/activate
+
+(.venv) $ git switch -c tidy
+Switched to a new branch 'tidy'
+
+(.venv) $ duckdb work/markets.duckdb -c "SELECT count(DISTINCT currency) AS names FROM rate_once"
+┌───────┐
+│ names │
+│ int64 │
+├───────┤
+│    28 │
+└───────┘
+
+(.venv) $ cp $LAB/project/{orders,published,views}.sql sql/
+
+(.venv) $ cp $LAB/project/odd_rates.sql checks/
+
+(.venv) $ cp $LAB/project/dollars_by_week.sql reports/
+
+(.venv) $ cp $LAB/project/test_time_and_names.py tests/
+
+(.venv) $ bash make_db.sh
+made work/markets.duckdb
+
+(.venv) $ duckdb work/markets.duckdb -c "SELECT currency, count(*) AS rates, min(rate_date) AS since FROM rate_once GROUP BY currency ORDER BY currency"
+┌────────────────────┬───────┬────────────┐
+│      currency      │ rates │   since    │
+│      varchar       │ int64 │    date    │
+├────────────────────┼───────┼────────────┤
+│ CFA                │  6086 │ 2001-12-10 │
+│ DANISH KRONA       │  4590 │ 2008-03-07 │
+│ EURO               │  6111 │ 2001-12-10 │
+│ NAIRA              │     8 │ 2008-10-31 │
+│ POESO              │     3 │ 2004-12-10 │
+│ POUNDS STERLING    │  6121 │ 2001-12-10 │
+│ RIYAL              │  5578 │ 2004-02-19 │
+│ SDR                │  4582 │ 2008-03-07 │
+│ SOUTH AFRICAN RAND │  2395 │ 2017-02-21 │
+│ SWISS FRANC        │  5146 │ 2005-07-21 │
+│ UAE DIRHAM         │   223 │ 2026-01-22 │
+│ US DOLLAR          │  6126 │ 2001-12-10 │
+│ WAUA               │  6102 │ 2001-12-10 │
+│ YEN                │  6111 │ 2001-12-10 │
+│ YUAN/RENMINBI      │  3658 │ 2011-12-23 │
+└────────────────────┴───────┴────────────┘
+  15 rows                       3 columns
+
+(.venv) $ duckdb work/markets.duckdb < checks/odd_rates.sql | head -n 12
+┌────────────┬────────────────────┬───────────────┬───────────────┬───────────────┐
+│ rate_date  │      currency      │    before     │    central    │     after     │
+│    date    │      varchar       │ decimal(12,4) │ decimal(12,4) │ decimal(12,4) │
+├────────────┼────────────────────┼───────────────┼───────────────┼───────────────┤
+│ 2025-06-24 │ SOUTH AFRICAN RAND │       85.6900 │      412.7780 │       86.8374 │
+│ 2025-06-20 │ DANISH KRONA       │      238.4200 │     1781.3681 │      238.8446 │
+│ 2025-06-19 │ DANISH KRONA       │     1782.2547 │      238.4200 │     1781.3681 │
+│ 2025-06-18 │ DANISH KRONA       │      239.3945 │     1782.2547 │      238.4200 │
+│ 2025-01-23 │ SOUTH AFRICAN RAND │       83.8047 │     2016.8323 │       83.4139 │
+│ 2024-04-29 │ YUAN/RENMINBI      │      183.1636 │        1.8926 │      199.0559 │
+│ 2024-01-03 │ CFA                │        1.4954 │      134.3065 │        1.5113 │
+│ 2023-12-05 │ SDR                │     1087.7630 │      714.3486 │     1179.0778 │
+
+(.venv) $ duckdb work/markets.duckdb < checks/odd_rates.sql | tail -n 1
+  55 rows (40 shown)          use .last to show entire result           5 columns
+
+(.venv) $ duckdb -csv work/markets.duckdb < checks/odd_rates.sql | grep "US DOLLAR"
+2008-08-01,US DOLLAR,116.0900,66.0900,116.0900
+2007-08-28,US DOLLAR,124.5200,74.5200,124.4500
+2003-12-09,US DOLLAR,136.8000,1376.8000,136.6300
+
+(.venv) $ duckdb work/markets.duckdb < reports/dollars_by_week.sql
+┌─────────────┬────────┬───────────────┬───────────────┬────────────────┐
+│ week_begins │ trades │     naira     │    dollars    │ without_a_rate │
+│    date     │ int64  │ decimal(38,2) │ decimal(12,2) │     int64      │
+├─────────────┼────────┼───────────────┼───────────────┼────────────────┤
+│ 2026-01-12  │      6 │     889105.00 │        626.50 │              0 │
+│ 2026-01-19  │     10 │    2094200.00 │       1474.77 │              0 │
+│ 2026-01-26  │      8 │    1311000.00 │        930.24 │              0 │
+└─────────────┴────────┴───────────────┴───────────────┴────────────────┘
+
+(.venv) $ python -m pytest -q
+.....................................................                    [100%]
+53 passed in 3.12s
+
+(.venv) $ git add checks reports sql tests
+
+(.venv) $ git commit -q -m "Tidy the names of currencies, and name each week by its Monday"
+
+(.venv) $ git switch main
+Switched to branch 'main'
+
+(.venv) $ git merge -q tidy
+
+(.venv) $ git branch -d tidy
+Deleted branch tidy (was e14454d).
+
+(.venv) $ git log --oneline -1
+e14454d (HEAD -> main) Tidy the names of currencies, and name each week by its Monday
+
+==== Second reading B. Time and division in PostgreSQL ====
+
+$ cd ~/the-data-engineering-path-labs/labs/ch11
+
+$ export POSTGRES_PASSWORD=$(python3 -c 'import secrets; print(secrets.token_hex(16))')
+
+$ docker compose up -d --wait db
+
+$ bash sql.sh -c "SELECT 7 / 2 AS divided, 7 / 2.0 AS with_a_point"
+ divided |    with_a_point
+---------+--------------------
+       3 | 3.5000000000000000
+(1 row)
+
+$ bash sql.sh -c "SELECT TIMESTAMPTZ '2026-01-31 23:30+00' AS moment"
+         moment
+------------------------
+ 2026-01-31 23:30:00+00
+(1 row)
+
+$ bash sql.sh -c "SET TIME ZONE 'Africa/Lagos'" -c "SELECT TIMESTAMPTZ '2026-01-31 23:30+00' AS moment"
+SET
+         moment
+------------------------
+ 2026-02-01 00:30:00+01
+(1 row)
+
+$ docker compose down --volumes
+

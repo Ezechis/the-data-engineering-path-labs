@@ -1,0 +1,327 @@
+==== 20.1 The page that takes too long ====
+
+SELECT count(*) AS trades, count(DISTINCT client_no) AS clients, min(trade_date) AS first_day, max(trade_date) AS last_day
+FROM trades;
+┌─────────┬─────────┬────────────┬────────────┐
+│ trades  │ clients │ first_day  │  last_day  │
+│  int64  │  int64  │    date    │    date    │
+├─────────┼─────────┼────────────┼────────────┤
+│ 2000000 │   50000 │ 2020-01-01 │ 2025-06-22 │
+└─────────┴─────────┴────────────┴────────────┘
+
+SELECT trade_id, trade_date, symbol, quantity, price_ngn FROM trades
+WHERE client_no = '0004127' ORDER BY trade_date DESC LIMIT 5;
+┌───────────┬────────────┬────────────┬──────────┬───────────────┐
+│ trade_id  │ trade_date │   symbol   │ quantity │   price_ngn   │
+│  varchar  │    date    │  varchar   │  int32   │ decimal(10,2) │
+├───────────┼────────────┼────────────┼──────────┼───────────────┤
+│ T-1993554 │ 2025-06-16 │ BETAOIL    │      298 │        365.74 │
+│ T-1943554 │ 2025-04-27 │ CHIBANK    │      698 │         65.74 │
+│ T-1893554 │ 2025-03-08 │ DELTAFOODS │      198 │        165.74 │
+│ T-1843554 │ 2025-01-17 │ ALPHACEM   │      598 │        265.74 │
+│ T-1793554 │ 2024-11-28 │ CHIBANK    │      998 │        365.74 │
+└───────────┴────────────┴────────────┴──────────┴───────────────┘
+
+==== 20.3 Ask how it will be done ====
+
+EXPLAIN
+SELECT sum(quantity) AS shares FROM trades WHERE client_no = '0004127';
+╭─ Ungrouped Aggregate ───────────╮
+│ Aggregates: sum_no_overflow(#0) │
+│ ~1 row                          │
+╰────────────────┬────────────────╯
+╭─ Projection ───┴────────────────╮
+│ Projections: quantity           │
+│ ~25 rows                        │
+╰────────────────┬────────────────╯
+╭─ Seq Scan ─────┴────────────────╮
+│ Table: big.main.trades          │
+│ Type: Sequential Scan           │
+│ Projections: quantity           │
+│ Filters: client_no = '0004127'  │
+│ ~25 rows                        │
+╰─────────────────────────────────╯
+
+EXPLAIN ANALYZE
+SELECT sum(quantity) AS shares FROM trades WHERE client_no = '0004127';
+╭─ Ungrouped Aggregate ───────────╮
+│ Aggregates: sum_no_overflow(#0) │
+│ 1 row                    (time) │
+╰────────────────┒┎───────────────╯
+╭─ Projection ───┚┖───────────────╮
+│ Projections: quantity           │
+│ 40 rows                  (time) │
+╰────────────────┒┎───────────────╯
+╭─ Table Scan ───┚┖───────────────╮
+│ Table: big.main.trades          │
+│ Type: Sequential Scan           │
+│ Projections: quantity           │
+│ Filters: client_no = '0004127'  │
+│ Row Groups Scanned: 17 / 17     │
+│ 40 rows                  (time) │
+╰─────────────────────────────────╯
+
+==== 20.4 Make an index ====
+
+CREATE INDEX trades_by_client ON trades (client_no);
+
+EXPLAIN ANALYZE
+SELECT sum(quantity) AS shares FROM trades WHERE client_no = '0004127';
+╭─ Ungrouped Aggregate ───────────╮
+│ Aggregates: sum_no_overflow(#0) │
+│ 1 row                    (time) │
+╰────────────────┒┎───────────────╯
+╭─ Projection ───┚┖───────────────╮
+│ Projections: quantity           │
+│ 40 rows                  (time) │
+╰────────────────┒┎───────────────╯
+╭─ Table Scan ───┚┖───────────────╮
+│ Table: big.main.trades          │
+│ Type: Index Scan                │
+│ Projections: quantity           │
+│ Filters: client_no = '0004127'  │
+│ Row Groups Scanned: 0 / 17      │
+│ 40 rows                  (time) │
+╰─────────────────────────────────╯
+
+EXPLAIN ANALYZE SELECT city FROM clients WHERE client_no = '0004127';
+╭─ Table Scan ───────────────────╮
+│ Table: big.main.clients        │
+│ Type: Index Scan               │
+│ Projections: city              │
+│ Filters: client_no = '0004127' │
+│ Row Groups Scanned: 0 / 1      │
+│ 1 row                   (time) │
+╰────────────────────────────────╯
+
+==== 20.5 What an index costs, and when it is not used ====
+
+CREATE INDEX trades_by_symbol ON trades (symbol);
+EXPLAIN ANALYZE SELECT sum(quantity) AS shares FROM trades WHERE symbol = 'BETAOIL';
+╭─ Ungrouped Aggregate ───────────╮
+│ Aggregates: sum_no_overflow(#0) │
+│ 1 row                    (time) │
+╰────────────────┒┎───────────────╯
+╭─ Projection ───┚┖───────────────╮
+│ Projections: quantity           │
+│ 500,003 rows             (time) │
+╰────────────────┒┎───────────────╯
+╭─ Table Scan ───┚┖───────────────╮
+│ Table: big.main.trades          │
+│ Type: Sequential Scan           │
+│ Projections: quantity           │
+│ Filters: symbol = 'BETAOIL'     │
+│ Row Groups Scanned: 17 / 17     │
+│ 500,003 rows             (time) │
+╰─────────────────────────────────╯
+
+EXPLAIN ANALYZE SELECT sum(quantity) AS shares FROM trades WHERE CAST(client_no AS INTEGER) = 4127;
+╭─ Ungrouped Aggregate ─────────────╮
+│ Aggregates: sum_no_overflow(#0)   │
+│ 1 row                      (time) │
+╰─────────────────┒┎────────────────╯
+╭─ Projection ────┚┖────────────────╮
+│ Projections: quantity             │
+│ 40 rows                    (time) │
+╰─────────────────┒┎────────────────╯
+╭─ Table Scan ────┚┖────────────────╮
+│ Table: big.main.trades            │
+│ Type: Sequential Scan             │
+│ Projections: quantity             │
+│ Filters:                          │
+│ CAST(client_no AS INTEGER) = 4127 │
+│ Row Groups Scanned: 17 / 17       │
+│ 40 rows                    (time) │
+╰───────────────────────────────────╯
+
+==== 20.6 The order of the rows ====
+
+EXPLAIN ANALYZE SELECT sum(quantity) AS shares FROM trades WHERE trade_date = DATE '2023-05-05';
+╭─ Ungrouped Aggregate ────────────────────╮
+│ Aggregates: sum_no_overflow(#0)          │
+│ 1 row                             (time) │
+╰─────────────────────┒┎───────────────────╯
+╭─ Projection ────────┚┖───────────────────╮
+│ Projections: quantity                    │
+│ 1,000 rows                        (time) │
+╰─────────────────────┒┎───────────────────╯
+╭─ Table Scan ────────┚┖───────────────────╮
+│ Table: big.main.trades                   │
+│ Type: Sequential Scan                    │
+│ Projections: quantity                    │
+│ Filters: trade_date = '2023-05-05'::DATE │
+│ Row Groups Scanned: 1 / 17               │
+│ 1,000 rows                        (time) │
+╰──────────────────────────────────────────╯
+
+(questions.sql, Step 10)
+CREATE TABLE trades_sorted AS SELECT * FROM trades ORDER BY client_no;
+EXPLAIN ANALYZE SELECT sum(quantity) AS shares FROM trades_sorted WHERE client_no = '0004127';
+╭─ Ungrouped Aggregate ───────────╮
+│ Aggregates: sum_no_overflow(#0) │
+│ 1 row                    (time) │
+╰────────────────┒┎───────────────╯
+╭─ Projection ───┚┖───────────────╮
+│ Projections: quantity           │
+│ 40 rows                  (time) │
+╰────────────────┒┎───────────────╯
+╭─ Table Scan ───┚┖───────────────╮
+│ Table: big.main.trades_sorted   │
+│ Type: Sequential Scan           │
+│ Projections: quantity           │
+│ Filters: client_no = '0004127'  │
+│ Row Groups Scanned: 1 / 17      │
+│ 40 rows                  (time) │
+╰─────────────────────────────────╯
+EXPLAIN ANALYZE SELECT sum(quantity) AS shares FROM trades_sorted WHERE trade_date = DATE '2023-05-05';
+╭─ Ungrouped Aggregate ────────────────────╮
+│ Aggregates: sum_no_overflow(#0)          │
+│ 1 row                             (time) │
+╰─────────────────────┒┎───────────────────╯
+╭─ Projection ────────┚┖───────────────────╮
+│ Projections: quantity                    │
+│ 1,000 rows                        (time) │
+╰─────────────────────┒┎───────────────────╯
+╭─ Table Scan ────────┚┖───────────────────╮
+│ Table: big.main.trades_sorted            │
+│ Type: Sequential Scan                    │
+│ Projections: quantity                    │
+│ Filters: trade_date = '2023-05-05'::DATE │
+│ Row Groups Scanned: 17 / 17              │
+│ 1,000 rows                        (time) │
+╰──────────────────────────────────────────╯
+
+==== 20.7 Ask once ====
+
+$ python3 three_ways.py
+100 questions, without an index   (time)
+100 questions, with an index   (time)
+one question   (time)
+the three answers are the same: True
+
+==== 20.8 Two tellers, one account ====
+
+$ python3 two_tellers.py
+1. read_then_write
+   left in the account: 50,000
+2. database_does_the_sum
+   left in the account: 20,000
+3. in_transactions
+   teller 2 is refused: Conflict on update!
+   left in the account: 20,000
+4. only_if_unchanged
+   teller 2 changed no row, and reads again
+   left in the account: 20,000
+
+==== 20.10 Proving it ====
+
+$ python3 -m pytest -q
+......                                                                   [100%]
+6 passed
+
+==== Break it on purpose ====
+
+(break.sql, Step 1)
+CREATE UNIQUE INDEX one_trade_a_day ON trades (client_no, trade_date);
+INSERT INTO trades VALUES ('T-2000000', DATE '2025-06-16', '0004127', 'CHIBANK', 100, 57.25);
+Constraint Error: Duplicate key "client_no: 0004127, trade_date: 2025-06-16" violates unique constraint.
+
+$ python3 two_programs.py
+while the first program has the file: IO Error
+when the first program has finished:   2000000
+
+==== Lab 20, Part B ====
+
+(answers.sql, Question 1)
+EXPLAIN ANALYZE SELECT count(*) AS trades FROM trades WHERE client_no = '0004127';
+╭─ Ungrouped Aggregate ──────────╮
+│ Aggregates: count_star()       │
+│ 1 row                   (time) │
+╰────────────────┒┎──────────────╯
+╭─ Table Scan ───┚┖──────────────╮
+│ Table: big.main.trades         │
+│ Type: Index Scan               │
+│ Filters: client_no = '0004127' │
+│ Row Groups Scanned: 0 / 17     │
+│ 40 rows                 (time) │
+╰────────────────────────────────╯
+EXPLAIN ANALYZE SELECT count(*) AS trades FROM trades WHERE client_no LIKE '%4127';
+╭─ Ungrouped Aggregate ──────────────╮
+│ Aggregates: count_star()           │
+│ 1 row                       (time) │
+╰──────────────────┒┎────────────────╯
+╭─ Table Scan ─────┚┖────────────────╮
+│ Table: big.main.trades             │
+│ Type: Sequential Scan              │
+│ Filters: suffix(client_no, '4127') │
+│ Row Groups Scanned: 17 / 17        │
+│ 200 rows                    (time) │
+╰────────────────────────────────────╯
+EXPLAIN ANALYZE SELECT count(*) AS trades FROM trades WHERE trade_id = 'T-1234567';
+╭─ Ungrouped Aggregate ───────────╮
+│ Aggregates: count_star()        │
+│ 1 row                    (time) │
+╰────────────────┒┎───────────────╯
+╭─ Table Scan ───┚┖───────────────╮
+│ Table: big.main.trades          │
+│ Type: Sequential Scan           │
+│ Filters: trade_id = 'T-1234567' │
+│ Row Groups Scanned: 1 / 17      │
+│ 1 row                    (time) │
+╰─────────────────────────────────╯
+EXPLAIN ANALYZE SELECT count(*) AS trades FROM trades WHERE quantity = 500;
+╭─ Ungrouped Aggregate ───────╮
+│ Aggregates: count_star()    │
+│ 1 row                (time) │
+╰──────────────┒┎─────────────╯
+╭─ Table Scan ─┚┖─────────────╮
+│ Table: big.main.trades      │
+│ Type: Sequential Scan       │
+│ Filters: quantity = 500     │
+│ Row Groups Scanned: 17 / 17 │
+│ 2,222 rows           (time) │
+╰─────────────────────────────╯
+
+(answers.sql, Question 2)
+CREATE TABLE seats (seat_no INTEGER PRIMARY KEY, passenger VARCHAR);
+INSERT INTO seats VALUES (13, 'Kola Bello'), (14, NULL);
+UPDATE seats SET passenger = 'Ada Obi' WHERE seat_no = 14 AND passenger IS NULL RETURNING seat_no;
+┌─────────┐
+│ seat_no │
+│  int32  │
+├─────────┤
+│      14 │
+└─────────┘
+UPDATE seats SET passenger = 'Musa Garba' WHERE seat_no = 14 AND passenger IS NULL RETURNING seat_no;
+┌─────────┐
+│ seat_no │
+│  int32  │
+└─────────┘
+  0 rows 
+SELECT * FROM seats ORDER BY seat_no;
+┌─────────┬────────────┐
+│ seat_no │ passenger  │
+│  int32  │  varchar   │
+├─────────┼────────────┤
+│      13 │ Kola Bello │
+│      14 │ Ada Obi    │
+└─────────┴────────────┘
+
+SELECT t.client_no, count(*) AS trades, sum(t.quantity * t.price_ngn) AS worth_ngn
+FROM clients AS c
+JOIN trades AS t ON t.client_no = c.client_no
+WHERE c.city = 'Jos'
+GROUP BY t.client_no
+ORDER BY worth_ngn DESC, t.client_no
+LIMIT 5;
+┌───────────┬────────┬───────────────┐
+│ client_no │ trades │   worth_ngn   │
+│  varchar  │ int64  │ decimal(38,2) │
+├───────────┼────────┼───────────────┤
+│ 0041218   │     40 │    6306159.20 │
+│ 0019453   │     40 │    6301691.20 │
+│ 0029453   │     40 │    6297899.20 │
+│ 0049653   │     40 │    6291315.20 │
+│ 0026318   │     40 │    6281919.20 │
+└───────────┴────────┴───────────────┘
+

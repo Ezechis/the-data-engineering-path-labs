@@ -1,0 +1,6 @@
+import requests
+answer = requests.get("http://127.0.0.1:8765/rates/2025-01-13.csv", timeout=10)
+answer.status_code
+answer.headers["Content-Length"]
+answer.text.splitlines()[1]
+requests.get("http://127.0.0.1:8765/rates/2025-01-18.csv", timeout=10)

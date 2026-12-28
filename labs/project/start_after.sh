@@ -1,0 +1,94 @@
+#!/usr/bin/env bash
+# Get the project as it stood at the end of a lab, with its data, and check it.
+#
+#     bash start_after.sh 14                  the project after Lab 14, in ~/naija-markets
+#     bash start_after.sh 14 ~/other-folder   the same, somewhere else
+#
+# It never touches a folder that is there already. The labs are 7 to 29.
+set -euo pipefail
+
+here=$(cd "$(dirname "$0")" && pwd)
+labs=$(dirname "$here")
+lab=${1:-}
+home=${2:-$HOME/naija-markets}
+
+if ! [[ "$lab" =~ ^[0-9]+$ ]] || [ "$lab" -lt 7 ] || [ "$lab" -gt 29 ]; then
+    echo "Which lab? For example: bash start_after.sh 14" >&2
+    exit 2
+fi
+if [ -e "$home" ]; then
+    echo "$home is there already, and nothing was changed." >&2
+    echo "To keep it under another name:  mv $home $home-mine" >&2
+    exit 1
+fi
+
+number=0
+step() { number=$((number + 1)); echo "$number. $1"; }
+
+step "The programs and the pages"
+git clone -q --single-branch -b "after-ch$(printf %02d "$lab")" "$here/naija-markets.bundle" "$home"
+cd "$home"
+git branch -q -M main
+git remote remove origin
+[ "$lab" -ge 8 ] || { echo "Done: $home"; exit 0; }
+
+step "The data that is not in Git"
+mkdir -p raw work
+cp "$labs/ch08/data/cbn_sample.csv" work/
+if [ "$lab" -ge 10 ] && [ "$lab" -lt 25 ]; then
+    cp "$labs"/ch12/project/saved/cbn_2026-12-2*.csv work/
+fi
+
+if [ "$lab" -ge 9 ]; then
+    step "An environment of its own (this takes a minute or two)"
+    python=python3
+    "$python" -c "import venv" 2> /dev/null || python=python
+    "$python" -m venv .venv
+    if [ -f .venv/Scripts/activate ]; then source .venv/Scripts/activate; else source .venv/bin/activate; fi
+    wanted=requirements.txt
+    [ -f requirements-dev.txt ] && wanted=requirements-dev.txt
+    python -m pip install -q --disable-pip-version-check -r "$wanted"
+fi
+
+# Ask the bank for a list, once. If it does not answer, take the saved piece of it.
+list() {    # list <name> <program that fetches it> <saved copy>
+    if python $2; then return; fi
+    echo "   The bank did not answer, so this is the saved list. It is much shorter."
+    if [ "$lab" -ge 25 ]; then python src/land.py keep "$1" 2026-12-26 "$3"; else cp "$3" "raw/$1.json"; fi
+}
+
+if [ "$lab" -ge 12 ] && [ "$lab" -lt 25 ]; then
+    mkdir -p raw/brokerage
+    cp "$labs"/ch12/data/*.csv raw/brokerage/
+    if [ "$lab" -ge 13 ]; then cp "$labs/ch13/data/orders.csv" raw/brokerage/; fi
+    if [ "$lab" -ge 14 ]; then list cbn_history src/cbn_history.py "$labs/ch14/project/saved/cbn_history.json"; fi
+    if [ "$lab" -ge 23 ]; then list cbn_inflation src/cbn_inflation.py "$labs/ch23/project/saved/cbn_inflation.json"; fi
+    if [ "$lab" -ge 24 ]; then cp -r "$labs/ch24/project/price_lists" raw/; fi
+fi
+if [ "$lab" -ge 25 ]; then
+    rm raw/arrived.csv      # Ada's register. Yours begins here, with your own files
+    for name in clients securities trades; do python src/land.py keep $name 2026-02-02 "$labs/ch12/data/$name.csv"; done
+    python src/land.py keep orders 2026-02-02 "$labs/ch13/data/orders.csv"
+    for file in "$labs"/ch24/project/price_lists/*.csv; do python src/land.py keep price_lists "$(basename "$file" .csv)" "$file"; done
+    list cbn_history "src/fetch_list.py cbn_history" "$labs/ch14/project/saved/cbn_history.json"
+    list cbn_inflation "src/fetch_list.py cbn_inflation" "$labs/ch23/project/saved/cbn_inflation.json"
+    git add raw/arrived.csv
+    git commit -q -m "Begin with my own copies of the files" || echo "   Commit raw/arrived.csv yourself, once Git knows who you are (section 7.3)."
+fi
+
+if [ "$lab" -eq 12 ]; then
+    step "The database"
+    cat sql/clients.sql sql/trades.sql sql/rates.sql sql/load.sql | duckdb work/markets.duckdb
+elif [ "$lab" -ge 13 ]; then
+    step "The database"
+    bash make_db.sh
+fi
+if [ "$lab" -ge 28 ]; then python src/share.py; fi
+
+if [ "$lab" -ge 9 ]; then
+    step "The tests"
+    python -m pytest -q
+fi
+echo "Done: $home"
+if [ "$lab" -ge 10 ]; then echo "Your settings are never in Git. If a chapter asks for them:  cp .env.example .env"; fi
+if [ "$lab" -ge 9 ]; then echo "Switch its environment on:  cd $home, and then source .venv/bin/activate"; fi

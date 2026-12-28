@@ -1,0 +1,5 @@
+[
+  {"id": 300, "tyear": 2026, "tmonth": 11, "period": "November 2026", "allItemsYearOn": "13.92", "allItemsAverage": "15.12", "foodYearOn": "17.94", "foodAverage": "16.29", "allItemsLessFrmProdYearOn": "11.81", "allItemsLessFrmProdAverage": "14.46", "allItemsLessFrmProdAndEnergyYearOn": "11.49", "allItemsLessFrmProdAndEnergyAvg": "14.92"},
+  {"id": 299, "tyear": 2026, "tmonth": 10, "period": "October 2026", "allItemsYearOn": "14.06", "allItemsAverage": "15.40", "foodYearOn": "19.13", "foodAverage": "15.98", "allItemsLessFrmProdYearOn": "10.91", "allItemsLessFrmProdAverage": "15.11", "allItemsLessFrmProdAndEnergyYearOn": "10.78", "allItemsLessFrmProdAndEnergyAvg": "15.67"},
+  {"id": 298, "tyear": 2026, "tmonth": 9, "period": "September 2026", "allItemsYearOn": "14.63", "allItemsAverage": "15.80", "foodYearOn": "19.59", "foodAverage": "15.72", "allItemsLessFrmProdYearOn": "12.78", "allItemsLessFrmProdAverage": "15.91", "allItemsLessFrmProdAndEnergyYearOn": "12.95", "allItemsLessFrmProdAndEnergyAvg": "16.54"}
+]

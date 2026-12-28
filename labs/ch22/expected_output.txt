@@ -1,0 +1,186 @@
+==== 22.1 A file from somebody who has left ====
+
+$ duckdb brokerage.duckdb < inherited/final_report_v3_USE_THIS.sql
+┌───────────────┬───────┬───────────────┬────────┐
+│     name      │   n   │       x       │   y    │
+│    varchar    │ int64 │ decimal(38,2) │ double │
+├───────────────┼───────┼───────────────┼────────┤
+│ Kola Bello    │     4 │    1003670.00 │  686.3 │
+│ Adaeze Obi    │     8 │     928760.00 │ 638.62 │
+│ Halima Yusuf  │     4 │     694775.00 │ 477.63 │
+│ Tamuno Briggs │     2 │      76800.00 │  52.49 │
+└───────────────┴───────┴───────────────┴────────┘
+
+==== 22.3 Lay it out ====
+
+$ python3 side_by_side.py inherited/final_report_v3_USE_THIS.sql laid_out.sql
+only in the first:  0
+only in the second: 0
+
+==== 22.4 Names, and a first line ====
+
+$ duckdb brokerage.duckdb < clients_in_january.sql
+┌───────────┬─────────────────────────┬────────┬───────────────┬───────────────┬────────────────┐
+│ client_no │          name           │ trades │     naira     │    dollars    │ without_a_rate │
+│  varchar  │         varchar         │ int64  │ decimal(38,2) │ decimal(12,2) │     int64      │
+├───────────┼─────────────────────────┼────────┼───────────────┼───────────────┼────────────────┤
+│ 0004127   │ Adaeze Obi              │      5 │    1294780.00 │        319.31 │              1 │
+│ 0052216   │ Kola Bello              │      4 │    1003670.00 │        686.30 │              0 │
+│ 0020981   │ Harmattan Logistics Ltd │      4 │     742330.00 │        509.45 │              0 │
+│ 0031544   │ Halima Yusuf            │      4 │     694775.00 │        477.63 │              0 │
+│ 0013350   │ Kola Bello              │      4 │     407550.00 │        280.18 │              0 │
+│ 0047720   │ Tamuno Briggs           │      3 │     151200.00 │         52.49 │              1 │
+└───────────┴─────────────────────────┴────────┴───────────────┴───────────────┴────────────────┘
+
+==== 22.5 Four checks ====
+
+$ python3 faults.py
+inherited/final_report_v3_USE_THIS.sql
+    name is missing in 1 cases
+    n adds up to 18, and should be 24
+    x adds up to 2704005.00, and should be 4294305.00
+clients_in_january.sql
+    nothing found
+
+==== 22.7 Kind rows, and nasty rows ====
+
+$ python3 review.py eight kind.sql
+8 of 8 are right
+
+$ python3 review.py eight nasty.sql
+1_trades_per_client
+    by hand: 0000001 3 bello@example.org; 0000002 1 blank
+    it says: 0000001 6 bello@example.org
+2_not_a_bank
+    by hand: ALPHACEM; GREENAGRO
+    it says: ALPHACEM
+3_rate_of_each_trade
+    by hand: T-1 1450; T-2 blank; T-3 blank; T-4 1450
+    it says: T-1 1450.0000; T-4 1450.0000
+4_shares_per_client
+    by hand: Kola Bello 35; Kola Bello 40
+    it says: Kola Bello 75
+5_orders_in_january
+    by hand: 2
+    it says: 1
+6_last_trade
+    by hand: 0000001 T-3; 0000002 T-4
+    it says: 0000001 T-2; 0000002 T-4
+7_average_rate
+    by hand: 1450
+    it says: 725
+8_orders_per_client
+    by hand: 0000001 1; 0000002 1; 0000003 0
+    it says: 0000001 1; 0000002 1; 0000003 1
+0 of 8 are right
+
+==== 22.8 Proving it ====
+
+$ python3 review.py answers/eight nasty.sql
+8 of 8 are right
+
+$ python3 -m pytest -q
+......................                                                   [100%]
+22 passed
+
+==== Part B ====
+
+$ python3 answers/which_checks.py
+1_trades_per_client   trades adds up to 6, and should be 4
+2_not_a_bank          nothing found
+3_rate_of_each_trade  the rows add up to 2, and should be 4
+4_shares_per_client   nothing found
+5_orders_in_january   nothing found
+6_last_trade          nothing found
+7_average_rate        nothing found
+8_orders_per_client   orders adds up to 3, and should be 2
+
+$ duckdb brokerage.duckdb < to_review.sql
+┌─────────────────────────┬───────────────┐
+│          name           │     city      │
+│         varchar         │    varchar    │
+├─────────────────────────┼───────────────┤
+│ Adaeze Obi              │ Lagos         │
+│ Efe Okoh                │ Benin City    │
+│ Halima Yusuf            │ Enugu         │
+│ Harmattan Logistics Ltd │ Kano          │
+│ Ibrahim Sani            │ Kaduna        │
+│ Ifeoma Udo              │ Enugu         │
+│ Kola Bello              │ Abuja         │
+│ Kola Bello              │ Ibadan        │
+│ Tamuno Briggs           │ Port Harcourt │
+└─────────────────────────┴───────────────┘
+
+$ duckdb brokerage.duckdb < answers/january_clients.sql
+┌───────────┬─────────────────────────┬───────────────┐
+│ client_no │          name           │     city      │
+│  varchar  │         varchar         │    varchar    │
+├───────────┼─────────────────────────┼───────────────┤
+│ 0004127   │ Adaeze Obi              │ Lagos         │
+│ 0031544   │ Halima Yusuf            │ Enugu         │
+│ 0020981   │ Harmattan Logistics Ltd │ Kano          │
+│ 0013350   │ Kola Bello              │ Ibadan        │
+│ 0052216   │ Kola Bello              │ Abuja         │
+│ 0047720   │ Tamuno Briggs           │ Port Harcourt │
+└───────────┴─────────────────────────┴───────────────┘
+
+==== Break it on purpose ====
+
+(break.sql, Step 1)
+SELECT symbol, sum(quantity) AS shares FROM trades GROUP BY symbol ORDER BY 2 DESC;
+┌────────────┬────────┐
+│   symbol   │ shares │
+│  varchar   │ int128 │
+├────────────┼────────┤
+│ DELTAFOODS │  74500 │
+│ CHIBANK    │  12100 │
+│ ALPHACEM   │   5550 │
+│ BETAOIL    │   2900 │
+└────────────┴────────┘
+SELECT t.symbol, s.company, sum(t.quantity) AS shares
+FROM trades AS t JOIN securities AS s ON s.symbol = t.symbol
+GROUP BY t.symbol, s.company ORDER BY 2 DESC;
+┌────────────┬──────────────────┬────────┐
+│   symbol   │     company      │ shares │
+│  varchar   │     varchar      │ int128 │
+├────────────┼──────────────────┼────────┤
+│ DELTAFOODS │ Delta Foods Plc  │  74500 │
+│ CHIBANK    │ Chi Bank Plc     │  12100 │
+│ BETAOIL    │ Beta Oil Plc     │   2900 │
+│ ALPHACEM   │ Alpha Cement Plc │   5550 │
+└────────────┴──────────────────┴────────┘
+
+(break.sql, Step 2)
+CREATE TABLE addresses_sent AS SELECT * FROM client_emails;
+ALTER TABLE client_emails ADD COLUMN bounced BOOLEAN;
+INSERT INTO addresses_sent SELECT * FROM client_emails;
+Binder Error: table "addresses_sent" has 2 columns but 3 values were supplied
+
+==== Second reading A. Test the test ====
+
+$ python3 spoil.py
+noticed      2_not_a_bank: IS DISTINCT FROM -> <>
+noticed      3_rate_of_each_trade: LEFT JOIN -> JOIN
+noticed      3_rate_of_each_trade: AND r.currency = 'US DOLLAR' -> (nothing)
+NOT NOTICED  5_orders_in_january: < '2026-02-01' -> <= '2026-02-01'
+noticed      6_last_trade: , trade_id DESC -> (nothing)
+noticed      8_orders_per_client: LEFT JOIN -> JOIN
+
+$ python3 spoil.py answers/midnight.sql
+noticed      2_not_a_bank: IS DISTINCT FROM -> <>
+noticed      3_rate_of_each_trade: LEFT JOIN -> JOIN
+noticed      3_rate_of_each_trade: AND r.currency = 'US DOLLAR' -> (nothing)
+noticed      5_orders_in_january: < '2026-02-01' -> <= '2026-02-01'
+noticed      6_last_trade: , trade_id DESC -> (nothing)
+noticed      8_orders_per_client: LEFT JOIN -> JOIN
+
+==== Second reading B. Change a question that people use ====
+
+$ python3 side_by_side.py eight/3_rate_of_each_trade.sql answers/eight/3_rate_of_each_trade.sql
+only in the first:  0
+only in the second: 2
+
+$ python3 side_by_side.py eight/5_orders_in_january.sql answers/eight/5_orders_in_january.sql
+only in the first:  1
+only in the second: 1
+

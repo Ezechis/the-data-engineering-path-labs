@@ -1,0 +1,622 @@
+==== 16.1 Two averages for one day ====
+
+SELECT rate_date, central
+FROM fx_rate
+WHERE currency = 'US DOLLAR' AND rate_date BETWEEN '2026-01-12' AND '2026-01-21'
+ORDER BY rate_date;
+┌────────────┬───────────────┐
+│ rate_date  │    central    │
+│    date    │ decimal(12,4) │
+├────────────┼───────────────┤
+│ 2026-01-12 │     1455.0000 │
+│ 2026-01-13 │     1454.0000 │
+│ 2026-01-14 │     1456.5000 │
+│ 2026-01-15 │     1458.0000 │
+│ 2026-01-16 │     1460.0000 │
+│ 2026-01-19 │     1459.0000 │
+│ 2026-01-21 │     1461.0000 │
+└────────────┴───────────────┘
+
+SELECT avg(central) AS average, count(*) AS rates
+FROM fx_rate
+WHERE currency = 'US DOLLAR' AND rate_date BETWEEN '2026-01-17' AND '2026-01-21';
+┌─────────┬───────┐
+│ average │ rates │
+│ double  │ int64 │
+├─────────┼───────┤
+│  1460.0 │     2 │
+└─────────┴───────┘
+
+SELECT avg(central) AS average, count(*) AS rates
+FROM fx_rate
+WHERE currency = 'US DOLLAR' AND rate_date BETWEEN '2026-01-14' AND '2026-01-21';
+┌─────────┬───────┐
+│ average │ rates │
+│ double  │ int64 │
+├─────────┼───────┤
+│  1458.9 │     5 │
+└─────────┴───────┘
+
+==== 16.3 A question inside a question ====
+
+SELECT trade_id, symbol, quantity * price_ngn AS naira
+FROM trades
+WHERE quantity * price_ngn > (SELECT avg(quantity * price_ngn) FROM trades)
+ORDER BY naira DESC;
+┌──────────┬────────────┬───────────────┐
+│ trade_id │   symbol   │     naira     │
+│ varchar  │  varchar   │ decimal(18,2) │
+├──────────┼────────────┼───────────────┤
+│ T-1010   │ ALPHACEM   │     830400.00 │
+│ T-1018   │ ALPHACEM   │     752400.00 │
+│ T-1015   │ ALPHACEM   │     396150.00 │
+│ T-1006   │ ALPHACEM   │     331600.00 │
+│ T-1016   │ CHIBANK    │     264600.00 │
+│ T-1001   │ DELTAFOODS │     248000.00 │
+└──────────┴────────────┴───────────────┘
+
+SELECT trade_id FROM trades
+WHERE quantity = (SELECT quantity FROM trades WHERE symbol = 'BETAOIL');
+Invalid Input Error: More than one row returned by a subquery used as an expression - scalar subqueries can only return a single row.
+
+Use "SET scalar_subquery_error_on_multiple_rows=false" to revert to previous behavior of returning a random row.
+
+SELECT CAST(avg(naira) AS DECIMAL(12,2)) AS average_day
+FROM (
+    SELECT trade_date, sum(quantity * price_ngn) AS naira
+    FROM trades
+    GROUP BY trade_date
+);
+┌───────────────┐
+│  average_day  │
+│ decimal(12,2) │
+├───────────────┤
+│     306736.07 │
+└───────────────┘
+
+==== 16.4 One step at a time ====
+
+WITH days AS (
+    SELECT trade_date, sum(quantity * price_ngn) AS naira
+    FROM trades
+    GROUP BY trade_date
+)
+SELECT CAST(avg(naira) AS DECIMAL(12,2)) AS average_day FROM days;
+┌───────────────┐
+│  average_day  │
+│ decimal(12,2) │
+├───────────────┤
+│     306736.07 │
+└───────────────┘
+
+WITH in_dollars AS (
+    SELECT t.trade_date, t.quantity * t.price_ngn / r.central AS dollars
+    FROM trades AS t
+    LEFT JOIN fx_rate AS r ON r.rate_date = t.trade_date AND r.currency = 'US DOLLAR'
+),
+days AS (
+    SELECT trade_date, sum(dollars) AS dollars
+    FROM in_dollars
+    GROUP BY trade_date
+)
+SELECT trade_date, CAST(dollars AS DECIMAL(12,2)) AS dollars
+FROM days
+WHERE dollars > (SELECT avg(dollars) FROM days)
+ORDER BY trade_date;
+┌────────────┬───────────────┐
+│ trade_date │    dollars    │
+│    date    │ decimal(12,2) │
+├────────────┼───────────────┤
+│ 2026-01-12 │        233.59 │
+│ 2026-01-16 │        227.12 │
+│ 2026-01-23 │        451.95 │
+│ 2026-01-26 │        540.00 │
+│ 2026-01-29 │        178.89 │
+└────────────┴───────────────┘
+
+==== 16.5 Keep the question ====
+
+(questions.sql, Step 9)
+CREATE VIEW trades_in_dollars AS
+SELECT t.trade_id, t.trade_date, t.symbol, t.quantity * t.price_ngn / r.central AS dollars
+FROM trades AS t
+LEFT JOIN fx_rate AS r ON r.rate_date = t.trade_date AND r.currency = 'US DOLLAR';
+
+CREATE VIEW days_in_dollars AS
+SELECT trade_date, count(*) AS trades, CAST(sum(dollars) AS DECIMAL(12,2)) AS dollars
+FROM trades_in_dollars
+GROUP BY trade_date;
+
+SELECT * FROM days_in_dollars ORDER BY dollars DESC NULLS LAST LIMIT 3;
+┌────────────┬────────┬───────────────┐
+│ trade_date │ trades │    dollars    │
+│    date    │ int64  │ decimal(12,2) │
+├────────────┼────────┼───────────────┤
+│ 2026-01-26 │      2 │        540.00 │
+│ 2026-01-23 │      2 │        451.95 │
+│ 2026-01-12 │      2 │        233.59 │
+└────────────┴────────┴───────────────┘
+
+==== 16.6 A row beside its group ====
+
+SELECT trade_id, price_ngn,
+       CAST(avg(price_ngn) OVER () AS DECIMAL(10,2)) AS average
+FROM trades
+WHERE symbol = 'BETAOIL'
+ORDER BY trade_id;
+┌──────────┬───────────────┬───────────────┐
+│ trade_id │   price_ngn   │    average    │
+│ varchar  │ decimal(10,2) │ decimal(10,2) │
+├──────────┼───────────────┼───────────────┤
+│ T-1004   │         97.10 │         97.42 │
+│ T-1008   │         96.90 │         97.42 │
+│ T-1013   │         97.30 │         97.42 │
+│ T-1020   │         97.80 │         97.42 │
+│ T-1024   │         98.00 │         97.42 │
+└──────────┴───────────────┴───────────────┘
+
+SELECT trade_id, symbol, quantity,
+       sum(quantity) OVER (PARTITION BY symbol) AS of_company
+FROM trades
+ORDER BY symbol, trade_id
+LIMIT 9;
+┌──────────┬──────────┬──────────┬────────────┐
+│ trade_id │  symbol  │ quantity │ of_company │
+│ varchar  │ varchar  │  int32   │   int128   │
+├──────────┼──────────┼──────────┼────────────┤
+│ T-1006   │ ALPHACEM │      800 │       5550 │
+│ T-1010   │ ALPHACEM │     2000 │       5550 │
+│ T-1015   │ ALPHACEM │      950 │       5550 │
+│ T-1018   │ ALPHACEM │     1800 │       5550 │
+│ T-1004   │ BETAOIL  │      300 │       2900 │
+│ T-1008   │ BETAOIL  │      300 │       2900 │
+│ T-1013   │ BETAOIL  │      600 │       2900 │
+│ T-1020   │ BETAOIL  │     1000 │       2900 │
+│ T-1024   │ BETAOIL  │      700 │       2900 │
+└──────────┴──────────┴──────────┴────────────┘
+
+==== 16.7 First, second, third ====
+
+WITH clients_trades AS (
+    SELECT client_no, count(*) AS trades FROM trades GROUP BY client_no
+)
+SELECT client_no, trades,
+       row_number() OVER (ORDER BY trades DESC, client_no) AS row_number,
+       rank() OVER (ORDER BY trades DESC) AS rank,
+       dense_rank() OVER (ORDER BY trades DESC) AS dense_rank
+FROM clients_trades
+ORDER BY row_number;
+┌───────────┬────────┬────────────┬───────┬────────────┐
+│ client_no │ trades │ row_number │ rank  │ dense_rank │
+│  varchar  │ int64  │   int64    │ int64 │   int64    │
+├───────────┼────────┼────────────┼───────┼────────────┤
+│ 0004127   │      5 │          1 │     1 │          1 │
+│ 0013350   │      4 │          2 │     2 │          2 │
+│ 0020981   │      4 │          3 │     2 │          2 │
+│ 0031544   │      4 │          4 │     2 │          2 │
+│ 0052216   │      4 │          5 │     2 │          2 │
+│ 0047720   │      3 │          6 │     6 │          3 │
+└───────────┴────────┴────────────┴───────┴────────────┘
+
+SELECT symbol, trade_date, price_ngn
+FROM trades
+WHERE row_number() OVER (PARTITION BY symbol ORDER BY trade_id DESC) = 1;
+Binder Error: WHERE clause cannot contain window functions!
+
+LINE 3: WHERE row_number() OVER (PARTITION BY symbol ORDER BY trade_id...
+              ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+
+WITH placed AS (
+    SELECT symbol, trade_date, price_ngn,
+           row_number() OVER (PARTITION BY symbol ORDER BY trade_id DESC) AS place
+    FROM trades
+)
+SELECT symbol, trade_date, price_ngn
+FROM placed
+WHERE place = 1
+ORDER BY symbol;
+┌────────────┬────────────┬───────────────┐
+│   symbol   │ trade_date │   price_ngn   │
+│  varchar   │    date    │ decimal(10,2) │
+├────────────┼────────────┼───────────────┤
+│ ALPHACEM   │ 2026-01-26 │        418.00 │
+│ BETAOIL    │ 2026-01-30 │         98.00 │
+│ CHIBANK    │ 2026-01-30 │         64.00 │
+│ DELTAFOODS │ 2026-01-29 │         13.00 │
+└────────────┴────────────┴───────────────┘
+
+==== 16.8 The same rate twice ====
+
+SELECT rate_date, currency, count(*) AS times
+FROM published
+GROUP BY rate_date, currency
+HAVING count(*) > 1
+ORDER BY rate_date;
+┌────────────┬─────────────┬───────┐
+│ rate_date  │  currency   │ times │
+│    date    │   varchar   │ int64 │
+├────────────┼─────────────┼───────┤
+│ 2026-04-14 │ SWISS FRANC │     2 │
+│ 2026-05-25 │ EURO        │     2 │
+└────────────┴─────────────┴───────┘
+
+WITH placed AS (
+    SELECT id, rate_date, currency, central,
+           row_number() OVER (PARTITION BY rate_date, currency ORDER BY id DESC) AS place,
+           count(*) OVER (PARTITION BY rate_date, currency) AS times
+    FROM published
+)
+SELECT * FROM placed WHERE times > 1 ORDER BY rate_date, place;
+┌───────┬────────────┬─────────────┬───────────────┬───────┬───────┐
+│  id   │ rate_date  │  currency   │    central    │ place │ times │
+│ int32 │    date    │   varchar   │ decimal(12,4) │ int64 │ int64 │
+├───────┼────────────┼─────────────┼───────────────┼───────┼───────┤
+│ 61540 │ 2026-04-14 │ SWISS FRANC │     1720.8119 │     1 │     2 │
+│ 61539 │ 2026-04-14 │ SWISS FRANC │     1720.8119 │     2 │     2 │
+│ 61913 │ 2026-05-25 │ EURO        │     1754.4258 │     1 │     2 │
+│ 61908 │ 2026-05-25 │ EURO        │     1600.0965 │     2 │     2 │
+└───────┴────────────┴─────────────┴───────────────┴───────┴───────┘
+
+WITH placed AS (
+    SELECT rate_date, currency, central,
+           row_number() OVER (PARTITION BY rate_date, currency ORDER BY id DESC) AS place
+    FROM published
+)
+SELECT rate_date, central
+FROM placed
+WHERE place = 1 AND currency = 'EURO' AND rate_date >= '2026-05-21'
+ORDER BY rate_date;
+┌────────────┬───────────────┐
+│ rate_date  │    central    │
+│    date    │ decimal(12,4) │
+├────────────┼───────────────┤
+│ 2026-05-21 │     1590.1997 │
+│ 2026-05-22 │     1596.4637 │
+│ 2026-05-25 │     1754.4258 │
+│ 2026-05-26 │     1598.7422 │
+│ 2026-05-29 │     1598.5726 │
+└────────────┴───────────────┘
+
+SELECT rate_date, id, currency, central
+FROM published
+WHERE rate_date BETWEEN '2026-05-22' AND '2026-05-26' AND currency <> 'US DOLLAR'
+ORDER BY id;
+┌────────────┬───────┬─────────────┬───────────────┐
+│ rate_date  │  id   │  currency   │    central    │
+│    date    │ int32 │   varchar   │ decimal(12,4) │
+├────────────┼───────┼─────────────┼───────────────┤
+│ 2026-05-22 │ 61895 │ EURO        │     1596.4637 │
+│ 2026-05-22 │ 61900 │ SWISS FRANC │     1750.8697 │
+│ 2026-05-25 │ 61908 │ EURO        │     1600.0965 │
+│ 2026-05-25 │ 61913 │ EURO        │     1754.4258 │
+│ 2026-05-26 │ 61921 │ EURO        │     1598.7422 │
+│ 2026-05-26 │ 61926 │ SWISS FRANC │     1751.0281 │
+└────────────┴───────┴─────────────┴───────────────┘
+
+(questions.sql, Step 19)
+CREATE VIEW rate_once AS
+WITH placed AS (
+    SELECT rate_date, currency, buying, central, selling,
+           row_number() OVER (PARTITION BY rate_date, currency ORDER BY id DESC) AS place,
+           min(central) OVER (PARTITION BY rate_date, currency) AS lowest,
+           max(central) OVER (PARTITION BY rate_date, currency) AS highest
+    FROM published
+)
+SELECT rate_date, currency, buying, central, selling
+FROM placed
+WHERE place = 1 AND lowest = highest;
+
+SELECT (SELECT count(*) FROM published) AS published, count(*) AS kept FROM rate_once;
+┌───────────┬───────┐
+│ published │ kept  │
+│   int64   │ int64 │
+├───────────┼───────┤
+│        25 │    22 │
+└───────────┴───────┘
+
+SELECT rate_date, currency, min(central) AS lowest, max(central) AS highest
+FROM published
+GROUP BY rate_date, currency
+HAVING min(central) <> max(central);
+┌────────────┬──────────┬───────────────┬───────────────┐
+│ rate_date  │ currency │    lowest     │    highest    │
+│    date    │ varchar  │ decimal(12,4) │ decimal(12,4) │
+├────────────┼──────────┼───────────────┼───────────────┤
+│ 2026-05-25 │ EURO     │     1600.0965 │     1754.4258 │
+└────────────┴──────────┴───────────────┴───────────────┘
+
+==== 16.9 The rows before this one ====
+
+WITH dollar AS (
+    SELECT rate_date, central,
+           lag(central) OVER (ORDER BY rate_date) AS day_before
+    FROM fx_rate
+    WHERE currency = 'US DOLLAR'
+)
+SELECT rate_date, central, day_before, central - day_before AS change
+FROM dollar
+WHERE rate_date >= '2026-01-22'
+ORDER BY rate_date;
+┌────────────┬───────────────┬───────────────┬───────────────┐
+│ rate_date  │    central    │  day_before   │    change     │
+│    date    │ decimal(12,4) │ decimal(12,4) │ decimal(13,4) │
+├────────────┼───────────────┼───────────────┼───────────────┤
+│ 2026-01-22 │     1463.0000 │     1461.0000 │        2.0000 │
+│ 2026-01-23 │     1462.0000 │     1463.0000 │       -1.0000 │
+│ 2026-01-26 │     1465.0000 │     1462.0000 │        3.0000 │
+│ 2026-01-27 │     1440.0000 │     1465.0000 │      -25.0000 │
+│ 2026-01-28 │     1442.0000 │     1440.0000 │        2.0000 │
+│ 2026-01-29 │     1438.0000 │     1442.0000 │       -4.0000 │
+│ 2026-01-30 │     1435.0000 │     1438.0000 │       -3.0000 │
+└────────────┴───────────────┴───────────────┴───────────────┘
+
+SELECT trade_id, trade_date, quantity,
+       sum(quantity) OVER (ORDER BY trade_id) AS so_far
+FROM trades
+WHERE symbol = 'DELTAFOODS' AND side = 'BUY'
+ORDER BY trade_id;
+┌──────────┬────────────┬──────────┬────────┐
+│ trade_id │ trade_date │ quantity │ so_far │
+│ varchar  │    date    │  int32   │ int128 │
+├──────────┼────────────┼──────────┼────────┤
+│ T-1001   │ 2026-01-12 │    20000 │  20000 │
+│ T-1003   │ 2026-01-13 │    10000 │  30000 │
+│ T-1007   │ 2026-01-19 │     7500 │  37500 │
+│ T-1011   │ 2026-01-21 │     3000 │  40500 │
+│ T-1014   │ 2026-01-22 │    12000 │  52500 │
+│ T-1019   │ 2026-01-27 │     5000 │  57500 │
+│ T-1021   │ 2026-01-29 │     9000 │  66500 │
+└──────────┴────────────┴──────────┴────────┘
+
+SELECT rate_date, central,
+       CAST(avg(central) OVER last_five AS DECIMAL(12,2)) AS average,
+       count(*) OVER last_five AS rates,
+       min(rate_date) OVER last_five AS since
+FROM fx_rate
+WHERE currency = 'US DOLLAR'
+WINDOW last_five AS (ORDER BY rate_date ROWS BETWEEN 4 PRECEDING AND CURRENT ROW)
+ORDER BY rate_date
+LIMIT 14;
+┌────────────┬───────────────┬───────────────┬───────┬────────────┐
+│ rate_date  │    central    │    average    │ rates │   since    │
+│    date    │ decimal(12,4) │ decimal(12,2) │ int64 │    date    │
+├────────────┼───────────────┼───────────────┼───────┼────────────┤
+│ 2026-01-02 │     1452.0000 │       1452.00 │     1 │ 2026-01-02 │
+│ 2026-01-05 │     1450.0000 │       1451.00 │     2 │ 2026-01-02 │
+│ 2026-01-06 │     1448.5000 │       1450.17 │     3 │ 2026-01-02 │
+│ 2026-01-07 │     1449.0000 │       1449.88 │     4 │ 2026-01-02 │
+│ 2026-01-08 │     1451.0000 │       1450.10 │     5 │ 2026-01-02 │
+│ 2026-01-09 │     1453.5000 │       1450.40 │     5 │ 2026-01-05 │
+│ 2026-01-12 │     1455.0000 │       1451.40 │     5 │ 2026-01-06 │
+│ 2026-01-13 │     1454.0000 │       1452.50 │     5 │ 2026-01-07 │
+│ 2026-01-14 │     1456.5000 │       1454.00 │     5 │ 2026-01-08 │
+│ 2026-01-15 │     1458.0000 │       1455.40 │     5 │ 2026-01-09 │
+│ 2026-01-16 │     1460.0000 │       1456.70 │     5 │ 2026-01-12 │
+│ 2026-01-19 │     1459.0000 │       1457.50 │     5 │ 2026-01-13 │
+│ 2026-01-21 │     1461.0000 │       1458.90 │     5 │ 2026-01-14 │
+│ 2026-01-22 │     1463.0000 │       1460.20 │     5 │ 2026-01-15 │
+└────────────┴───────────────┴───────────────┴───────┴────────────┘
+  14 rows                                               5 columns
+
+==== 16.10 How does the day compare? ====
+
+SELECT trade_date, dollars,
+       CAST(avg(dollars) OVER five_before AS DECIMAL(12,2)) AS average_before,
+       count(dollars) OVER five_before AS days_in_it
+FROM days_in_dollars
+WINDOW five_before AS (ORDER BY trade_date ROWS BETWEEN 5 PRECEDING AND 1 PRECEDING)
+ORDER BY trade_date;
+┌────────────┬───────────────┬────────────────┬────────────┐
+│ trade_date │    dollars    │ average_before │ days_in_it │
+│    date    │ decimal(12,2) │ decimal(12,2)  │   int64    │
+├────────────┼───────────────┼────────────────┼────────────┤
+│ 2026-01-12 │        233.59 │           NULL │          0 │
+│ 2026-01-13 │         86.66 │         233.59 │          1 │
+│ 2026-01-15 │         62.85 │         160.13 │          2 │
+│ 2026-01-16 │        227.12 │         127.70 │          3 │
+│ 2026-01-19 │         84.44 │         152.56 │          4 │
+│ 2026-01-20 │          NULL │         138.93 │          5 │
+│ 2026-01-21 │        132.43 │         115.27 │          4 │
+│ 2026-01-22 │        144.89 │         126.71 │          4 │
+│ 2026-01-23 │        451.95 │         147.22 │          4 │
+│ 2026-01-26 │        540.00 │         203.43 │          4 │
+│ 2026-01-27 │         44.62 │         317.32 │          4 │
+│ 2026-01-28 │         67.82 │         262.78 │          5 │
+│ 2026-01-29 │        178.89 │         249.86 │          5 │
+│ 2026-01-30 │         70.10 │         256.66 │          5 │
+└────────────┴───────────────┴────────────────┴────────────┘
+  14 rows                                        4 columns
+
+==== 16.11 Proving it ====
+
+$ python3 five.py
+20 days. Largest difference: 0.000000
+
+$ python3 -m pytest -q
+......                                                                   [100%]
+6 passed
+
+==== Break it on purpose ====
+
+SELECT rate_date,
+       CAST(avg(central) OVER (ORDER BY rate_date ROWS BETWEEN 4 PRECEDING AND CURRENT ROW)
+            AS DECIMAL(12,2)) AS average
+FROM fx_rate
+WHERE currency = 'US DOLLAR' AND rate_date >= '2026-01-19'
+ORDER BY rate_date
+LIMIT 5;
+┌────────────┬───────────────┐
+│ rate_date  │    average    │
+│    date    │ decimal(12,2) │
+├────────────┼───────────────┤
+│ 2026-01-19 │       1459.00 │
+│ 2026-01-21 │       1460.00 │
+│ 2026-01-22 │       1461.00 │
+│ 2026-01-23 │       1461.25 │
+│ 2026-01-26 │       1462.00 │
+└────────────┴───────────────┘
+
+WITH averages AS (
+    SELECT rate_date,
+           CAST(avg(central) OVER (ORDER BY rate_date ROWS BETWEEN 4 PRECEDING AND CURRENT ROW)
+                AS DECIMAL(12,2)) AS average
+    FROM fx_rate
+    WHERE currency = 'US DOLLAR'
+)
+SELECT rate_date, average FROM averages
+WHERE rate_date >= '2026-01-19'
+ORDER BY rate_date
+LIMIT 5;
+┌────────────┬───────────────┐
+│ rate_date  │    average    │
+│    date    │ decimal(12,2) │
+├────────────┼───────────────┤
+│ 2026-01-19 │       1457.50 │
+│ 2026-01-21 │       1458.90 │
+│ 2026-01-22 │       1460.20 │
+│ 2026-01-23 │       1461.00 │
+│ 2026-01-26 │       1462.00 │
+└────────────┴───────────────┘
+
+SELECT trade_id, trade_date, quantity,
+       sum(quantity) OVER (ORDER BY trade_date) AS so_far
+FROM trades
+ORDER BY trade_id
+LIMIT 6;
+┌──────────┬────────────┬──────────┬────────┐
+│ trade_id │ trade_date │ quantity │ so_far │
+│ varchar  │    date    │  int32   │ int128 │
+├──────────┼────────────┼──────────┼────────┤
+│ T-1001   │ 2026-01-12 │    20000 │  21500 │
+│ T-1002   │ 2026-01-12 │     1500 │  21500 │
+│ T-1003   │ 2026-01-13 │    10000 │  31500 │
+│ T-1004   │ 2026-01-15 │      300 │  36800 │
+│ T-1005   │ 2026-01-15 │     5000 │  36800 │
+│ T-1006   │ 2026-01-16 │      800 │  37600 │
+└──────────┴────────────┴──────────┴────────┘
+
+WITH dollar AS (
+    SELECT rate_date, central, lead(central) OVER (ORDER BY rate_date) AS day_after
+    FROM fx_rate
+    WHERE currency = 'US DOLLAR'
+)
+SELECT rate_date, central, day_after,
+       CASE WHEN day_after > central THEN 'BUY' ELSE 'WAIT' END AS advice
+FROM dollar
+WHERE rate_date BETWEEN '2026-01-22' AND '2026-01-28'
+ORDER BY rate_date;
+┌────────────┬───────────────┬───────────────┬─────────┐
+│ rate_date  │    central    │   day_after   │ advice  │
+│    date    │ decimal(12,4) │ decimal(12,4) │ varchar │
+├────────────┼───────────────┼───────────────┼─────────┤
+│ 2026-01-22 │     1463.0000 │     1462.0000 │ WAIT    │
+│ 2026-01-23 │     1462.0000 │     1465.0000 │ BUY     │
+│ 2026-01-26 │     1465.0000 │     1440.0000 │ WAIT    │
+│ 2026-01-27 │     1440.0000 │     1442.0000 │ BUY     │
+│ 2026-01-28 │     1442.0000 │     1438.0000 │ WAIT    │
+└────────────┴───────────────┴───────────────┴─────────┘
+
+==== Lab 16, Part B ====
+
+WITH placed AS (
+    SELECT client_no, trade_id, symbol, quantity * price_ngn AS naira,
+           row_number() OVER (PARTITION BY client_no ORDER BY quantity * price_ngn DESC, trade_id) AS place
+    FROM trades
+)
+SELECT client_no, trade_id, symbol, naira
+FROM placed
+WHERE place = 1
+ORDER BY client_no;
+┌───────────┬──────────┬──────────┬───────────────┐
+│ client_no │ trade_id │  symbol  │     naira     │
+│  varchar  │ varchar  │ varchar  │ decimal(18,2) │
+├───────────┼──────────┼──────────┼───────────────┤
+│ 0004127   │ T-1010   │ ALPHACEM │     830400.00 │
+│ 0013350   │ T-1012   │ CHIBANK  │     155375.00 │
+│ 0020981   │ T-1006   │ ALPHACEM │     331600.00 │
+│ 0031544   │ T-1015   │ ALPHACEM │     396150.00 │
+│ 0047720   │ T-1009   │ CHIBANK  │      74400.00 │
+│ 0052216   │ T-1018   │ ALPHACEM │     752400.00 │
+└───────────┴──────────┴──────────┴───────────────┘
+
+SELECT trade_id, trade_date, price_ngn,
+       price_ngn - lag(price_ngn) OVER (ORDER BY trade_date, trade_id) AS change
+FROM trades
+WHERE symbol = 'CHIBANK'
+ORDER BY trade_date, trade_id;
+┌──────────┬────────────┬───────────────┬───────────────┐
+│ trade_id │ trade_date │   price_ngn   │    change     │
+│ varchar  │    date    │ decimal(10,2) │ decimal(11,2) │
+├──────────┼────────────┼───────────────┼───────────────┤
+│ T-1002   │ 2026-01-12 │         61.25 │          NULL │
+│ T-1009   │ 2026-01-20 │         62.00 │          0.75 │
+│ T-1012   │ 2026-01-21 │         62.15 │          0.15 │
+│ T-1016   │ 2026-01-23 │         63.00 │          0.85 │
+│ T-1022   │ 2026-01-29 │         63.75 │          0.75 │
+│ T-1023   │ 2026-01-30 │         64.00 │          0.25 │
+└──────────┴────────────┴───────────────┴───────────────┘
+
+WITH compared AS (
+    SELECT trade_date, dollars,
+           avg(dollars) OVER five_before AS average_before,
+           count(dollars) OVER five_before AS days_in_it
+    FROM days_in_dollars
+    WINDOW five_before AS (ORDER BY trade_date ROWS BETWEEN 5 PRECEDING AND 1 PRECEDING)
+)
+SELECT trade_date, dollars, CAST(average_before AS DECIMAL(12,2)) AS average_before, days_in_it
+FROM compared
+WHERE dollars > 2 * average_before
+ORDER BY trade_date;
+┌────────────┬───────────────┬────────────────┬────────────┐
+│ trade_date │    dollars    │ average_before │ days_in_it │
+│    date    │ decimal(12,2) │ decimal(12,2)  │   int64    │
+├────────────┼───────────────┼────────────────┼────────────┤
+│ 2026-01-23 │        451.95 │         147.22 │          4 │
+│ 2026-01-26 │        540.00 │         203.43 │          4 │
+└────────────┴───────────────┴────────────────┴────────────┘
+
+==== Second reading ====
+
+SELECT t.trade_id, t.symbol, t.price_ngn
+FROM trades AS t
+WHERE t.symbol IN ('BETAOIL', 'CHIBANK')
+  AND t.price_ngn > (SELECT avg(o.price_ngn) FROM trades AS o WHERE o.symbol = t.symbol)
+ORDER BY t.symbol, t.trade_id;
+┌──────────┬─────────┬───────────────┐
+│ trade_id │ symbol  │   price_ngn   │
+│ varchar  │ varchar │ decimal(10,2) │
+├──────────┼─────────┼───────────────┤
+│ T-1020   │ BETAOIL │         97.80 │
+│ T-1024   │ BETAOIL │         98.00 │
+│ T-1016   │ CHIBANK │         63.00 │
+│ T-1022   │ CHIBANK │         63.75 │
+│ T-1023   │ CHIBANK │         64.00 │
+└──────────┴─────────┴───────────────┘
+
+WITH RECURSIVE calendar AS (
+    SELECT DATE '2026-01-12' AS day
+    UNION ALL
+    SELECT day + 1 FROM calendar WHERE day < DATE '2026-01-30'
+)
+SELECT c.day,
+       (SELECT count(*) FROM trades AS t WHERE t.trade_date = c.day) AS trades,
+       r.central
+FROM calendar AS c
+LEFT JOIN fx_rate AS r ON r.rate_date = c.day AND r.currency = 'US DOLLAR'
+WHERE isodow(c.day) <= 5
+ORDER BY c.day
+LIMIT 8;
+┌────────────┬────────┬───────────────┐
+│    day     │ trades │    central    │
+│    date    │ int64  │ decimal(12,4) │
+├────────────┼────────┼───────────────┤
+│ 2026-01-12 │      2 │     1455.0000 │
+│ 2026-01-13 │      1 │     1454.0000 │
+│ 2026-01-14 │      0 │     1456.5000 │
+│ 2026-01-15 │      2 │     1458.0000 │
+│ 2026-01-16 │      1 │     1460.0000 │
+│ 2026-01-19 │      2 │     1459.0000 │
+│ 2026-01-20 │      2 │          NULL │
+│ 2026-01-21 │      2 │     1461.0000 │
+└────────────┴────────┴───────────────┘
+

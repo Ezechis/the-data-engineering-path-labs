@@ -1,0 +1,5 @@
+from decimal import Decimal
+total = Decimal("1591.85") + Decimal("1592.40") + Decimal("1596.75")
+total
+total / 3
+(total / 3).quantize(Decimal("0.0001"))

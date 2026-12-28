@@ -1,0 +1,271 @@
+==== 9.1 The report that never stops ====
+
+$ python3 quiet_average.py data/bad_rates.csv; echo $?
+POUNDS STERLING  1890.15
+US DOLLAR        1546.78
+YUAN/RENMINBI    211.16
+0
+
+$ cat data/bad_rates.csv
+rate_date,currency,buying,central,selling
+2025-01-13,US DOLLAR,1545.70,1546.20,1546.70
+2025-01-13,POUNDS STERLING,1886.80,1887.40,1888.00
+2025-01-13,EURO,"1,591.33","1,591.85","1,592.37"
+2025-01-13,YUAN/RENMINBI,210.95,211.02
+2025-01-14,US DOLLAR,1546.85,1547.35,1547.85
+2025-01-14,POUNDS STERLING,1889.35,1889.95,1890.55
+2025-01-14,EURO,"1,591.88","1,592.40","1,592.92"
+2025-01-14,YUAN/RENMINBI,211.03,211.10,211.17
+2025-01-15,US DOLLAR,1547.70,n/a,1548.70
+2025-01-15,POUNDS STERLING,1893.70,1893.10,1892.50
+2025-01-15,EURO,"1,596.23","1,596.75","1,597.27"
+2025-01-15,YUAN/RENMINBI,211.28,211.35,211.42
+
+==== 9.3 Exact money, real dates ====
+
+>>> 0.10 + 0.20
+0.30000000000000004
+>>> 0.10 + 0.20 == 0.30
+False
+>>> from decimal import Decimal
+>>> Decimal("0.10") + Decimal("0.20")
+Decimal('0.30')
+>>> Decimal("0.10") + Decimal("0.20") == Decimal("0.30")
+True
+>>> Decimal("1546.20")
+Decimal('1546.20')
+>>> Decimal(1546.20)
+Decimal('1546.200000000000045474735088646411895751953125')
+
+>>> from decimal import Decimal
+>>> total = Decimal("1591.85") + Decimal("1592.40") + Decimal("1596.75")
+>>> total
+Decimal('4781.00')
+>>> total / 3
+Decimal('1593.666666666666666666666667')
+>>> (total / 3).quantize(Decimal("0.0001"))
+Decimal('1593.6667')
+
+>>> "14/12/2024" < "13/01/2025"
+False
+>>> from datetime import date
+>>> date(2024, 12, 14) < date(2025, 1, 13)
+True
+>>> monday = date.fromisoformat("2025-01-13")
+>>> monday
+datetime.date(2025, 1, 13)
+>>> monday.strftime("%A %d %B %Y")
+'Monday 13 January 2025'
+>>> date(2025, 1, 15) - monday
+datetime.timedelta(days=2)
+
+==== 9.4 A row with a shape ====
+
+>>> from datetime import date
+>>> from decimal import Decimal
+>>> from ratesparser import RateRow
+>>> row = RateRow(date(2025, 1, 15), "US DOLLAR", Decimal("1547.70"), Decimal("1548.20"), Decimal("1548.70"))
+>>> row.currency
+'US DOLLAR'
+>>> row.selling - row.buying
+Decimal('1.00')
+>>> row.rate_date.strftime("%A")
+'Wednesday'
+>>> row.buying <= row.central <= row.selling
+True
+
+==== 9.5 Refuse, and say why ====
+
+$ python3 one_rate.py; echo $?
+Reading the rate
+Traceback (most recent call last):
+  File "one_rate.py", line 4, in <module>
+    print(Decimal("n/a"))
+          ^^^^^^^^^^^^^^
+decimal.InvalidOperation: [<class 'decimal.ConversionSyntax'>]
+1
+
+>>> from decimal import Decimal, InvalidOperation
+>>> for text in ["1548.20", "n/a"]:
+...     try:
+...         print(Decimal(text))
+...     except InvalidOperation:
+...         print(repr(text), "is not a number")
+...
+1548.20
+'n/a' is not a number
+
+==== 9.6 A whole file ====
+
+>>> with open("data/cbn_sample_excel.csv", encoding="utf-8") as file:
+...     file.readline()
+...
+'\ufeffrate_date,currency,buying,central,selling\n'
+>>> with open("data/cbn_sample_excel.csv", encoding="utf-8-sig") as file:
+...     file.readline()
+...
+'rate_date,currency,buying,central,selling\n'
+
+$ python3 -m ratesparser data/cbn_sample.csv; echo $?
+EURO             3 rates, average 1593.6667
+POUNDS STERLING  3 rates, average 1890.1500
+US DOLLAR        3 rates, average 1547.2500
+YUAN/RENMINBI    3 rates, average 211.1333
+0
+
+$ python3 -m ratesparser data/cbn_sample_excel.csv
+EURO             3 rates, average 1593.6667
+POUNDS STERLING  3 rates, average 1890.1500
+US DOLLAR        3 rates, average 1547.2500
+YUAN/RENMINBI    3 rates, average 211.1333
+
+$ python3 -m ratesparser data/bad_rates.csv; echo $?
+ERROR: bad_rates.csv line 4: buying '1,591.33' is not a number
+1
+
+==== 9.7 A package ====
+
+$ python3 -m ratesparser data/cbn_sample.csv --currency "us dollar"
+US DOLLAR        3 rates, average 1547.2500
+
+$ python3 -m ratesparser data/cbn_sample.csv --currency naira; echo $?
+ERROR: there are no rates for NAIRA in this file. It has EURO, POUNDS STERLING, US DOLLAR, YUAN/RENMINBI
+1
+
+$ python3 list_problems.py data/bad_rates.csv; echo $?
+line 4: buying '1,591.33' is not a number
+line 5: expected 5 fields, found 4
+line 8: buying '1,591.88' is not a number
+line 10: central 'n/a' is not a number
+line 11: buying 1893.70, central 1893.10 and selling 1892.50 are not in rising order
+line 12: buying '1,596.23' is not a number
+6 of 12 rows cannot be trusted
+1
+
+==== 9.9 Tests ====
+
+$ python3 -m pytest -q
+..................                                                       [100%]
+18 passed
+
+(In nano, in ratesparser/summary.py: change sum(rates) / len(rates) to sum(rates[:2]) / 2)
+
+$ python3 -m pytest -q --tb=short
+.F................                                                       [100%]
+=================================== FAILURES ===================================
+_______________________ test_the_average_uses_every_rate _______________________
+tests/test_ratesparser.py:40: in test_the_average_uses_every_rate
+    assert average(rates) == Decimal("1547.25")
+E   AssertionError: assert Decimal('1546.7750') == Decimal('1547.25')
+E    +  where Decimal('1546.7750') = average([Decimal('1546.20'), Decimal('1547.35'), Decimal('1548.20')])
+E    +  and   Decimal('1547.25') = Decimal('1547.25')
+=========================== short test summary info ============================
+FAILED tests/test_ratesparser.py::test_the_average_uses_every_rate
+1 failed, 17 passed
+
+==== 9.10 Messages for the night ====
+
+$ python3 -m ratesparser data/cbn_sample.csv --verbose > averages.txt
+INFO ratesparser.parse: read 12 rows from cbn_sample.csv
+
+$ cat averages.txt
+EURO             3 rates, average 1593.6667
+POUNDS STERLING  3 rates, average 1890.1500
+US DOLLAR        3 rates, average 1547.2500
+YUAN/RENMINBI    3 rates, average 211.1333
+
+==== Lab 9, Part B. A rule of your own ====
+
+(Write the test, in tests/test_duplicates.py)
+
+$ python3 -m pytest -q --tb=no
+F..................                                                      [100%]
+=========================== short test summary info ============================
+FAILED tests/test_duplicates.py::test_the_same_currency_twice_in_a_day_is_refused
+1 failed, 18 passed
+
+(Write the rule, in ratesparser/parse.py)
+
+$ python3 -m pytest -q
+...................                                                      [100%]
+19 passed
+
+==== Break it on purpose ====
+
+(Mistake 1. Go through a float)
+
+$ python3 -m pytest -q --tb=no
+F..FFF............                                                       [100%]
+=========================== short test summary info ============================
+FAILED tests/test_ratesparser.py::test_a_good_row_becomes_exact_values
+FAILED tests/test_ratesparser.py::test_a_bad_number_is_refused[n/a]
+FAILED tests/test_ratesparser.py::test_a_bad_number_is_refused[1,547.70]
+FAILED tests/test_ratesparser.py::test_a_bad_number_is_refused[]
+4 failed, 14 passed
+
+$ python3 -m ratesparser data/cbn_sample.csv --currency euro
+EURO             3 rates, average 1593.6667
+
+(Mistake 2. Forget the mark at the front of the file)
+
+$ python3 -m pytest -q --tb=no
+..F...............                                                       [100%]
+=========================== short test summary info ============================
+FAILED tests/test_ratesparser.py::test_a_file_saved_by_a_spreadsheet_gives_the_same_rows
+1 failed, 17 passed
+
+$ python3 -m ratesparser data/cbn_sample_excel.csv
+ERROR: cbn_sample_excel.csv line 1: the headings are ['\ufeffrate_date', 'currency', 'buying', 'central', 'selling'], expected ['rate_date', 'currency', 'buying', 'central', 'selling']
+
+(Mistake 3. Pass over what is wrong)
+
+$ python3 -m ratesparser data/bad_rates.csv; echo $?
+POUNDS STERLING  2 rates, average 1888.6750
+US DOLLAR        2 rates, average 1546.7750
+YUAN/RENMINBI    2 rates, average 211.2250
+0
+
+$ python3 -m pytest -q --tb=no
+...FFFFFFFFFF.....                                                       [100%]
+=========================== short test summary info ============================
+FAILED tests/test_ratesparser.py::test_a_bad_number_is_refused[n/a]
+FAILED tests/test_ratesparser.py::test_a_bad_number_is_refused[1,547.70]
+FAILED tests/test_ratesparser.py::test_a_bad_number_is_refused[]
+FAILED tests/test_ratesparser.py::test_a_bad_number_is_refused[-5]
+FAILED tests/test_ratesparser.py::test_a_bad_number_is_refused[0]
+FAILED tests/test_ratesparser.py::test_a_bad_number_is_refused[NaN]
+FAILED tests/test_ratesparser.py::test_a_bad_number_is_refused[Infinity]
+FAILED tests/test_ratesparser.py::test_a_missing_field_is_refused
+FAILED tests/test_ratesparser.py::test_rates_in_the_wrong_order_are_refused
+FAILED tests/test_ratesparser.py::test_a_date_written_another_way_is_refused
+10 failed, 8 passed
+
+==== Second reading A. Why a float cannot keep 0.1 ====
+
+>>> f"{0.5:.25f}"
+'0.5000000000000000000000000'
+>>> f"{0.1:.25f}"
+'0.1000000000000000055511151'
+>>> total = 0.0
+>>> for count in range(1000):
+...     total = total + 0.10
+...
+>>> total
+99.9999999999986
+>>> from decimal import Decimal
+>>> total = Decimal("0")
+>>> for count in range(1000):
+...     total = total + Decimal("0.10")
+...
+>>> total
+Decimal('100.00')
+
+==== Second reading B. Which way to round a half ====
+
+>>> from decimal import Decimal, ROUND_HALF_EVEN, ROUND_HALF_UP
+>>> kobo = Decimal("0.01")
+>>> [str(Decimal(text).quantize(kobo, ROUND_HALF_UP)) for text in ["0.125", "0.135", "0.145", "0.155"]]
+['0.13', '0.14', '0.15', '0.16']
+>>> [str(Decimal(text).quantize(kobo, ROUND_HALF_EVEN)) for text in ["0.125", "0.135", "0.145", "0.155"]]
+['0.12', '0.14', '0.14', '0.16']
+

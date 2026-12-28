@@ -1,0 +1,10 @@
+{
+  "what": "The closing prices that Lagoon Brokers sends every evening. One line is one share on one day",
+  "agreed": "by e-mail with Lagoon Brokers, on 27 February 2026",
+  "columns": {
+    "day": {"type": "DATE"},
+    "symbol": {"type": "VARCHAR", "looks_like": "[A-Z]{3,12}"},
+    "close": {"type": "DECIMAL(12,2)"},
+    "volume": {"type": "BIGINT"}
+  }
+}

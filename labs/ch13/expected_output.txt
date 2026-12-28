@@ -1,0 +1,444 @@
+==== 13.1 Twelve orders out of fourteen ====
+
+SELECT count(*) AS orders FROM orders;
+┌────────┐
+│ orders │
+│ int64  │
+├────────┤
+│     14 │
+└────────┘
+
+SELECT count(*) AS financial
+FROM orders AS o
+JOIN securities AS s ON s.symbol = o.symbol
+WHERE s.sector = 'Financial services';
+┌───────────┐
+│ financial │
+│   int64   │
+├───────────┤
+│         4 │
+└───────────┘
+
+SELECT count(*) AS other
+FROM orders AS o
+JOIN securities AS s ON s.symbol = o.symbol
+WHERE s.sector <> 'Financial services';
+┌───────┐
+│ other │
+│ int64 │
+├───────┤
+│     8 │
+└───────┘
+
+==== 13.3 A question with three answers ====
+
+SELECT symbol, sector, sector <> 'Financial services' AS is_other
+FROM securities
+ORDER BY symbol;
+┌────────────┬────────────────────┬──────────┐
+│   symbol   │       sector       │ is_other │
+│  varchar   │      varchar       │ boolean  │
+├────────────┼────────────────────┼──────────┤
+│ ALPHACEM   │ Industrial goods   │ true     │
+│ BETAOIL    │ Oil and gas        │ true     │
+│ CHIBANK    │ Financial services │ false    │
+│ DELTAFOODS │ Consumer goods     │ true     │
+│ GREENAGRO  │ NULL               │ NULL     │
+└────────────┴────────────────────┴──────────┘
+
+SELECT o.order_id, o.client_no, o.symbol, o.quantity
+FROM orders AS o
+JOIN securities AS s ON s.symbol = o.symbol
+WHERE s.sector IS NULL
+ORDER BY o.order_id;
+┌──────────┬───────────┬───────────┬──────────┐
+│ order_id │ client_no │  symbol   │ quantity │
+│ varchar  │  varchar  │  varchar  │  int32   │
+├──────────┼───────────┼───────────┼──────────┤
+│ O-510    │ 0046190   │ GREENAGRO │     2000 │
+│ O-512    │ 0004127   │ GREENAGRO │     5000 │
+└──────────┴───────────┴───────────┴──────────┘
+
+==== 13.4 AND, OR and NOT ====
+
+SELECT order_id, symbol, quantity
+FROM orders
+WHERE symbol = 'DELTAFOODS' OR symbol = 'CHIBANK' AND quantity >= 5000
+ORDER BY order_id;
+┌──────────┬────────────┬──────────┐
+│ order_id │   symbol   │ quantity │
+│ varchar  │  varchar   │  int32   │
+├──────────┼────────────┼──────────┤
+│ O-501    │ DELTAFOODS │     3000 │
+│ O-503    │ DELTAFOODS │     5000 │
+│ O-506    │ DELTAFOODS │     9000 │
+│ O-513    │ DELTAFOODS │     4000 │
+└──────────┴────────────┴──────────┘
+
+SELECT order_id, symbol, quantity
+FROM orders
+WHERE (symbol = 'DELTAFOODS' OR symbol = 'CHIBANK') AND quantity >= 5000
+ORDER BY order_id;
+┌──────────┬────────────┬──────────┐
+│ order_id │   symbol   │ quantity │
+│ varchar  │  varchar   │  int32   │
+├──────────┼────────────┼──────────┤
+│ O-503    │ DELTAFOODS │     5000 │
+│ O-506    │ DELTAFOODS │     9000 │
+└──────────┴────────────┴──────────┘
+
+SELECT count(*) AS above_60 FROM orders WHERE limit_ngn > 60;
+┌──────────┐
+│ above_60 │
+│  int64   │
+├──────────┤
+│        4 │
+└──────────┘
+
+SELECT count(*) AS not_above_60 FROM orders WHERE NOT (limit_ngn > 60);
+┌──────────────┐
+│ not_above_60 │
+│    int64     │
+├──────────────┤
+│            5 │
+└──────────────┘
+
+SELECT count(*) AS no_limit FROM orders WHERE limit_ngn IS NULL;
+┌──────────┐
+│ no_limit │
+│  int64   │
+├──────────┤
+│        5 │
+└──────────┘
+
+==== 13.5 Lists, ranges and patterns ====
+
+SELECT order_id, symbol, quantity
+FROM orders
+WHERE symbol IN ('BETAOIL', 'GREENAGRO')
+ORDER BY order_id;
+┌──────────┬───────────┬──────────┐
+│ order_id │  symbol   │ quantity │
+│ varchar  │  varchar  │  int32   │
+├──────────┼───────────┼──────────┤
+│ O-505    │ BETAOIL   │     1000 │
+│ O-509    │ BETAOIL   │      700 │
+│ O-510    │ GREENAGRO │     2000 │
+│ O-512    │ GREENAGRO │     5000 │
+│ O-514    │ BETAOIL   │      400 │
+└──────────┴───────────┴──────────┘
+
+SELECT order_id, quantity
+FROM orders
+WHERE quantity BETWEEN 1000 AND 2000
+ORDER BY quantity, order_id;
+┌──────────┬──────────┐
+│ order_id │ quantity │
+│ varchar  │  int32   │
+├──────────┼──────────┤
+│ O-504    │     1000 │
+│ O-505    │     1000 │
+│ O-511    │     1000 │
+│ O-502    │     1800 │
+│ O-510    │     2000 │
+└──────────┴──────────┘
+
+SELECT order_id, note FROM orders WHERE note LIKE 'Ring back%' ORDER BY order_id;
+┌──────────┬──────────────────────────────┐
+│ order_id │             note             │
+│ varchar  │           varchar            │
+├──────────┼──────────────────────────────┤
+│ O-504    │ Ring back if the price falls │
+│ O-514    │ Ring back after 2            │
+└──────────┴──────────────────────────────┘
+
+SELECT order_id, note FROM orders WHERE note ILIKE '%ring back%' ORDER BY order_id;
+┌──────────┬──────────────────────────────┐
+│ order_id │             note             │
+│ varchar  │           varchar            │
+├──────────┼──────────────────────────────┤
+│ O-504    │ Ring back if the price falls │
+│ O-508    │ Client will ring back        │
+│ O-514    │ Ring back after 2            │
+└──────────┴──────────────────────────────┘
+
+SELECT count(*) AS orders FROM orders WHERE order_id LIKE 'O-50_';
+┌────────┐
+│ orders │
+│ int64  │
+├────────┤
+│      9 │
+└────────┘
+
+==== 13.6 What does this blank mean? ====
+
+SELECT count(*) AS orders, count(limit_ngn) AS limits, count(channel) AS channels, count(note) AS notes
+FROM orders;
+┌────────┬────────┬──────────┬───────┐
+│ orders │ limits │ channels │ notes │
+│ int64  │ int64  │  int64   │ int64 │
+├────────┼────────┼──────────┼───────┤
+│     14 │      9 │       12 │     5 │
+└────────┴────────┴──────────┴───────┘
+
+SELECT order_id, coalesce(channel, 'not recorded') AS channel
+FROM orders
+WHERE symbol = 'CHIBANK'
+ORDER BY order_id;
+┌──────────┬──────────────┐
+│ order_id │   channel    │
+│ varchar  │   varchar    │
+├──────────┼──────────────┤
+│ O-504    │ not recorded │
+│ O-507    │ APP          │
+│ O-508    │ PHONE        │
+│ O-511    │ APP          │
+└──────────┴──────────────┘
+
+SELECT order_id, quantity, limit_ngn, coalesce(limit_ngn, 0) AS pays_up_to
+FROM orders
+WHERE symbol = 'BETAOIL' AND side = 'BUY'
+ORDER BY pays_up_to;
+┌──────────┬──────────┬───────────────┬───────────────┐
+│ order_id │ quantity │   limit_ngn   │  pays_up_to   │
+│ varchar  │  int32   │ decimal(10,2) │ decimal(12,2) │
+├──────────┼──────────┼───────────────┼───────────────┤
+│ O-505    │     1000 │          NULL │          0.00 │
+│ O-514    │      400 │         98.50 │         98.50 │
+└──────────┴──────────┴───────────────┴───────────────┘
+
+SELECT nullif('n/a', 'n/a') AS first_box, nullif('APP', 'n/a') AS second_box;
+┌───────────┬────────────┐
+│ first_box │ second_box │
+│  varchar  │  varchar   │
+├───────────┼────────────┤
+│ NULL      │ APP        │
+└───────────┴────────────┘
+
+==== 13.7 A place for every row ====
+
+SELECT symbol, sector,
+       CASE WHEN sector = 'Financial services' THEN 'Financial'
+            WHEN sector IS NULL THEN 'Not decided yet'
+            ELSE 'Other'
+       END AS kind
+FROM securities
+ORDER BY symbol;
+┌────────────┬────────────────────┬─────────────────┐
+│   symbol   │       sector       │      kind       │
+│  varchar   │      varchar       │     varchar     │
+├────────────┼────────────────────┼─────────────────┤
+│ ALPHACEM   │ Industrial goods   │ Other           │
+│ BETAOIL    │ Oil and gas        │ Other           │
+│ CHIBANK    │ Financial services │ Financial       │
+│ DELTAFOODS │ Consumer goods     │ Other           │
+│ GREENAGRO  │ NULL               │ Not decided yet │
+└────────────┴────────────────────┴─────────────────┘
+
+SELECT CASE WHEN s.sector = 'Financial services' THEN 'Financial'
+            WHEN s.sector IS NULL THEN 'Not decided yet'
+            ELSE 'Other'
+       END AS kind,
+       o.order_id, o.symbol
+FROM orders AS o
+JOIN securities AS s ON s.symbol = o.symbol
+ORDER BY kind, o.order_id;
+┌─────────────────┬──────────┬────────────┐
+│      kind       │ order_id │   symbol   │
+│     varchar     │ varchar  │  varchar   │
+├─────────────────┼──────────┼────────────┤
+│ Financial       │ O-504    │ CHIBANK    │
+│ Financial       │ O-507    │ CHIBANK    │
+│ Financial       │ O-508    │ CHIBANK    │
+│ Financial       │ O-511    │ CHIBANK    │
+│ Not decided yet │ O-510    │ GREENAGRO  │
+│ Not decided yet │ O-512    │ GREENAGRO  │
+│ Other           │ O-501    │ DELTAFOODS │
+│ Other           │ O-502    │ ALPHACEM   │
+│ Other           │ O-503    │ DELTAFOODS │
+│ Other           │ O-505    │ BETAOIL    │
+│ Other           │ O-506    │ DELTAFOODS │
+│ Other           │ O-509    │ BETAOIL    │
+│ Other           │ O-513    │ DELTAFOODS │
+│ Other           │ O-514    │ BETAOIL    │
+└─────────────────┴──────────┴────────────┘
+  14 rows                       3 columns
+
+SELECT count(*) AS not_financial
+FROM orders AS o
+JOIN securities AS s ON s.symbol = o.symbol
+WHERE s.sector IS DISTINCT FROM 'Financial services';
+┌───────────────┐
+│ not_financial │
+│     int64     │
+├───────────────┤
+│            10 │
+└───────────────┘
+
+==== 13.8 A list with a blank in it ====
+
+SELECT symbol, sector
+FROM securities
+WHERE sector NOT IN ('Oil and gas', 'Consumer goods')
+ORDER BY symbol;
+┌──────────┬────────────────────┐
+│  symbol  │       sector       │
+│ varchar  │      varchar       │
+├──────────┼────────────────────┤
+│ ALPHACEM │ Industrial goods   │
+│ CHIBANK  │ Financial services │
+└──────────┴────────────────────┘
+
+SELECT symbol, sector
+FROM securities
+WHERE sector NOT IN ('Oil and gas', NULL)
+ORDER BY symbol;
+┌─────────┬─────────┐
+│ symbol  │ sector  │
+│ varchar │ varchar │
+└─────────┴─────────┘
+       0 rows      
+
+==== 13.9 Proving it ====
+
+$ python3 roll_call.py
+s.sector = 'Financial services' {'yes': 4, 'no': 8, 'cannot say': 2, 'all': 14}
+o.limit_ngn > 60 {'yes': 4, 'no': 5, 'cannot say': 5, 'all': 14}
+o.quantity > 1000 {'yes': 8, 'no': 6, 'cannot say': 0, 'all': 14}
+
+$ python3 -m pytest -q
+..........                                                               [100%]
+10 passed
+
+==== Break it on purpose ====
+
+SELECT symbol,
+       CASE WHEN sector = 'Financial services' THEN 'Financial' ELSE 'Other' END AS kind
+FROM securities
+ORDER BY symbol;
+┌────────────┬───────────┐
+│   symbol   │   kind    │
+│  varchar   │  varchar  │
+├────────────┼───────────┤
+│ ALPHACEM   │ Other     │
+│ BETAOIL    │ Other     │
+│ CHIBANK    │ Financial │
+│ DELTAFOODS │ Other     │
+│ GREENAGRO  │ Other     │
+└────────────┴───────────┘
+
+SELECT order_id, quantity,
+       CASE WHEN quantity >= 5000 THEN 'Large' WHEN quantity >= 1000 THEN 'Medium' END AS size
+FROM orders
+WHERE symbol = 'BETAOIL' OR symbol = 'CHIBANK'
+ORDER BY order_id;
+┌──────────┬──────────┬─────────┐
+│ order_id │ quantity │  size   │
+│ varchar  │  int32   │ varchar │
+├──────────┼──────────┼─────────┤
+│ O-504    │     1000 │ Medium  │
+│ O-505    │     1000 │ Medium  │
+│ O-507    │     2200 │ Medium  │
+│ O-508    │      500 │ NULL    │
+│ O-509    │      700 │ NULL    │
+│ O-511    │     1000 │ Medium  │
+│ O-514    │      400 │ NULL    │
+└──────────┴──────────┴─────────┘
+
+SELECT order_id, quantity,
+       CASE WHEN quantity >= 1000 THEN 'Medium' WHEN quantity >= 5000 THEN 'Large' ELSE 'Small' END AS size
+FROM orders
+WHERE symbol = 'DELTAFOODS'
+ORDER BY order_id;
+┌──────────┬──────────┬─────────┐
+│ order_id │ quantity │  size   │
+│ varchar  │  int32   │ varchar │
+├──────────┼──────────┼─────────┤
+│ O-501    │     3000 │ Medium  │
+│ O-503    │     5000 │ Medium  │
+│ O-506    │     9000 │ Medium  │
+│ O-513    │     4000 │ Medium  │
+└──────────┴──────────┴─────────┘
+
+SELECT count(*) AS found FROM orders WHERE channel = '';
+┌───────┐
+│ found │
+│ int64 │
+├───────┤
+│     0 │
+└───────┘
+
+==== Lab 13, Part B ====
+
+SELECT order_id, client_no, quantity, limit_ngn
+FROM orders
+WHERE symbol = 'BETAOIL'
+  AND side = 'BUY'
+  AND (limit_ngn >= 98 OR limit_ngn IS NULL)
+ORDER BY order_id;
+┌──────────┬───────────┬──────────┬───────────────┐
+│ order_id │ client_no │ quantity │   limit_ngn   │
+│ varchar  │  varchar  │  int32   │ decimal(10,2) │
+├──────────┼───────────┼──────────┼───────────────┤
+│ O-505    │ 0013350   │     1000 │          NULL │
+│ O-514    │ 0020981   │      400 │         98.50 │
+└──────────┴───────────┴──────────┴───────────────┘
+
+SELECT count(*) AS not_urgent
+FROM orders
+WHERE note IS NULL OR note NOT ILIKE '%urgent%';
+┌────────────┐
+│ not_urgent │
+│   int64    │
+├────────────┤
+│         12 │
+└────────────┘
+
+SELECT client_no, name,
+       CASE risk_profile WHEN 1 THEN 'Cautious' WHEN 2 THEN 'Balanced' WHEN 3 THEN 'Adventurous' END AS profile
+FROM clients
+ORDER BY client_no;
+┌───────────┬─────────────────────────┬─────────────┐
+│ client_no │          name           │   profile   │
+│  varchar  │         varchar         │   varchar   │
+├───────────┼─────────────────────────┼─────────────┤
+│ 0004127   │ Adaeze Obi              │ Balanced    │
+│ 0013350   │ Kola Bello              │ Adventurous │
+│ 0020981   │ Harmattan Logistics Ltd │ Cautious    │
+│ 0031544   │ Halima Yusuf            │ Balanced    │
+│ 0046190   │ Ibrahim Sani            │ Cautious    │
+│ 0047720   │ Tamuno Briggs           │ Adventurous │
+│ 0052216   │ Kola Bello              │ Balanced    │
+│ 0060214   │ Ifeoma Udo              │ Cautious    │
+│ 0087201   │ Efe Okoh                │ Adventurous │
+└───────────┴─────────────────────────┴─────────────┘
+
+==== Second reading A ====
+
+SELECT NULL > 0 AS is_above_zero, NOT (NULL > 0) AS is_not_above_zero;
+┌───────────────┬───────────────────┐
+│ is_above_zero │ is_not_above_zero │
+│    boolean    │      boolean      │
+├───────────────┼───────────────────┤
+│ NULL          │ NULL              │
+└───────────────┴───────────────────┘
+
+SELECT a, b, a AND b AS a_and_b, a OR b AS a_or_b
+FROM (VALUES (true), (false), (NULL)) AS x (a),
+     (VALUES (true), (false), (NULL)) AS y (b)
+ORDER BY a DESC NULLS LAST, b DESC NULLS LAST;
+┌─────────┬─────────┬─────────┬─────────┐
+│    a    │    b    │ a_and_b │ a_or_b  │
+│ boolean │ boolean │ boolean │ boolean │
+├─────────┼─────────┼─────────┼─────────┤
+│ true    │ true    │ true    │ true    │
+│ true    │ false   │ false   │ true    │
+│ true    │ NULL    │ NULL    │ true    │
+│ false   │ true    │ false   │ true    │
+│ false   │ false   │ false   │ false   │
+│ false   │ NULL    │ false   │ NULL    │
+│ NULL    │ true    │ NULL    │ true    │
+│ NULL    │ false   │ false   │ NULL    │
+│ NULL    │ NULL    │ NULL    │ NULL    │
+└─────────┴─────────┴─────────┴─────────┘
+

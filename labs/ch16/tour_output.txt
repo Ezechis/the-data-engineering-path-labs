@@ -1,0 +1,110 @@
+==== Lab 16, Part C. The whole list, each rate once, and how a day compares ====
+
+$ LAB=~/the-data-engineering-path-labs/labs/ch16
+
+$ cd ~/naija-markets
+
+$ source .venv/bin/activate
+
+(.venv) $ git switch -c compare
+Switched to a new branch 'compare'
+
+(.venv) $ cp $LAB/project/{published,history,views}.sql sql/
+
+(.venv) $ cp $LAB/project/make_db.sh .
+
+(.venv) $ cp $LAB/project/rates_that_disagree.sql checks/
+
+(.venv) $ cp $LAB/project/{dollar_five,days_compared}.sql reports/
+
+(.venv) $ cp $LAB/project/test_views.py tests/
+
+(.venv) $ bash make_db.sh
+made work/markets.duckdb
+
+(.venv) $ duckdb work/markets.duckdb -c "SELECT count(*) AS published, (SELECT count(*) FROM rate_once) AS kept FROM published"
+┌───────────┬───────┐
+│ published │ kept  │
+│   int64   │ int64 │
+├───────────┼───────┤
+│     63034 │ 62840 │
+└───────────┴───────┘
+
+(.venv) $ duckdb work/markets.duckdb < checks/rates_that_disagree.sql | head -n 12
+┌────────────┬────────────────────┬───────┬───────────────┬───────────────┐
+│ rate_date  │      currency      │ times │    lowest     │    highest    │
+│    date    │      varchar       │ int64 │ decimal(12,4) │ decimal(12,4) │
+├────────────┼────────────────────┼───────┼───────────────┼───────────────┤
+│ 2026-05-25 │ EURO               │     2 │     1600.0965 │     1754.4258 │
+│ 2026-05-04 │ CFA                │     2 │        2.4464 │     1888.5116 │
+│ 2026-02-24 │ DANISH KRONA       │     2 │      213.5611 │     1861.8685 │
+│ 2026-02-12 │ SOUTH AFRICAN RAND │     2 │       85.4923 │      368.3760 │
+│ 2025-11-27 │ CFA                │     2 │        2.5357 │     1958.9501 │
+│ 2025-11-24 │ POUNDS STERLING    │     2 │     1677.5953 │     1906.9331 │
+│ 2025-11-24 │ YEN                │     2 │        2.5474 │        9.2623 │
+│ 2025-10-17 │ YUAN/RENMINBI      │     2 │       84.7811 │      206.9967 │
+
+(.venv) $ duckdb work/markets.duckdb < reports/dollar_five.sql
+┌────────────┬───────────────┬───────────────┬───────┬────────────┐
+│ rate_date  │    central    │    average    │ rates │   since    │
+│    date    │ decimal(12,4) │ decimal(12,2) │ int64 │    date    │
+├────────────┼───────────────┼───────────────┼───────┼────────────┤
+│ 2026-01-12 │     1420.9581 │       1419.83 │     5 │ 2026-01-06 │
+│ 2026-01-13 │     1419.1585 │       1419.95 │     5 │ 2026-01-07 │
+│ 2026-01-14 │     1419.5375 │       1420.31 │     5 │ 2026-01-08 │
+│ 2026-01-15 │     1418.7844 │       1420.22 │     5 │ 2026-01-09 │
+│ 2026-01-16 │     1417.4483 │       1419.18 │     5 │ 2026-01-12 │
+│ 2026-01-19 │     1419.7814 │       1418.94 │     5 │ 2026-01-13 │
+│ 2026-01-20 │     1418.8452 │       1418.88 │     5 │ 2026-01-14 │
+│ 2026-01-21 │     1420.1920 │       1419.01 │     5 │ 2026-01-15 │
+│ 2026-01-22 │     1421.5703 │       1419.57 │     5 │ 2026-01-16 │
+│ 2026-01-23 │     1421.1265 │       1420.30 │     5 │ 2026-01-19 │
+│ 2026-01-26 │     1418.4522 │       1420.04 │     5 │ 2026-01-20 │
+│ 2026-01-27 │     1400.7209 │       1416.41 │     5 │ 2026-01-21 │
+│ 2026-01-28 │     1399.9768 │       1412.37 │     5 │ 2026-01-22 │
+│ 2026-01-29 │     1396.4909 │       1407.35 │     5 │ 2026-01-23 │
+│ 2026-01-30 │     1386.0532 │       1400.34 │     5 │ 2026-01-26 │
+└────────────┴───────────────┴───────────────┴───────┴────────────┘
+  15 rows                                               5 columns
+
+(.venv) $ duckdb work/markets.duckdb < reports/days_compared.sql
+┌────────────┬───────────────┬────────────────┬────────────┐
+│ trade_date │    dollars    │ average_before │ days_in_it │
+│    date    │ decimal(12,2) │ decimal(12,2)  │   int64    │
+├────────────┼───────────────┼────────────────┼────────────┤
+│ 2026-01-12 │        239.19 │           NULL │          0 │
+│ 2026-01-13 │         88.79 │         239.19 │          1 │
+│ 2026-01-15 │         64.58 │         163.99 │          2 │
+│ 2026-01-16 │        233.94 │         130.85 │          3 │
+│ 2026-01-19 │         86.77 │         156.63 │          4 │
+│ 2026-01-20 │        637.70 │         142.65 │          5 │
+│ 2026-01-21 │        136.23 │         222.36 │          5 │
+│ 2026-01-22 │        149.12 │         231.84 │          5 │
+│ 2026-01-23 │        464.95 │         248.75 │          5 │
+│ 2026-01-26 │        557.72 │         294.95 │          5 │
+│ 2026-01-27 │         45.87 │         389.14 │          5 │
+│ 2026-01-28 │         69.86 │         270.78 │          5 │
+│ 2026-01-29 │        184.21 │         257.50 │          5 │
+│ 2026-01-30 │         72.58 │         264.52 │          5 │
+└────────────┴───────────────┴────────────────┴────────────┘
+  14 rows                                        4 columns
+
+(.venv) $ python -m pytest -q
+.................................................                        [100%]
+49 passed in 8.31s
+
+(.venv) $ git add checks make_db.sh reports sql tests
+
+(.venv) $ git commit -q -m "Keep each rate once, and compare a day with the five before it"
+
+(.venv) $ git switch main
+Switched to branch 'main'
+
+(.venv) $ git merge -q compare
+
+(.venv) $ git branch -d compare
+Deleted branch compare (was a2eccd5).
+
+(.venv) $ git log --oneline -1
+a2eccd5 (HEAD -> main) Keep each rate once, and compare a day with the five before it
+

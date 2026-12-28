@@ -1,0 +1,425 @@
+==== 17.1 Three counts of the same month ====
+
+SELECT count(*) AS orders
+FROM orders
+WHERE placed_at BETWEEN '2026-01-01' AND '2026-01-31';
+┌────────┐
+│ orders │
+│ int64  │
+├────────┤
+│     10 │
+└────────┘
+
+SELECT order_id, placed_at
+FROM orders
+WHERE placed_at >= '2026-01-30'
+ORDER BY placed_at;
+┌──────────┬─────────────────────┐
+│ order_id │      placed_at      │
+│ varchar  │      timestamp      │
+├──────────┼─────────────────────┤
+│ O-508    │ 2026-01-30 08:30:00 │
+│ O-509    │ 2026-01-30 09:15:00 │
+│ O-510    │ 2026-01-30 15:48:00 │
+│ O-511    │ 2026-01-31 09:22:00 │
+│ O-512    │ 2026-01-31 18:05:00 │
+│ O-513    │ 2026-01-31 23:30:00 │
+│ O-514    │ 2026-02-02 07:10:00 │
+└──────────┴─────────────────────┘
+
+SELECT CAST('2026-01-31' AS TIMESTAMP) AS the_31st;
+┌─────────────────────┐
+│      the_31st       │
+│      timestamp      │
+├─────────────────────┤
+│ 2026-01-31 00:00:00 │
+└─────────────────────┘
+
+==== 17.2 The night you leave ====
+
+SELECT count(*) AS orders
+FROM orders
+WHERE placed_at >= '2026-01-01' AND placed_at < '2026-02-01';
+┌────────┐
+│ orders │
+│ int64  │
+├────────┤
+│     13 │
+└────────┘
+
+==== 17.3 Days and moments ====
+
+SELECT DATE '2026-01-30' - DATE '2026-01-12' AS days_between,
+       DATE '2026-01-29' + 2 AS two_days_later,
+       TIMESTAMP '2026-01-31 18:05' - TIMESTAMP '2026-01-31 09:22' AS time_between;
+┌──────────────┬────────────────┬──────────────┐
+│ days_between │ two_days_later │ time_between │
+│    int64     │      date      │   interval   │
+├──────────────┼────────────────┼──────────────┤
+│           18 │ 2026-01-31     │ 08:43:00     │
+└──────────────┴────────────────┴──────────────┘
+
+SELECT CAST(DATE '2026-01-31' + INTERVAL 1 MONTH AS DATE) AS one_month,
+       CAST(DATE '2026-01-31' + INTERVAL 1 MONTH + INTERVAL 1 MONTH AS DATE) AS one_and_one,
+       CAST(DATE '2026-01-31' + INTERVAL 2 MONTH AS DATE) AS two_months;
+┌────────────┬─────────────┬────────────┐
+│ one_month  │ one_and_one │ two_months │
+│    date    │    date     │    date    │
+├────────────┼─────────────┼────────────┤
+│ 2026-02-28 │ 2026-03-28  │ 2026-03-31 │
+└────────────┴─────────────┴────────────┘
+
+==== 17.4 Weeks and months ====
+
+SELECT CAST(date_trunc('week', trade_date) AS DATE) AS week_begins,
+       count(*) AS trades,
+       sum(quantity * price_ngn) AS naira
+FROM trades
+GROUP BY week_begins
+ORDER BY week_begins;
+┌─────────────┬────────┬───────────────┐
+│ week_begins │ trades │     naira     │
+│    date     │ int64  │ decimal(38,2) │
+├─────────────┼────────┼───────────────┤
+│ 2026-01-12  │      6 │     889105.00 │
+│ 2026-01-19  │     10 │    2094200.00 │
+│ 2026-01-26  │      8 │    1311000.00 │
+└─────────────┴────────┴───────────────┘
+
+SELECT day, dayname(day) AS name, year(day) AS year, week(day) AS week, isoyear(day) AS year_of_week
+FROM (VALUES (DATE '2025-12-28'), (DATE '2025-12-29'), (DATE '2025-12-31'), (DATE '2026-01-02')) AS days (day);
+┌────────────┬───────────┬───────┬───────┬──────────────┐
+│    day     │   name    │ year  │ week  │ year_of_week │
+│    date    │  varchar  │ int64 │ int64 │    int64     │
+├────────────┼───────────┼───────┼───────┼──────────────┤
+│ 2025-12-28 │ Sunday    │  2025 │    52 │         2025 │
+│ 2025-12-29 │ Monday    │  2025 │     1 │         2026 │
+│ 2025-12-31 │ Wednesday │  2025 │     1 │         2026 │
+│ 2026-01-02 │ Friday    │  2026 │     1 │         2026 │
+└────────────┴───────────┴───────┴───────┴──────────────┘
+
+==== 17.5 Whose midnight? ====
+
+SELECT order_id, placed_at AS server_clock,
+       placed_at AT TIME ZONE 'UTC' AT TIME ZONE 'Africa/Lagos' AS in_lagos
+FROM orders
+WHERE placed_at >= '2026-01-31'
+ORDER BY placed_at;
+┌──────────┬─────────────────────┬─────────────────────┐
+│ order_id │    server_clock     │      in_lagos       │
+│ varchar  │      timestamp      │      timestamp      │
+├──────────┼─────────────────────┼─────────────────────┤
+│ O-511    │ 2026-01-31 09:22:00 │ 2026-01-31 10:22:00 │
+│ O-512    │ 2026-01-31 18:05:00 │ 2026-01-31 19:05:00 │
+│ O-513    │ 2026-01-31 23:30:00 │ 2026-02-01 00:30:00 │
+│ O-514    │ 2026-02-02 07:10:00 │ 2026-02-02 08:10:00 │
+└──────────┴─────────────────────┴─────────────────────┘
+
+WITH local AS (
+    SELECT placed_at AT TIME ZONE 'UTC' AT TIME ZONE 'Africa/Lagos' AS in_lagos FROM orders
+)
+SELECT count(*) AS orders
+FROM local
+WHERE in_lagos >= '2026-01-01' AND in_lagos < '2026-02-01';
+┌────────┐
+│ orders │
+│ int64  │
+├────────┤
+│     12 │
+└────────┘
+
+==== 17.6 Text that looks the same ====
+
+SELECT currency, count(*) AS rates
+FROM old_rates
+WHERE rate_date BETWEEN '2012-08-06' AND '2012-08-08'
+GROUP BY currency
+ORDER BY currency;
+┌───────────────┬───────┐
+│   currency    │ rates │
+│    varchar    │ int64 │
+├───────────────┼───────┤
+│ DANISH KRONER │     3 │
+│ EURO          │     1 │
+│ EURO\t        │     1 │
+│ EURO          │     1 │
+│ SDR           │     1 │
+│ SDR           │     2 │
+│ SWISS FRANC   │     2 │
+│ SWISS FRANC\t │     1 │
+│ US DOLLAR     │     3 │
+│ YEN           │     3 │
+└───────────────┴───────┘
+  10 rows     2 columns
+
+SELECT id, rate_date, '[' || currency || ']' AS in_brackets, length(currency) AS letters
+FROM old_rates
+WHERE currency LIKE 'EURO%'
+ORDER BY rate_date;
+┌───────┬────────────┬─────────────┬─────────┐
+│  id   │ rate_date  │ in_brackets │ letters │
+│ int32 │    date    │   varchar   │  int64  │
+├───────┼────────────┼─────────────┼─────────┤
+│ 21624 │ 2012-08-06 │ [EURO ]     │       5 │
+│ 21656 │ 2012-08-07 │ [EURO\t]    │       5 │
+│ 21681 │ 2012-08-08 │ [EURO]      │       4 │
+└───────┴────────────┴─────────────┴─────────┘
+
+SELECT trim(currency, ' ' || chr(9)) AS currency, count(*) AS rates
+FROM old_rates
+WHERE rate_date BETWEEN '2012-08-06' AND '2012-08-08'
+GROUP BY ALL
+ORDER BY ALL;
+┌───────────────┬───────┐
+│   currency    │ rates │
+│    varchar    │ int64 │
+├───────────────┼───────┤
+│ DANISH KRONER │     3 │
+│ EURO          │     3 │
+│ SDR           │     3 │
+│ SWISS FRANC   │     3 │
+│ US DOLLAR     │     3 │
+│ YEN           │     3 │
+└───────────────┴───────┘
+
+==== 17.7 From text to a value ====
+
+SELECT * FROM old_sheet ORDER BY line;
+┌───────┬────────────┬─────────────┬──────────┬─────────┐
+│ line  │    day     │   symbol    │ quantity │  price  │
+│ int32 │  varchar   │   varchar   │ varchar  │ varchar │
+├───────┼────────────┼─────────────┼──────────┼─────────┤
+│     1 │ 07/01/2025 │ DELTAFOODS  │ 1,500    │ 12.40   │
+│     2 │ 13/01/2025 │ betaoil     │ 300      │ 97.10   │
+│     3 │ 31/01/2025 │  CHIBANK    │ 2 000    │ 61,25   │
+│     4 │ 03/02/2025 │ DELTA FOODS │ 900      │ 12.45   │
+│     5 │ 30/02/2025 │ CHIBANK     │ 500      │ 61.90   │
+│     6 │ 08/02/2025 │ BETAOIL     │ n/a      │ 96.80   │
+└───────┴────────────┴─────────────┴──────────┴─────────┘
+
+SELECT line, CAST(day AS DATE) AS day FROM old_sheet;
+Conversion Error: invalid date field format: "07/01/2025", expected format is (YYYY-MM-DD) when casting from source column day
+
+LINE 1: SELECT line, CAST(day AS DATE) AS day FROM old_sheet;
+                     ^^^^^^^^^^^^^^^^^
+
+SELECT line, day,
+       CAST(try_strptime(day, '%d/%m/%Y') AS DATE) AS day_first,
+       CAST(try_strptime(day, '%m/%d/%Y') AS DATE) AS month_first
+FROM old_sheet
+ORDER BY line;
+┌───────┬────────────┬────────────┬─────────────┐
+│ line  │    day     │ day_first  │ month_first │
+│ int32 │  varchar   │    date    │    date     │
+├───────┼────────────┼────────────┼─────────────┤
+│     1 │ 07/01/2025 │ 2025-01-07 │ 2025-07-01  │
+│     2 │ 13/01/2025 │ 2025-01-13 │ NULL        │
+│     3 │ 31/01/2025 │ 2025-01-31 │ NULL        │
+│     4 │ 03/02/2025 │ 2025-02-03 │ 2025-03-02  │
+│     5 │ 30/02/2025 │ NULL       │ NULL        │
+│     6 │ 08/02/2025 │ 2025-02-08 │ 2025-08-02  │
+└───────┴────────────┴────────────┴─────────────┘
+
+(questions.sql, Step 17)
+CREATE VIEW sheet_read AS
+SELECT line,
+       CAST(try_strptime(day, '%d/%m/%Y') AS DATE) AS day,
+       upper(replace(symbol, ' ', '')) AS symbol,
+       TRY_CAST(replace(replace(quantity, ',', ''), ' ', '') AS INTEGER) AS quantity,
+       TRY_CAST(replace(price, ',', '.') AS DECIMAL(10,2)) AS price
+FROM old_sheet;
+
+SELECT * FROM sheet_read ORDER BY line;
+┌───────┬────────────┬────────────┬──────────┬───────────────┐
+│ line  │    day     │   symbol   │ quantity │     price     │
+│ int32 │    date    │  varchar   │  int32   │ decimal(10,2) │
+├───────┼────────────┼────────────┼──────────┼───────────────┤
+│     1 │ 2025-01-07 │ DELTAFOODS │     1500 │         12.40 │
+│     2 │ 2025-01-13 │ BETAOIL    │      300 │         97.10 │
+│     3 │ 2025-01-31 │ CHIBANK    │     2000 │         61.25 │
+│     4 │ 2025-02-03 │ DELTAFOODS │      900 │         12.45 │
+│     5 │ NULL       │ CHIBANK    │      500 │         61.90 │
+│     6 │ 2025-02-08 │ BETAOIL    │     NULL │         96.80 │
+└───────┴────────────┴────────────┴──────────┴───────────────┘
+
+SELECT s.line, s.day AS written_day, r.day, s.quantity AS written_quantity, r.quantity
+FROM old_sheet AS s
+JOIN sheet_read AS r ON r.line = s.line
+WHERE r.day IS NULL OR r.quantity IS NULL OR r.price IS NULL;
+┌───────┬─────────────┬────────────┬──────────────────┬──────────┐
+│ line  │ written_day │    day     │ written_quantity │ quantity │
+│ int32 │   varchar   │    date    │     varchar      │  int32   │
+├───────┼─────────────┼────────────┼──────────────────┼──────────┤
+│     5 │ 30/02/2025  │ NULL       │ 500              │      500 │
+│     6 │ 08/02/2025  │ 2025-02-08 │ n/a              │     NULL │
+└───────┴─────────────┴────────────┴──────────────────┴──────────┘
+
+==== 17.8 Numbers ====
+
+SELECT 7 / 2 AS divided, 7 // 2 AS whole_times,
+       0.1 + 0.2 AS exact, CAST(0.1 AS DOUBLE) + CAST(0.2 AS DOUBLE) AS nearly;
+┌─────────┬─────────────┬──────────────┬─────────────────────┐
+│ divided │ whole_times │    exact     │       nearly        │
+│ double  │    int32    │ decimal(3,1) │       double        │
+├─────────┼─────────────┼──────────────┼─────────────────────┤
+│     3.5 │           3 │          0.3 │ 0.30000000000000004 │
+└─────────┴─────────────┴──────────────┴─────────────────────┘
+
+WITH beside AS (
+    SELECT rate_date, trim(currency, ' ' || chr(9)) AS currency, central,
+           lag(central) OVER (PARTITION BY trim(currency, ' ' || chr(9)) ORDER BY rate_date) AS before,
+           lead(central) OVER (PARTITION BY trim(currency, ' ' || chr(9)) ORDER BY rate_date) AS after
+    FROM old_rates
+)
+SELECT rate_date, currency, before, central, after
+FROM beside
+WHERE (central > 1.5 * before AND central > 1.5 * after)
+   OR (central < before / 1.5 AND central < after / 1.5)
+ORDER BY rate_date;
+┌────────────┬─────────────────┬───────────────┬───────────────┬───────────────┐
+│ rate_date  │    currency     │    before     │    central    │     after     │
+│    date    │     varchar     │ decimal(12,4) │ decimal(12,4) │ decimal(12,4) │
+├────────────┼─────────────────┼───────────────┼───────────────┼───────────────┤
+│ 2003-10-30 │ POUNDS STERLING │      224.5792 │  2248433.0000 │      223.4967 │
+│ 2003-12-09 │ US DOLLAR       │      136.8000 │     1376.8000 │      136.6300 │
+│ 2007-08-28 │ US DOLLAR       │      124.5200 │       74.5200 │      124.4500 │
+└────────────┴─────────────────┴───────────────┴───────────────┴───────────────┘
+
+==== 17.9 Say it once ====
+
+(questions.sql, Step 21)
+CREATE VIEW orders_lagos AS
+WITH local AS (
+    SELECT *, placed_at AT TIME ZONE 'UTC' AT TIME ZONE 'Africa/Lagos' AS in_lagos FROM orders
+)
+SELECT order_id, client_no, symbol, side, quantity, in_lagos,
+       CAST(in_lagos AS DATE) AS day,
+       CAST(date_trunc('month', in_lagos) AS DATE) AS month
+FROM local;
+
+SELECT month, count(*) AS orders FROM orders_lagos GROUP BY month ORDER BY month;
+┌────────────┬────────┐
+│   month    │ orders │
+│    date    │ int64  │
+├────────────┼────────┤
+│ 2026-01-01 │     12 │
+│ 2026-02-01 │      2 │
+└────────────┴────────┘
+
+==== 17.10 Proving it ====
+
+$ python3 -m pytest -q
+......                                                                   [100%]
+6 passed
+
+==== Break it on purpose ====
+
+SELECT line, day FROM old_sheet ORDER BY day;
+┌───────┬────────────┐
+│ line  │    day     │
+│ int32 │  varchar   │
+├───────┼────────────┤
+│     4 │ 03/02/2025 │
+│     1 │ 07/01/2025 │
+│     6 │ 08/02/2025 │
+│     2 │ 13/01/2025 │
+│     5 │ 30/02/2025 │
+│     3 │ 31/01/2025 │
+└───────┴────────────┘
+
+SELECT max(quantity) AS largest FROM old_sheet WHERE quantity <> 'n/a';
+┌─────────┐
+│ largest │
+│ varchar │
+├─────────┤
+│ 900     │
+└─────────┘
+
+SELECT sum(TRY_CAST(quantity AS INTEGER)) AS shares FROM old_sheet;
+┌────────┐
+│ shares │
+│ int128 │
+├────────┤
+│   1700 │
+└────────┘
+
+SELECT year(day) || '-W' || week(day) AS label, count(*) AS days
+FROM (SELECT CAST(range AS DATE) AS day FROM range(DATE '2025-12-22', DATE '2026-01-05', INTERVAL 1 DAY))
+GROUP BY label
+ORDER BY label;
+┌──────────┬───────┐
+│  label   │ days  │
+│ varchar  │ int64 │
+├──────────┼───────┤
+│ 2025-W1  │     3 │
+│ 2025-W52 │     7 │
+│ 2026-W1  │     4 │
+└──────────┴───────┘
+
+==== Lab 17, Part B ====
+
+SELECT day, count(*) AS orders
+FROM orders_lagos
+WHERE day >= '2026-01-29'
+GROUP BY day
+ORDER BY day;
+┌────────────┬────────┐
+│    day     │ orders │
+│    date    │ int64  │
+├────────────┼────────┤
+│ 2026-01-29 │      2 │
+│ 2026-01-30 │      3 │
+│ 2026-01-31 │      2 │
+│ 2026-02-01 │      1 │
+│ 2026-02-02 │      1 │
+└────────────┴────────┘
+
+SELECT order_id, placed_at, placed_at - lag(placed_at) OVER (ORDER BY placed_at) AS since_the_last
+FROM orders
+WHERE placed_at >= '2026-01-29'
+ORDER BY placed_at;
+┌──────────┬─────────────────────┬────────────────┐
+│ order_id │      placed_at      │ since_the_last │
+│ varchar  │      timestamp      │    interval    │
+├──────────┼─────────────────────┼────────────────┤
+│ O-506    │ 2026-01-29 08:03:00 │ NULL           │
+│ O-507    │ 2026-01-29 10:31:00 │ 02:28:00       │
+│ O-508    │ 2026-01-30 08:30:00 │ 21:59:00       │
+│ O-509    │ 2026-01-30 09:15:00 │ 00:45:00       │
+│ O-510    │ 2026-01-30 15:48:00 │ 06:33:00       │
+│ O-511    │ 2026-01-31 09:22:00 │ 17:34:00       │
+│ O-512    │ 2026-01-31 18:05:00 │ 08:43:00       │
+│ O-513    │ 2026-01-31 23:30:00 │ 05:25:00       │
+│ O-514    │ 2026-02-02 07:10:00 │ 1 day 07:40:00 │
+└──────────┴─────────────────────┴────────────────┘
+
+SELECT CAST(replace(replace('₦1,250,000.50', '₦', ''), ',', '') AS DECIMAL(12,2)) AS amount;
+┌───────────────┐
+│    amount     │
+│ decimal(12,2) │
+├───────────────┤
+│    1250000.50 │
+└───────────────┘
+
+==== Second reading ====
+
+SELECT count(*) AS clients,
+       count(*) FILTER (WHERE regexp_full_match(client_no, '[0-9]{7}')) AS seven_digits
+FROM clients;
+┌─────────┬──────────────┐
+│ clients │ seven_digits │
+│  int64  │    int64     │
+├─────────┼──────────────┤
+│       9 │            9 │
+└─────────┴──────────────┘
+
+SELECT order_id, note, regexp_extract(note, '[0-9]+') AS number
+FROM orders
+WHERE regexp_matches(note, '[0-9]');
+┌──────────┬───────────────────┬─────────┐
+│ order_id │       note        │ number  │
+│ varchar  │      varchar      │ varchar │
+├──────────┼───────────────────┼─────────┤
+│ O-514    │ Ring back after 2 │ 2       │
+└──────────┴───────────────────┴─────────┘
+

@@ -1,0 +1,119 @@
+==== Lab 14, Part C. A month of real rates, and every trade in dollars ====
+
+$ LAB=~/the-data-engineering-path-labs/labs/ch14
+
+$ cd ~/naija-markets
+
+$ source .venv/bin/activate
+
+(.venv) $ git switch -c dollars
+Switched to a new branch 'dollars'
+
+(.venv) $ cp $LAB/project/cbn_history.py src/
+
+(.venv) $ cp $LAB/project/history.sql sql/
+
+(.venv) $ cp $LAB/project/make_db.sh .
+
+(.venv) $ cp $LAB/project/days_without_rate.sql checks/
+
+(.venv) $ mkdir -p reports
+
+(.venv) $ cp $LAB/project/trades_in_dollars.sql reports/
+
+(.venv) $ cp $LAB/project/test_dollars.py tests/
+
+(.venv) $ python src/cbn_history.py
+saved raw/cbn_history.json: 6149 days, from 2001-12-10 to 2026-12-24
+
+(.venv) $ ls -sh raw/cbn_history.json
+7.9M raw/cbn_history.json
+
+(.venv) $ bash make_db.sh
+made work/markets.duckdb
+
+(.venv) $ duckdb work/markets.duckdb < checks/days_without_rate.sql
+┌────────────┐
+│ trade_date │
+│    date    │
+└────────────┘
+    0 rows
+
+(.venv) $ sed "s/US DOLLAR/UAE DIRHAM/" checks/days_without_rate.sql | duckdb work/markets.duckdb
+┌────────────┐
+│ trade_date │
+│    date    │
+├────────────┤
+│ 2026-01-12 │
+│ 2026-01-13 │
+│ 2026-01-15 │
+│ 2026-01-16 │
+│ 2026-01-19 │
+│ 2026-01-20 │
+│ 2026-01-21 │
+│ 2026-01-26 │
+│ 2026-01-27 │
+│ 2026-01-28 │
+│ 2026-01-29 │
+└────────────┘
+   11 rows
+
+(.venv) $ duckdb work/markets.duckdb < reports/trades_in_dollars.sql
+┌──────────┬────────────┬───────────────┬──────────────────┬───────────────┐
+│ trade_id │ trade_date │     naira     │ naira_per_dollar │    dollars    │
+│ varchar  │    date    │ decimal(12,2) │  decimal(12,4)   │ decimal(12,2) │
+├──────────┼────────────┼───────────────┼──────────────────┼───────────────┤
+│ T-1001   │ 2026-01-12 │     248000.00 │        1420.9581 │        174.53 │
+│ T-1002   │ 2026-01-12 │      91875.00 │        1420.9581 │         64.66 │
+│ T-1003   │ 2026-01-13 │     126000.00 │        1419.1585 │         88.79 │
+│ T-1004   │ 2026-01-15 │      29130.00 │        1418.7844 │         20.53 │
+│ T-1005   │ 2026-01-15 │      62500.00 │        1418.7844 │         44.05 │
+│ T-1006   │ 2026-01-16 │     331600.00 │        1417.4483 │        233.94 │
+│ T-1007   │ 2026-01-19 │      94125.00 │        1419.7814 │         66.30 │
+│ T-1008   │ 2026-01-19 │      29070.00 │        1419.7814 │         20.47 │
+│ T-1009   │ 2026-01-20 │      74400.00 │        1418.8452 │         52.44 │
+│ T-1010   │ 2026-01-20 │     830400.00 │        1418.8452 │        585.26 │
+│ T-1011   │ 2026-01-21 │      38100.00 │        1420.1920 │         26.83 │
+│ T-1012   │ 2026-01-21 │     155375.00 │        1420.1920 │        109.40 │
+│ T-1013   │ 2026-01-22 │      58380.00 │        1421.5703 │         41.07 │
+│ T-1014   │ 2026-01-22 │     153600.00 │        1421.5703 │        108.05 │
+│ T-1015   │ 2026-01-23 │     396150.00 │        1421.1265 │        278.76 │
+│ T-1016   │ 2026-01-23 │     264600.00 │        1421.1265 │        186.19 │
+│ T-1017   │ 2026-01-26 │      38700.00 │        1418.4522 │         27.28 │
+│ T-1018   │ 2026-01-26 │     752400.00 │        1418.4522 │        530.44 │
+│ T-1019   │ 2026-01-27 │      64250.00 │        1400.7209 │         45.87 │
+│ T-1020   │ 2026-01-28 │      97800.00 │        1399.9768 │         69.86 │
+│ T-1021   │ 2026-01-29 │     117000.00 │        1396.4909 │         83.78 │
+│ T-1022   │ 2026-01-29 │     140250.00 │        1396.4909 │        100.43 │
+│ T-1023   │ 2026-01-30 │      32000.00 │        1386.0532 │         23.09 │
+│ T-1024   │ 2026-01-30 │      68600.00 │        1386.0532 │         49.49 │
+└──────────┴────────────┴───────────────┴──────────────────┴───────────────┘
+  24 rows                                                        5 columns
+
+(.venv) $ python -m pytest -q
+..............................................                           [100%]
+46 passed in 6.52s
+
+(.venv) $ git status --short
+ M make_db.sh
+?? checks/days_without_rate.sql
+?? reports/
+?? sql/history.sql
+?? src/cbn_history.py
+?? tests/test_dollars.py
+
+(.venv) $ git add checks make_db.sh reports sql src tests
+
+(.venv) $ git commit -q -m "Put every trade beside the dollar rate of its day"
+
+(.venv) $ git switch main
+Switched to branch 'main'
+
+(.venv) $ git merge -q dollars
+
+(.venv) $ git branch -d dollars
+Deleted branch dollars (was 28af6b3).
+
+(.venv) $ git log --oneline -1
+28af6b3 (HEAD -> main) Put every trade beside the dollar rate of its day
+

@@ -1,0 +1,15 @@
+currency = "US DOLLAR"
+currency
+print(currency)
+len(currency)
+currency.lower()
+type(currency)
+type(100)
+type(1548.20)
+1548.20 > 1500
+type(1548.20 > 1500)
+"1546.20" + "1547.35"
+float("1546.20") + float("1547.35")
+rate = 1548.20
+f"One {currency} costs {rate} naira"
+f"One {currency} costs {rate:.2f} naira"

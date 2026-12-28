@@ -1,0 +1,114 @@
+==== 7.3 Set Git up, once ====
+
+$ git --version
+git version 2.43.0
+
+$ git config --global user.name "Ada Okafor"
+
+$ git config --global user.email "ada@example.com"
+
+$ git config --global init.defaultBranch main
+
+$ git config --global core.editor nano
+
+$ git config user.name
+Ada Okafor
+
+$ mkdir -p ~/practice/rate-page
+
+$ cd ~/practice/rate-page
+
+$ cp ~/the-data-engineering-path-labs/labs/ch07/practice/rates.md .
+
+$ git init
+Initialized empty Git repository in /home/ada/practice/rate-page/.git/
+
+$ ls -a
+.  ..  .git  rates.md
+
+==== 7.9 The copy you already have ====
+
+$ cd ~/the-data-engineering-path-labs
+
+$ git remote -v
+origin	https://github.com/Ezechis/the-data-engineering-path-labs (fetch)
+origin	https://github.com/Ezechis/the-data-engineering-path-labs (push)
+
+==== Lab 7, Part B. Put your project under version control ====
+
+$ cd ~/naija-markets
+
+$ git init
+Initialized empty Git repository in /home/ada/naija-markets/.git/
+
+$ cp ~/the-data-engineering-path-labs/labs/ch07/project-start/.gitignore .
+
+$ cp ~/the-data-engineering-path-labs/labs/ch07/project-start/README.md .
+
+$ git status --short
+?? .gitignore
+?? README.md
+?? docs/
+
+$ rm docs/fingerprints.txt
+
+$ git add .
+
+$ git status --short
+A  .gitignore
+A  README.md
+A  docs/first-questions.md
+A  docs/source-inventory.md
+A  docs/table-design.md
+
+$ git commit -m "Start the project with three pages"
+[main (root-commit) 869f107] Start the project with three pages
+ 5 files changed, 135 insertions(+)
+ create mode 100644 .gitignore
+ create mode 100644 README.md
+ create mode 100644 docs/first-questions.md
+ create mode 100644 docs/source-inventory.md
+ create mode 100644 docs/table-design.md
+
+(In nano, in docs/source-inventory.md: change "Owner: ..." to "Owner: Ada Okafor")
+
+$ git diff
+diff --git a/docs/source-inventory.md b/docs/source-inventory.md
+index ff9815b..34a47e8 100644
+--- a/docs/source-inventory.md
++++ b/docs/source-inventory.md
+@@ -1,6 +1,6 @@
+ # Source inventory
+
+-Owner: ...
++Owner: Ada Okafor
+ Last reviewed: ...
+
+ Copy your four sheets from Chapter 3 here. Replace each ... with what you
+
+$ git add docs/source-inventory.md
+
+$ git commit -m "Say who keeps the inventory"
+[main b55ccf5] Say who keeps the inventory
+ 1 file changed, 1 insertion(+), 1 deletion(-)
+
+$ git log --oneline
+b55ccf5 (HEAD -> main) Say who keeps the inventory
+869f107 Start the project with three pages
+
+$ bash ~/the-data-engineering-path-labs/labs/ch07/check_project.sh
+Looking in /home/ada/naija-markets
+
+PASS  the folder is a Git repository
+PASS  Git knows who you are
+PASS  commits: 2
+PASS  Git keeps README.md
+PASS  Git keeps docs/source-inventory.md
+PASS  Git keeps docs/table-design.md
+PASS  Git keeps docs/first-questions.md
+PASS  passwords and data are ignored
+PASS  no password file or data file in any commit
+PASS  every change is committed
+
+Your project is in order.
+

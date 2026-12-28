@@ -1,0 +1,174 @@
+==== Lab 29, Part C. If this computer is stolen ====
+
+$ LAB=~/the-data-engineering-path-labs/labs/ch29
+
+$ cd ~/naija-markets
+
+$ source .venv/bin/activate
+
+(.venv) $ git switch -c second-copy
+Switched to a new branch 'second-copy'
+
+(.venv) $ cp $LAB/{depot,visitor,stock_book}.py $LAB/project/{second_copy,publish}.py src/
+
+(.venv) $ cp $LAB/project/test_second_copy.py tests/
+
+(.venv) $ python -m pytest -q tests/test_second_copy.py
+.....                                                                    [100%]
+5 passed in 8.23s
+
+(.venv) $ git add src tests
+
+(.venv) $ git commit -q -m "Keep a second copy of raw/ in a depot, and the tables for others with a stock book"
+
+(.venv) $ cp src/depot.py ~/stick/
+
+(In a second terminal: python3 ~/stick/depot.py ~/stick/depot)
+
+(.venv) $ python src/second_copy.py send
+23 new files, and a new history
+
+(.venv) $ python src/second_copy.py send
+0 new files, and no new history
+
+(.venv) $ python src/second_copy.py check
+23 files fetched, 8,414,015 bytes, all as they came
+
+==== Lab 29, Part C. A rehearsal: a new computer, and nothing but the stick ====
+
+(.venv) $ deactivate
+
+$ mkdir ~/new-computer
+
+$ cd ~/new-computer
+
+$ STICK=http://127.0.0.1:8929/naija-second-copy
+
+$ NAME=$(curl -s "$STICK?prefix=history/" | grep -o "history/.*bundle" | tail -n 1)
+
+$ echo $NAME
+history/2026-12-27T234106-5639aa30837f.bundle
+
+$ curl -s $STICK/$NAME > project.bundle
+
+$ git clone -q project.bundle naija-markets
+
+$ cd naija-markets
+
+$ python3 -m venv .venv
+
+$ source .venv/bin/activate
+
+(.venv) $ python -m pip install -q -r requirements-dev.txt
+
+(.venv) $ python src/land.py check | tail -n 2
+GONE: raw/price_lists/2026-01-29/1/2026-01-29.csv
+GONE: raw/price_lists/2026-01-30/1/2026-01-30.csv
+
+(.venv) $ python src/second_copy.py back
+23 files are back in raw/
+
+(.venv) $ python src/land.py check
+23 files, all as they came
+
+(.venv) $ bash make_db.sh | tail -n 1
+made work/markets.duckdb
+
+(.venv) $ python src/check_answers.py
+trades_in_dollars.sql     nothing found
+dollars_by_day.sql        nothing found
+dollars_by_week.sql       nothing found
+days_compared.sql         nothing found
+dollar_five.sql           nothing found
+dollar_beside_prices.sql  nothing found
+trades_beside_close.sql   nothing found
+
+(.venv) $ python -m pytest -q
+........................................................................ [ 50%]
+........................................................................ [100%]
+144 passed in 72.45s (0:01:12)
+
+(.venv) $ python src/share.py
+rates.parquet        62,840 rows   183,234 bytes
+prices.parquet          118 rows     1,531 bytes
+inflation.parquet     2,296 rows     8,559 bytes
+
+(.venv) $ sha256sum share/*.parquet | cut -c 1-16
+7b6bd6d15759ef8a
+830c0e5735c0cbe9
+36d9360561631804
+
+(.venv) $ sha256sum ~/naija-markets/share/*.parquet | cut -c 1-16
+7b6bd6d15759ef8a
+830c0e5735c0cbe9
+36d9360561631804
+
+==== Lab 29, Part C. Tables for the branch, with a stock book ====
+
+(.venv) $ deactivate
+
+$ cd ~/naija-markets
+
+$ source .venv/bin/activate
+
+(.venv) $ python src/publish.py
+inflation  page 1
+prices     page 1
+rates      page 1
+
+(.venv) $ python src/publish.py
+inflation  as before
+prices     as before
+rates      as before
+
+(.venv) $ python src/publish.py read rates
+rates: page 1, 1 file, 62,840 rows
+
+(.venv) $ curl -s http://127.0.0.1:8929/naija-share/rates/book/000001.json
+{
+ "page": 1,
+ "why": "made on 2026-12-27",
+ "files": [
+  "rates/data/36d936056163.parquet"
+ ]
+}
+
+(.venv) $ cp $LAB/project/{where-it-lives,what-we-ask}.md docs/
+
+(.venv) $ git diff -U0 docs/what-we-ask.md | grep "^[-+]\(- \|##\)" | cut -c 1-90
++## Kept, and checked by hand
++- "If this computer is stolen, nothing is lost." `python src/second_copy.py check` says s
+-- "If this computer is stolen, nothing is lost." There is only one copy of `raw/`. (Chapt
++- "The second copy is never older than a week." Somebody has to remember the stick. (Part
+
+(.venv) $ echo "- Every Friday the second copy is brought up to date: \`python src/second_copy.py send\`, then \`check\`." >> README.md
+
+(.venv) $ python -m pytest -q
+........................................................................ [ 50%]
+........................................................................ [100%]
+144 passed in 53.96s
+
+(.venv) $ git add README.md docs
+
+(.venv) $ git commit -q -m "Say where everything lives, and that the second copy was tried"
+
+(.venv) $ git switch main
+Switched to branch 'main'
+
+(.venv) $ git merge -q second-copy
+
+(.venv) $ git branch -d second-copy
+Deleted branch second-copy (was d2077d9).
+
+(.venv) $ git log --oneline -2
+d2077d9 (HEAD -> main) Say where everything lives, and that the second copy was tried
+5639aa3 Keep a second copy of raw/ in a depot, and the tables for others with a stock book
+
+(.venv) $ python src/second_copy.py send
+0 new files, and a new history
+
+(.venv) $ ls ~/stick/depot/things | head -n 3
+naija-second-copy%2Fhistory%2F2026-12-27T234106-5639aa30837f.bundle
+naija-second-copy%2Fhistory%2F2026-12-27T234736-d2077d9fa704.bundle
+naija-second-copy%2Fraw%2Fcbn_day%2F2026-12-22%2F1%2Fcbn_2026-12-22.json
+

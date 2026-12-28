@@ -1,0 +1,10 @@
+{
+  "what": "The accounts that we share with Lagoon Brokers",
+  "agreed": "with nobody",
+  "columns": {
+    "account_no": {"type": "VARCHAR"},
+    "name": {"type": "VARCHAR"},
+    "opened_on": {"type": "VARCHAR"},
+    "balance_ngn": {"type": "VARCHAR"}
+  }
+}

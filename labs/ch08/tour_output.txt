@@ -1,0 +1,43 @@
+==== Lab 8, Part C. The project's first program ====
+
+$ cd ~/naija-markets
+
+$ git switch -c first-program
+Switched to a new branch 'first-program'
+
+$ mkdir -p src work
+
+$ cp ~/the-data-engineering-path-labs/labs/ch08/tally.py src/
+
+$ cp ~/the-data-engineering-path-labs/labs/ch08/data/cbn_sample.csv work/
+
+$ python3 src/tally.py work/cbn_sample.csv
+EURO             3
+POUNDS STERLING  3
+US DOLLAR        3
+YUAN/RENMINBI    3
+Total            12
+
+$ git status --short
+?? src/
+
+$ git add src/tally.py
+
+$ git commit -m "Count the rates for each currency"
+[first-program 4949016] Count the rates for each currency
+ 1 file changed, 26 insertions(+)
+ create mode 100644 src/tally.py
+
+$ git switch main
+Switched to branch 'main'
+
+$ git merge first-program
+Updating 2bdf467..4949016
+Fast-forward
+ src/tally.py | 26 ++++++++++++++++++++++++++
+ 1 file changed, 26 insertions(+)
+ create mode 100644 src/tally.py
+
+$ git branch -d first-program
+Deleted branch first-program (was 4949016).
+

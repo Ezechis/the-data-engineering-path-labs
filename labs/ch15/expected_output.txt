@@ -1,0 +1,470 @@
+==== 15.1 Two averages ====
+
+SELECT trade_id, quantity, price_ngn, quantity * price_ngn AS paid
+FROM trades
+WHERE symbol = 'DELTAFOODS' AND side = 'BUY'
+ORDER BY trade_id;
+┌──────────┬──────────┬───────────────┬───────────────┐
+│ trade_id │ quantity │   price_ngn   │     paid      │
+│ varchar  │  int32   │ decimal(10,2) │ decimal(18,2) │
+├──────────┼──────────┼───────────────┼───────────────┤
+│ T-1001   │    20000 │         12.40 │     248000.00 │
+│ T-1003   │    10000 │         12.60 │     126000.00 │
+│ T-1007   │     7500 │         12.55 │      94125.00 │
+│ T-1011   │     3000 │         12.70 │      38100.00 │
+│ T-1014   │    12000 │         12.80 │     153600.00 │
+│ T-1019   │     5000 │         12.85 │      64250.00 │
+│ T-1021   │     9000 │         13.00 │     117000.00 │
+└──────────┴──────────┴───────────────┴───────────────┘
+
+SELECT CAST(avg(price_ngn) AS DECIMAL(10,2)) AS average_of_prices,
+       CAST(sum(quantity * price_ngn) / sum(quantity) AS DECIMAL(10,2)) AS paid_for_one_share
+FROM trades
+WHERE symbol = 'DELTAFOODS' AND side = 'BUY';
+┌───────────────────┬────────────────────┐
+│ average_of_prices │ paid_for_one_share │
+│   decimal(10,2)   │   decimal(10,2)    │
+├───────────────────┼────────────────────┤
+│             12.70 │              12.65 │
+└───────────────────┴────────────────────┘
+
+SELECT sum(quantity * price_ngn) AS paid, sum(quantity) AS shares
+FROM trades
+WHERE symbol = 'DELTAFOODS' AND side = 'BUY';
+┌───────────────┬────────┐
+│     paid      │ shares │
+│ decimal(38,2) │ int128 │
+├───────────────┼────────┤
+│     841075.00 │  66500 │
+└───────────────┴────────┘
+
+==== 15.3 One line for a whole table ====
+
+SELECT count(*) AS trades, sum(quantity) AS shares,
+       min(trade_date) AS first_day, max(trade_date) AS last_day,
+       max(quantity) AS largest
+FROM trades;
+┌────────┬────────┬────────────┬────────────┬─────────┐
+│ trades │ shares │ first_day  │  last_day  │ largest │
+│ int64  │ int128 │    date    │    date    │  int32  │
+├────────┼────────┼────────────┼────────────┼─────────┤
+│     24 │  95050 │ 2026-01-12 │ 2026-01-30 │   20000 │
+└────────┴────────┴────────────┴────────────┴─────────┘
+
+SELECT avg(price_ngn) AS average_of_prices
+FROM trades
+WHERE symbol = 'DELTAFOODS' AND side = 'BUY';
+┌────────────────────┐
+│ average_of_prices  │
+│       double       │
+├────────────────────┤
+│ 12.700000000000001 │
+└────────────────────┘
+
+SELECT count(*) AS orders, count(limit_ngn) AS with_a_limit,
+       CAST(avg(limit_ngn) AS DECIMAL(10,2)) AS average_limit,
+       CAST(sum(limit_ngn) / count(*) AS DECIMAL(10,2)) AS divided_by_all
+FROM orders;
+┌────────┬──────────────┬───────────────┬────────────────┐
+│ orders │ with_a_limit │ average_limit │ divided_by_all │
+│ int64  │    int64     │ decimal(10,2) │ decimal(10,2)  │
+├────────┼──────────────┼───────────────┼────────────────┤
+│     14 │            9 │         47.98 │          30.84 │
+└────────┴──────────────┴───────────────┴────────────────┘
+
+SELECT count(*) AS trades, sum(quantity) AS shares
+FROM trades
+WHERE client_no = '0060214';
+┌────────┬────────┐
+│ trades │ shares │
+│ int64  │ int128 │
+├────────┼────────┤
+│      0 │   NULL │
+└────────┴────────┘
+
+==== 15.4 One line for each group ====
+
+SELECT symbol, count(*) AS trades, sum(quantity) AS shares, sum(quantity * price_ngn) AS naira
+FROM trades
+GROUP BY symbol
+ORDER BY symbol;
+┌────────────┬────────┬────────┬───────────────┐
+│   symbol   │ trades │ shares │     naira     │
+│  varchar   │ int64  │ int128 │ decimal(38,2) │
+├────────────┼────────┼────────┼───────────────┤
+│ ALPHACEM   │      4 │   5550 │    2310550.00 │
+│ BETAOIL    │      5 │   2900 │     282980.00 │
+│ CHIBANK    │      6 │  12100 │     758500.00 │
+│ DELTAFOODS │      9 │  74500 │     942275.00 │
+└────────────┴────────┴────────┴───────────────┘
+
+SELECT symbol, trade_date, sum(quantity) AS shares
+FROM trades
+GROUP BY symbol;
+Binder Error: column "trade_date" must appear in the GROUP BY clause or must be part of an aggregate function.
+Either add it to the GROUP BY list, or use ANY_VALUE("trade_date") if the exact value of "trade_date" is not important.
+
+LINE 1: SELECT symbol, trade_date, sum(quantity) AS shares
+                       ^^^^^^^^^^
+
+SELECT symbol, side, count(*) AS trades, sum(quantity) AS shares
+FROM trades
+GROUP BY symbol, side
+ORDER BY symbol, side;
+┌────────────┬─────────┬────────┬────────┐
+│   symbol   │  side   │ trades │ shares │
+│  varchar   │ varchar │ int64  │ int128 │
+├────────────┼─────────┼────────┼────────┤
+│ ALPHACEM   │ BUY     │      3 │   4600 │
+│ ALPHACEM   │ SELL    │      1 │    950 │
+│ BETAOIL    │ BUY     │      3 │   1900 │
+│ BETAOIL    │ SELL    │      2 │   1000 │
+│ CHIBANK    │ BUY     │      3 │   5900 │
+│ CHIBANK    │ SELL    │      3 │   6200 │
+│ DELTAFOODS │ BUY     │      7 │  66500 │
+│ DELTAFOODS │ SELL    │      2 │   8000 │
+└────────────┴─────────┴────────┴────────┘
+
+==== 15.5 Before the groups, and after ====
+
+SELECT symbol, count(*) AS purchases, sum(quantity) AS shares
+FROM trades
+WHERE side = 'BUY'
+GROUP BY symbol
+ORDER BY symbol;
+┌────────────┬───────────┬────────┐
+│   symbol   │ purchases │ shares │
+│  varchar   │   int64   │ int128 │
+├────────────┼───────────┼────────┤
+│ ALPHACEM   │         3 │   4600 │
+│ BETAOIL    │         3 │   1900 │
+│ CHIBANK    │         3 │   5900 │
+│ DELTAFOODS │         7 │  66500 │
+└────────────┴───────────┴────────┘
+
+SELECT symbol, count(*) AS trades
+FROM trades
+WHERE count(*) >= 5
+GROUP BY symbol;
+Binder Error: WHERE clause cannot contain aggregates!
+
+LINE 3: WHERE count(*) >= 5
+              ^^^^^^^^
+
+SELECT symbol, count(*) AS trades
+FROM trades
+GROUP BY symbol
+HAVING count(*) >= 5
+ORDER BY trades DESC;
+┌────────────┬────────┐
+│   symbol   │ trades │
+│  varchar   │ int64  │
+├────────────┼────────┤
+│ DELTAFOODS │      9 │
+│ CHIBANK    │      6 │
+│ BETAOIL    │      5 │
+└────────────┴────────┘
+
+==== 15.6 Do not average the averages ====
+
+SELECT symbol, count(*) AS trades,
+       CAST(avg(quantity * price_ngn) AS DECIMAL(12,2)) AS average_trade
+FROM trades
+GROUP BY symbol
+ORDER BY symbol;
+┌────────────┬────────┬───────────────┐
+│   symbol   │ trades │ average_trade │
+│  varchar   │ int64  │ decimal(12,2) │
+├────────────┼────────┼───────────────┤
+│ ALPHACEM   │      4 │     577637.50 │
+│ BETAOIL    │      5 │      56596.00 │
+│ CHIBANK    │      6 │     126416.67 │
+│ DELTAFOODS │      9 │     104697.22 │
+└────────────┴────────┴───────────────┘
+
+SELECT CAST(avg(quantity * price_ngn) AS DECIMAL(12,2)) AS average_trade,
+       (SELECT CAST(avg(a) AS DECIMAL(12,2))
+        FROM (SELECT avg(quantity * price_ngn) AS a FROM trades GROUP BY symbol)) AS average_of_averages
+FROM trades;
+┌───────────────┬─────────────────────┐
+│ average_trade │ average_of_averages │
+│ decimal(12,2) │    decimal(12,2)    │
+├───────────────┼─────────────────────┤
+│     178929.38 │           216336.85 │
+└───────────────┴─────────────────────┘
+
+==== 15.7 What were the day's trades worth in dollars? ====
+
+SELECT t.trade_date, count(*) AS trades,
+       sum(t.quantity * t.price_ngn) AS naira,
+       CAST(sum(t.quantity * t.price_ngn / r.central) AS DECIMAL(12,2)) AS dollars
+FROM trades AS t
+LEFT JOIN fx_rate AS r ON r.rate_date = t.trade_date AND r.currency = 'US DOLLAR'
+GROUP BY t.trade_date
+ORDER BY t.trade_date;
+┌────────────┬────────┬───────────────┬───────────────┐
+│ trade_date │ trades │     naira     │    dollars    │
+│    date    │ int64  │ decimal(38,2) │ decimal(12,2) │
+├────────────┼────────┼───────────────┼───────────────┤
+│ 2026-01-12 │      2 │     339875.00 │        233.59 │
+│ 2026-01-13 │      1 │     126000.00 │         86.66 │
+│ 2026-01-15 │      2 │      91630.00 │         62.85 │
+│ 2026-01-16 │      1 │     331600.00 │        227.12 │
+│ 2026-01-19 │      2 │     123195.00 │         84.44 │
+│ 2026-01-20 │      2 │     904800.00 │          NULL │
+│ 2026-01-21 │      2 │     193475.00 │        132.43 │
+│ 2026-01-22 │      2 │     211980.00 │        144.89 │
+│ 2026-01-23 │      2 │     660750.00 │        451.95 │
+│ 2026-01-26 │      2 │     791100.00 │        540.00 │
+│ 2026-01-27 │      1 │      64250.00 │         44.62 │
+│ 2026-01-28 │      1 │      97800.00 │         67.82 │
+│ 2026-01-29 │      2 │     257250.00 │        178.89 │
+│ 2026-01-30 │      2 │     100600.00 │         70.10 │
+└────────────┴────────┴───────────────┴───────────────┘
+  14 rows                                   4 columns
+
+SELECT CAST(sum(t.quantity * t.price_ngn / r.central) AS DECIMAL(12,2)) AS dollars
+FROM trades AS t
+LEFT JOIN fx_rate AS r ON r.rate_date = t.trade_date AND r.currency = 'US DOLLAR';
+┌───────────────┐
+│    dollars    │
+│ decimal(12,2) │
+├───────────────┤
+│       2325.37 │
+└───────────────┘
+
+SELECT CAST(sum(t.quantity * t.price_ngn / r.central) AS DECIMAL(12,2)) AS dollars,
+       count(*) AS trades,
+       count(*) - count(r.central) AS without_a_rate
+FROM trades AS t
+LEFT JOIN fx_rate AS r ON r.rate_date = t.trade_date AND r.currency = 'US DOLLAR';
+┌───────────────┬────────┬────────────────┐
+│    dollars    │ trades │ without_a_rate │
+│ decimal(12,2) │ int64  │     int64      │
+├───────────────┼────────┼────────────────┤
+│       2325.37 │     24 │              2 │
+└───────────────┴────────┴────────────────┘
+
+==== 15.8 A group with nobody in it ====
+
+SELECT c.client_no, c.name, count(*) AS lines, count(t.trade_id) AS trades
+FROM clients AS c
+LEFT JOIN trades AS t ON t.client_no = c.client_no
+GROUP BY c.client_no, c.name
+ORDER BY c.client_no;
+┌───────────┬─────────────────────────┬───────┬────────┐
+│ client_no │          name           │ lines │ trades │
+│  varchar  │         varchar         │ int64 │ int64  │
+├───────────┼─────────────────────────┼───────┼────────┤
+│ 0004127   │ Adaeze Obi              │     5 │      5 │
+│ 0013350   │ Kola Bello              │     4 │      4 │
+│ 0020981   │ Harmattan Logistics Ltd │     4 │      4 │
+│ 0031544   │ Halima Yusuf            │     4 │      4 │
+│ 0046190   │ Ibrahim Sani            │     1 │      0 │
+│ 0047720   │ Tamuno Briggs           │     3 │      3 │
+│ 0052216   │ Kola Bello              │     4 │      4 │
+│ 0060214   │ Ifeoma Udo              │     1 │      0 │
+│ 0087201   │ Efe Okoh                │     1 │      0 │
+└───────────┴─────────────────────────┴───────┴────────┘
+
+SELECT s.symbol, count(t.trade_id) AS trades, coalesce(sum(t.quantity), 0) AS shares
+FROM securities AS s
+LEFT JOIN trades AS t ON t.symbol = s.symbol
+GROUP BY s.symbol
+ORDER BY s.symbol;
+┌────────────┬────────┬────────┐
+│   symbol   │ trades │ shares │
+│  varchar   │ int64  │ int128 │
+├────────────┼────────┼────────┤
+│ ALPHACEM   │      4 │   5550 │
+│ BETAOIL    │      5 │   2900 │
+│ CHIBANK    │      6 │  12100 │
+│ DELTAFOODS │      9 │  74500 │
+│ GREENAGRO  │      0 │      0 │
+└────────────┴────────┴────────┘
+
+SELECT symbol,
+       sum(quantity) FILTER (WHERE side = 'BUY') AS bought,
+       sum(quantity) FILTER (WHERE side = 'SELL') AS sold,
+       sum(quantity) AS together
+FROM trades
+GROUP BY symbol
+ORDER BY symbol;
+┌────────────┬────────┬────────┬──────────┐
+│   symbol   │ bought │  sold  │ together │
+│  varchar   │ int128 │ int128 │  int128  │
+├────────────┼────────┼────────┼──────────┤
+│ ALPHACEM   │   4600 │    950 │     5550 │
+│ BETAOIL    │   1900 │   1000 │     2900 │
+│ CHIBANK    │   5900 │   6200 │    12100 │
+│ DELTAFOODS │  66500 │   8000 │    74500 │
+└────────────┴────────┴────────┴──────────┘
+
+==== 15.9 Proving it ====
+
+$ python3 parts.py
+whole: 4294305.00
+by trade_date: 4294305.00
+by client_no: 4294305.00
+by symbol: 4294305.00
+by side: 4294305.00
+
+WITH ours(trade_id, naira) AS (VALUES ('A', 500), ('B', 500)),
+     report(trade_id, naira) AS (VALUES ('A', 500), ('A', 500))
+SELECT 'ours' AS list, count(*) AS lines, sum(naira) AS naira, count(DISTINCT trade_id) AS different_trades FROM ours
+UNION ALL
+SELECT 'report', count(*), sum(naira), count(DISTINCT trade_id) FROM report;
+┌─────────┬───────┬────────┬──────────────────┐
+│  list   │ lines │ naira  │ different_trades │
+│ varchar │ int64 │ int128 │      int64       │
+├─────────┼───────┼────────┼──────────────────┤
+│ ours    │     2 │   1000 │                2 │
+│ report  │     2 │   1000 │                1 │
+└─────────┴───────┴────────┴──────────────────┘
+
+WITH ours(trade_id, naira) AS (VALUES ('A', 500), ('B', 500)),
+     report(trade_id, naira) AS (VALUES ('A', 500), ('A', 500))
+SELECT 'missing' AS what, trade_id FROM (SELECT trade_id FROM ours EXCEPT SELECT trade_id FROM report)
+UNION ALL
+SELECT 'not ours', trade_id FROM (SELECT trade_id FROM report EXCEPT SELECT trade_id FROM ours)
+UNION ALL
+SELECT 'more than once', trade_id FROM report GROUP BY trade_id HAVING count(*) > 1;
+┌────────────────┬──────────┐
+│      what      │ trade_id │
+│    varchar     │ varchar  │
+├────────────────┼──────────┤
+│ missing        │ B        │
+│ more than once │ A        │
+└────────────────┴──────────┘
+
+$ python3 every_trade.py
+beside the rates: 0 trades are wrong
+beside the addresses: 9 trades are wrong
+    T-1002 missing
+    T-1005 missing
+    T-1012 missing
+    T-1020 missing
+    T-1001 more than once
+    T-1003 more than once
+    T-1010 more than once
+    T-1013 more than once
+    T-1023 more than once
+
+$ python3 -m pytest -q
+.......                                                                  [100%]
+7 passed
+
+==== Break it on purpose ====
+
+SELECT c.name, count(*) AS trades
+FROM trades AS t
+JOIN clients AS c ON c.client_no = t.client_no
+GROUP BY c.name
+ORDER BY trades DESC, c.name;
+┌─────────────────────────┬────────┐
+│          name           │ trades │
+│         varchar         │ int64  │
+├─────────────────────────┼────────┤
+│ Kola Bello              │      8 │
+│ Adaeze Obi              │      5 │
+│ Halima Yusuf            │      4 │
+│ Harmattan Logistics Ltd │      4 │
+│ Tamuno Briggs           │      3 │
+└─────────────────────────┴────────┘
+
+SELECT t.client_no, count(*) AS trades, sum(t.quantity * t.price_ngn) AS naira
+FROM trades AS t
+JOIN client_emails AS e ON e.client_no = t.client_no
+WHERE t.client_no IN ('0004127', '0020981')
+GROUP BY t.client_no
+ORDER BY t.client_no;
+┌───────────┬────────┬───────────────┐
+│ client_no │ trades │     naira     │
+│  varchar  │ int64  │ decimal(38,2) │
+├───────────┼────────┼───────────────┤
+│ 0004127   │     10 │    2589560.00 │
+│ 0020981   │      4 │     742330.00 │
+└───────────┴────────┴───────────────┘
+
+SELECT CAST(avg(coalesce(limit_ngn, 0)) AS DECIMAL(10,2)) AS average_limit FROM orders;
+┌───────────────┐
+│ average_limit │
+│ decimal(10,2) │
+├───────────────┤
+│         30.84 │
+└───────────────┘
+
+==== Lab 15, Part B ====
+
+SELECT c.client_no, c.name, count(*) AS trades, sum(t.quantity * t.price_ngn) AS naira
+FROM trades AS t
+JOIN clients AS c ON c.client_no = t.client_no
+GROUP BY c.client_no, c.name
+ORDER BY naira DESC;
+┌───────────┬─────────────────────────┬────────┬───────────────┐
+│ client_no │          name           │ trades │     naira     │
+│  varchar  │         varchar         │ int64  │ decimal(38,2) │
+├───────────┼─────────────────────────┼────────┼───────────────┤
+│ 0004127   │ Adaeze Obi              │      5 │    1294780.00 │
+│ 0052216   │ Kola Bello              │      4 │    1003670.00 │
+│ 0020981   │ Harmattan Logistics Ltd │      4 │     742330.00 │
+│ 0031544   │ Halima Yusuf            │      4 │     694775.00 │
+│ 0013350   │ Kola Bello              │      4 │     407550.00 │
+│ 0047720   │ Tamuno Briggs           │      3 │     151200.00 │
+└───────────┴─────────────────────────┴────────┴───────────────┘
+
+SELECT CAST(sum(quantity * price_ngn) / sum(quantity) AS DECIMAL(10,2)) AS paid_for_one_share,
+       CAST(avg(price_ngn) AS DECIMAL(10,2)) AS average_of_prices
+FROM trades
+WHERE symbol = 'CHIBANK' AND side = 'BUY';
+┌────────────────────┬───────────────────┐
+│ paid_for_one_share │ average_of_prices │
+│   decimal(10,2)    │   decimal(10,2)   │
+├────────────────────┼───────────────────┤
+│              62.72 │             62.63 │
+└────────────────────┴───────────────────┘
+
+SELECT trade_date, sum(quantity * price_ngn) AS naira
+FROM trades
+GROUP BY trade_date
+HAVING sum(quantity * price_ngn) > 300000
+ORDER BY trade_date;
+┌────────────┬───────────────┐
+│ trade_date │     naira     │
+│    date    │ decimal(38,2) │
+├────────────┼───────────────┤
+│ 2026-01-12 │     339875.00 │
+│ 2026-01-16 │     331600.00 │
+│ 2026-01-20 │     904800.00 │
+│ 2026-01-23 │     660750.00 │
+│ 2026-01-26 │     791100.00 │
+└────────────┴───────────────┘
+
+==== Second reading ====
+
+SELECT symbol, sum(quantity) AS shares
+FROM trades
+GROUP BY ROLLUP (symbol)
+ORDER BY symbol NULLS LAST;
+┌────────────┬────────┐
+│   symbol   │ shares │
+│  varchar   │ int128 │
+├────────────┼────────┤
+│ ALPHACEM   │   5550 │
+│ BETAOIL    │   2900 │
+│ CHIBANK    │  12100 │
+│ DELTAFOODS │  74500 │
+│ NULL       │  95050 │
+└────────────┴────────┘
+
+SELECT sum(CAST(t.quantity * t.price_ngn / r.central AS DECIMAL(12,2))) AS rounded_first,
+       CAST(sum(t.quantity * t.price_ngn / r.central) AS DECIMAL(12,2)) AS rounded_last
+FROM trades AS t
+JOIN fx_rate AS r ON r.rate_date = t.trade_date AND r.currency = 'US DOLLAR';
+┌───────────────┬───────────────┐
+│ rounded_first │ rounded_last  │
+│ decimal(38,2) │ decimal(12,2) │
+├───────────────┼───────────────┤
+│       2325.34 │       2325.37 │
+└───────────────┴───────────────┘
+

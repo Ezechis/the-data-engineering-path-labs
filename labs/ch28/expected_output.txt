@@ -1,0 +1,263 @@
+==== 28.1 A report that reads everything ====
+
+$ python3 make_trades.py
+wrote work/trades.csv: 200,000 trades, 23,452,351 bytes
+
+$ head -n 3 work/trades.csv
+trade_no,traded_on,clock,symbol,side,quantity,price,client_no,broker,remark
+1,2026-01-02,10:00:00,ALPHABANK,B,4471,24.57,0000357,Chukwu,split letter first for the by order price by twice
+2,2026-01-02,10:00:05,DELTAFOODS,S,1061,12.07,0001866,Effiong,order a before price receipt only over twice of a
+
+==== 28.3 The same rows twice ====
+
+$ python3 two_ways.py
+The month's report
+  row by row:       1 file,  23,452,275 bytes read
+  column by column: 4 files,  6,279,589 bytes read
+  the same answer: True
+One trade, with everything
+  row by row:        1 place to go to
+  column by column: 10 places to go to
+
+==== 28.4 What stands side by side ====
+
+$ python3 pack.py
+kilobytes    as text   a list     runs  numbers    steps
+trade_no    1,288.9  1,738.9  1,888.9    450.0     25.0*
+traded_on   2,200.0    150.7      0.9*   175.0     50.0
+clock       1,800.0    328.6* 2,400.0    350.0    350.0
+symbol      1,941.6    100.1* 2,289.6
+side          400.0     25.0*   501.2
+quantity      955.8    348.9  1,555.4    325.0*   350.0
+price       1,182.2    424.9  1,781.7    375.0*   400.0
+client_no   1,600.0    291.0  2,198.9    275.0*   300.0
+broker      1,449.8     75.1* 1,792.6
+remark     10,634.0*11,084.0 11,234.0
+
+CREATE TABLE trades AS
+FROM read_csv('work/trades.csv', types = {'client_no': 'VARCHAR', 'price': 'DECIMAL(10, 2)', 'quantity': 'INTEGER'});
+CHECKPOINT;
+SELECT column_name, string_agg(DISTINCT compression) AS packed_as
+FROM pragma_storage_info('trades')
+WHERE segment_type <> 'VALIDITY'
+GROUP BY column_id, column_name
+ORDER BY column_id;
+┌─────────┐
+│ Success │
+│ boolean │
+└─────────┘
+  0 rows 
+┌─────────────┬────────────┐
+│ column_name │ packed_as  │
+│   varchar   │  varchar   │
+├─────────────┼────────────┤
+│ trade_no    │ BitPacking │
+│ traded_on   │ RLE        │
+│ clock       │ BitPacking │
+│ symbol      │ DICT_FSST  │
+│ side        │ DICT_FSST  │
+│ quantity    │ BitPacking │
+│ price       │ BitPacking │
+│ client_no   │ DICT_FSST  │
+│ broker      │ DICT_FSST  │
+│ remark      │ DICT_FSST  │
+└─────────────┴────────────┘
+  10 rows        2 columns
+
+COPY trades TO 'work/old_way.parquet' (ROW_GROUP_SIZE 20480);
+COPY trades TO 'work/trades.parquet' (ROW_GROUP_SIZE 20480, PARQUET_VERSION v2);
+SELECT parse_filename(file_name) AS file, round(file_size_bytes / 1000000, 1) AS megabytes
+FROM parquet_file_metadata('work/*.parquet')
+ORDER BY file;
+┌─────────────────┬───────────┐
+│      file       │ megabytes │
+│     varchar     │  double   │
+├─────────────────┼───────────┤
+│ old_way.parquet │       7.6 │
+│ trades.parquet  │       5.9 │
+└─────────────────┴───────────┘
+
+SELECT path_in_schema AS "column", round(sum(total_compressed_size) / 1000, 1) AS kilobytes
+FROM parquet_metadata('work/trades.parquet')
+GROUP BY column_id, path_in_schema
+ORDER BY column_id;
+┌───────────┬───────────┐
+│  column   │ kilobytes │
+│  varchar  │  double   │
+├───────────┼───────────┤
+│ trade_no  │       0.4 │
+│ traded_on │       0.9 │
+│ clock     │     370.4 │
+│ symbol    │     102.8 │
+│ side      │      26.5 │
+│ quantity  │     351.6 │
+│ price     │     401.8 │
+│ client_no │     362.5 │
+│ broker    │      77.1 │
+│ remark    │    4068.6 │
+└───────────┴───────────┘
+  10 rows     2 columns
+
+==== 28.5 A handful at a time ====
+
+$ python3 handful.py
+      1 at a time: 1,000,000 calls,       3 values in memory
+  2,048 at a time:       490 calls,   6,144 values in memory
+200,000 at a time:         5 calls, 600,000 values in memory
+the same answer each time: True
+
+==== 28.6 What nobody asks for ====
+
+COPY (SELECT * EXCLUDE (remark) FROM 'work/trades.parquet') TO 'work/lean.parquet' (ROW_GROUP_SIZE 20480, PARQUET_VERSION v2);
+COPY (SELECT trade_no, remark FROM 'work/trades.parquet') TO 'work/remarks.parquet' (ROW_GROUP_SIZE 20480, PARQUET_VERSION v2);
+SELECT parse_filename(file_name) AS file, num_rows AS "rows", round(file_size_bytes / 1000000, 1) AS megabytes
+FROM parquet_file_metadata(['work/trades.parquet', 'work/lean.parquet', 'work/remarks.parquet']);
+┌─────────────────┬────────┬───────────┐
+│      file       │  rows  │ megabytes │
+│     varchar     │ int64  │  double   │
+├─────────────────┼────────┼───────────┤
+│ trades.parquet  │ 200000 │       5.9 │
+│ lean.parquet    │ 200000 │       1.8 │
+│ remarks.parquet │ 200000 │       4.1 │
+└─────────────────┴────────┴───────────┘
+
+SELECT trade_no, traded_on, symbol, remark
+FROM 'work/lean.parquet'
+JOIN 'work/remarks.parquet' USING (trade_no)
+WHERE trade_no = 149001;
+┌──────────┬────────────┬────────────┬───────────────────────────────────────────────────┐
+│ trade_no │ traded_on  │   symbol   │                      remark                       │
+│  int64   │    date    │  varchar   │                      varchar                      │
+├──────────┼────────────┼────────────┼───────────────────────────────────────────────────┤
+│   149001 │ 2026-03-09 │ GOLDENAGRO │ part from by from from price above of before rang │
+└──────────┴────────────┴────────────┴───────────────────────────────────────────────────┘
+
+SELECT count(*) AS together, count(symbol) AS with_a_trade, count(remark) AS with_a_remark
+FROM 'work/lean.parquet'
+FULL JOIN 'work/remarks.parquet' USING (trade_no);
+┌──────────┬──────────────┬───────────────┐
+│ together │ with_a_trade │ with_a_remark │
+│  int64   │    int64     │     int64     │
+├──────────┼──────────────┼───────────────┤
+│   200000 │       200000 │        200000 │
+└──────────┴──────────────┴───────────────┘
+
+==== 28.7 A folder for each month ====
+
+COPY (SELECT *, strftime(traded_on, '%Y-%m') AS month FROM 'work/lean.parquet')
+TO 'work/by_month' (FORMAT parquet, PARTITION_BY (month), PARQUET_VERSION v2);
+SELECT file_name AS file, num_rows AS "rows"
+FROM parquet_file_metadata('work/by_month/*/*.parquet')
+ORDER BY file;
+┌────────────────────────────────────────────┬───────┐
+│                    file                    │ rows  │
+│                  varchar                   │ int64 │
+├────────────────────────────────────────────┼───────┤
+│ work/by_month/month=2026-01/data_0.parquet │ 66667 │
+│ work/by_month/month=2026-02/data_0.parquet │ 63492 │
+│ work/by_month/month=2026-03/data_0.parquet │ 69841 │
+└────────────────────────────────────────────┴───────┘
+
+SELECT trade_no, traded_on, month
+FROM read_parquet('work/by_month/*/*.parquet', hive_partitioning = true)
+ORDER BY trade_no DESC
+LIMIT 2;
+┌──────────┬────────────┬─────────┐
+│ trade_no │ traded_on  │  month  │
+│  int64   │    date    │ varchar │
+├──────────┼────────────┼─────────┤
+│   200000 │ 2026-03-31 │ 2026-03 │
+│   199999 │ 2026-03-31 │ 2026-03 │
+└──────────┴────────────┴─────────┘
+
+SELECT symbol, sum(quantity * price) AS traded
+FROM read_parquet('work/by_month/*/*.parquet', hive_partitioning = true)
+WHERE month = '2026-03'
+GROUP BY symbol
+ORDER BY traded DESC
+LIMIT 3;
+┌───────────┬───────────────┐
+│  symbol   │    traded     │
+│  varchar  │ decimal(38,2) │
+├───────────┼───────────────┤
+│ FALCONTEL │ 2616397356.55 │
+│ BETAOIL   │ 1902380491.35 │
+│ JOSMINES  │  846759712.08 │
+└───────────┴───────────────┘
+
+$ duckdb -c "EXPLAIN ANALYZE SELECT sum(quantity * price) FROM read_parquet('work/by_month/*/*.parquet', hive_partitioning = true) WHERE month = '2026-03'" | grep -E "Files Read|Row Groups"
+│ Total Files Read: 1                        │
+│ Row Groups Scanned: 1 / 1                  │
+
+==== 28.8 One order only ====
+
+$ python3 layouts.py
+blocks, kilobytes    March's report        one day      one share     one client
+one file, by time        4/10   331     1/10    68    10/10   455    10/10 1,380
+one file, by share       9/10   698     9/10   698     2/10    73    10/10 1,285
+one file, by client     10/10 1,010    10/10 1,010    10/10   608     1/10   109
+months, by share         4/12   283     4/12   283     3/12   109    12/12 1,406
+months, by client        4/12   344     4/12   344    12/12   583     3/12   336
+every layout gives the same answers: True
+
+$ python3 layouts.py --weighed
+megabytes in a month March's report        one day      one share     one client  together
+one file, by time                 0             27             27          8,280     8,335
+one file, by share                1            279              4          7,708     7,992
+one file, by client               1            404             37            654     1,095
+months, by share                  0            113              7          8,437     8,557
+months, by client                 0            137             35          2,019     2,192
+every layout gives the same answers: True
+
+==== 28.9 Too many small files ====
+
+$ python3 compact.py arrive
+as they came           315 files, 3,624,002 bytes, 200,000 trades,  66,667 of them in January
+
+SELECT count(*) AS files, round(avg(num_rows)) AS "rows of each", round(avg(file_size_bytes)) AS "bytes of each",
+       round(avg(footer_size)) AS "list of contents"
+FROM parquet_file_metadata('work/arriving/*.parquet');
+┌───────┬──────────────┬───────────────┬──────────────────┐
+│ files │ rows of each │ bytes of each │ list of contents │
+│ int64 │    double    │    double     │      double      │
+├───────┼──────────────┼───────────────┼──────────────────┤
+│   315 │        635.0 │       11505.0 │           1076.0 │
+└───────┴──────────────┴───────────────┴──────────────────┘
+
+$ duckdb -c "EXPLAIN ANALYZE SELECT sum(quantity * price) FROM 'work/arriving/*.parquet' WHERE traded_on >= '2026-03-01'" | grep -E "Files Read|Row Groups"
+│ Total Files Read: 315                    │
+│ Row Groups Scanned: 110 / 315            │
+
+$ python3 compact.py
+in between             316 files, 4,370,462 bytes, 266,667 trades, 133,334 of them in January
+January is done        211 files, 3,162,426 bytes, 200,000 trades,  66,667 of them in January
+all three are done       3 files, 2,239,486 bytes, 200,000 trades,  66,667 of them in January
+
+$ duckdb -c "EXPLAIN ANALYZE SELECT sum(quantity * price) AS march FROM 'work/arriving/*.parquet' WHERE traded_on >= '2026-03-01'" | grep -E "Files Read|Row Groups"
+│ Total Files Read: 3                      │
+│ Row Groups Scanned: 4 / 12               │
+
+==== 28.10 Proving it ====
+
+$ python3 -m pytest -q
+...............                                                          [100%]
+15 passed
+
+==== Break it on purpose ====
+
+$ python3 break_it.py
+ORDER BY in the question, the files are in order: False
+ORDER_BY in the COPY, the files are in order:     True
+
+$ duckdb -c "EXPLAIN ANALYZE SELECT sum(quantity * price) FROM 'work/arriving/*.parquet' WHERE CAST(traded_on AS VARCHAR) LIKE '2026-03%'" | grep -E "Files Read|Row Groups"
+│ Total Files Read: 3                           │
+│ Row Groups Scanned: 12 / 12                   │
+
+==== Second reading B. Thirteen bits for five thousand ====
+
+$ python3 bits.py 4127 5000
+4,127 is 1000000011111
+5,000 is 1001110001000
+13 bits are enough up to 8,191, and 12 bits up to 4,095
+200,000 quantities: 800,000 bytes with 32 bits for each, 325,000 with 13
+

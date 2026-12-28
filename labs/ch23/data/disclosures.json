@@ -1,0 +1,73 @@
+[
+  {
+    "symbol": "ALPHACEM",
+    "name": "Alpha Cement Plc",
+    "sector": "Industrial goods",
+    "listing": {"board": "Premium", "listed_on": "2009-07-14"},
+    "directors": [
+      {"name": "Adaeze Nwosu", "role": "Chair"},
+      {"name": "Kunle Ajayi", "role": "Managing Director"},
+      {"name": "Halima Sani", "role": "Independent Director"}
+    ],
+    "dividends": [
+      {"year": 2021, "type": "final", "per_share": "15.00", "payment": {"date": "2022-05-30", "currency": "NGN"}},
+      {"year": 2022, "type": "final", "per_share": "20.00", "payment": {"date": "2023-05-29", "currency": "NGN"}},
+      {"year": 2023, "type": "interim", "per_share": "10.00", "payment": {"date": "2023-10-16", "currency": "NGN"}},
+      {"year": 2023, "type": "final", "per_share": "40.00", "payment": {"date": "2024-05-27", "currency": "NGN"}}
+    ],
+    "tags": ["cement", "manufacturing"]
+  },
+  {
+    "symbol": "BETAOIL",
+    "name": "Beta Oil Plc",
+    "sector": "Oil and gas",
+    "listing": {"board": "Main", "listed_on": "2012-03-01"},
+    "directors": [
+      {"name": "Emeka Udo", "role": "Chair"},
+      {"name": "Funmi Lawal", "role": "Managing Director"}
+    ],
+    "tags": ["oil and gas"]
+  },
+  {
+    "symbol": "CHIBANK",
+    "name": "Chi Bank Plc",
+    "sector": "Financial services",
+    "listing": {"listed_on": "2005-11-21"},
+    "regulator": "CBN",
+    "directors": [
+      {"name": "Ngozi Eze", "role": "Chair"},
+      {"name": "Musa Garba", "role": "Managing Director"}
+    ],
+    "dividends": [
+      {"year": 2022, "type": "final", "per_share": "1.20", "payment": {"date": "2023-04-24", "currency": "NGN"}},
+      {"year": 2023, "type": "final", "per_share": 1.5, "payment": {"date": "2024-04-22", "currency": "NGN"}}
+    ],
+    "tags": ["banking"]
+  },
+  {
+    "symbol": "DELTAFOODS",
+    "name": "Delta Foods Plc",
+    "sector": "Consumer goods",
+    "listing": {"board": "Growth", "listed_on": "2018-02-05"},
+    "directors": [
+      {"name": "Bisi Okon", "role": "Chair"},
+      {"name": "Yakubu Danjuma", "role": "Managing Director"}
+    ],
+    "dividends": [],
+    "tags": []
+  },
+  {
+    "symbol": "GREENAGRO",
+    "name": "Green Agro Plc",
+    "sector": null,
+    "listing": {"board": "Growth", "listed_on": "2021-09-13"},
+    "directors": [
+      {"name": "Halima Sani", "role": "Chair"},
+      {"name": "Zainab Bako", "role": "Managing Director"}
+    ],
+    "dividends": [
+      {"year": 2023, "type": "final", "per_share": "0.35", "payment": {"date": "2024-06-10", "currency": "NGN"}}
+    ],
+    "tags": ["farming"]
+  }
+]

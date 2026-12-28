@@ -1,0 +1,193 @@
+==== Lab 28, Part C. A folder that you may give away ====
+
+$ LAB=~/the-data-engineering-path-labs/labs/ch28
+
+$ cd ~/naija-markets
+
+$ source .venv/bin/activate
+
+(.venv) $ git switch -c share
+Switched to a new branch 'share'
+
+(.venv) $ cp $LAB/project/share.py src/
+
+(.venv) $ cp $LAB/project/test_share.py tests/
+
+(.venv) $ python src/share.py measure
+                        files     bytes    the dollar since 2001     all rates of one day
+one file, by day            1   255,066         1 file, 266.2 kB         1 file, 270.9 kB
+one file, by currency       1   305,396         1 file, 313.3 kB         1 file, 321.2 kB
+the same, small blocks      1   183,234          1 file, 59.2 kB         1 file, 196.7 kB
+a folder for each year     26   251,148       26 files, 480.3 kB       26 files, 263.9 kB
+
+(.venv) $ python src/share.py
+rates.parquet        62,840 rows   183,234 bytes
+prices.parquet          118 rows     1,531 bytes
+inflation.parquet     2,296 rows     8,559 bytes
+
+(.venv) $ ls -l share | awk 'NR > 1 { print $5, $9 }'
+8559 inflation.parquet
+1531 prices.parquet
+183234 rates.parquet
+
+(.venv) $ duckdb -c "SELECT rate_date, central FROM 'share/rates.parquet' WHERE currency = 'US DOLLAR' ORDER BY rate_date DESC LIMIT 3"
+┌────────────┬───────────────┐
+│ rate_date  │    central    │
+│    date    │ decimal(12,4) │
+├────────────┼───────────────┤
+│ 2026-12-24 │     1396.9600 │
+│ 2026-12-23 │     1399.4356 │
+│ 2026-12-22 │     1398.0854 │
+└────────────┴───────────────┘
+
+(.venv) $ mkdir ~/kano
+
+(.venv) $ cp share/rates.parquet ~/kano/
+
+(.venv) $ cd ~/kano
+
+(.venv) $ duckdb -c "DESCRIBE SELECT * FROM 'rates.parquet'"
+┌───────────────────┐
+│   rates.parquet   │
+│                   │
+│ rate_date date    │
+│ currency  varchar │
+│ central   decimal │
+└───────────────────┘
+
+(.venv) $ duckdb -c "SELECT count(*) AS rates, count(DISTINCT currency) AS currencies, min(rate_date) AS first, max(rate_date) AS last FROM 'rates.parquet'"
+┌───────┬────────────┬────────────┬────────────┐
+│ rates │ currencies │   first    │    last    │
+│ int64 │   int64    │    date    │    date    │
+├───────┼────────────┼────────────┼────────────┤
+│ 62840 │         15 │ 2001-12-10 │ 2026-12-24 │
+└───────┴────────────┴────────────┴────────────┘
+
+(.venv) $ duckdb -c "SELECT central FROM 'rates.parquet' WHERE currency = 'US DOLLAR' AND rate_date = '2026-12-22'"
+┌───────────────┐
+│    central    │
+│ decimal(12,4) │
+├───────────────┤
+│     1398.0854 │
+└───────────────┘
+
+(.venv) $ cd ~/naija-markets
+
+(.venv) $ duckdb work/markets.duckdb -c "SELECT count(*) AS rates, count(DISTINCT currency) AS currencies, min(rate_date) AS first, max(rate_date) AS last FROM rate_once"
+┌───────┬────────────┬────────────┬────────────┐
+│ rates │ currencies │   first    │    last    │
+│ int64 │   int64    │    date    │    date    │
+├───────┼────────────┼────────────┼────────────┤
+│ 62840 │         15 │ 2001-12-10 │ 2026-12-24 │
+└───────┴────────────┴────────────┴────────────┘
+
+(.venv) $ duckdb work/markets.duckdb -c "SELECT central FROM rate_once WHERE currency = 'US DOLLAR' AND rate_date = '2026-12-22'"
+┌───────────────┐
+│    central    │
+│ decimal(12,4) │
+├───────────────┤
+│     1398.0854 │
+└───────────────┘
+
+(.venv) $ rm -r ~/kano
+
+(.venv) $ duckdb -c "EXPLAIN ANALYZE SELECT avg(central) FROM 'share/rates.parquet' WHERE currency = 'US DOLLAR'" | grep "Row Groups"
+│ Row Groups Scanned: 2 / 8                   │
+
+(.venv) $ cp $LAB/project/layout.md docs/
+
+(.venv) $ sed -i '/^4. \*\*.reports/a 5. **`share/`** holds the tables that other people may have, as Parquet. `docs/layout.md` says how they are laid down.' README.md
+
+(.venv) $ grep "^[1-5]\. " README.md | cut -c 1-60
+1. **`raw/`** holds every file exactly as it came, in a fold
+2. **`agreements/`** says what each file must look like. `sr
+3. **`work/`** holds what was let in, as Parquet, and the da
+4. **`reports/`** and **`checks/`** hold the questions.
+5. **`share/`** holds the tables that other people may have,
+
+(.venv) $ python -m pytest -q
+........................................................................ [ 51%]
+...................................................................      [100%]
+139 passed in 59.72s
+
+(.venv) $ git status --short
+ M README.md
+?? docs/layout.md
+?? src/share.py
+?? tests/test_share.py
+
+(.venv) $ git add README.md docs src tests
+
+(.venv) $ git commit -q -m "Share rates, prices and inflation as Parquet, and say how they are laid down"
+
+(.venv) $ git switch main
+Switched to branch 'main'
+
+(.venv) $ git merge -q share
+
+(.venv) $ git branch -d share
+Deleted branch share (was 66cac77).
+
+(.venv) $ git log --oneline -1
+66cac77 (HEAD -> main) Share rates, prices and inflation as Parquet, and say how they are laid down
+
+==== Lab 28, Section 28.5. One plate, a tray, or everything ====
+
+(.venv) $ cd $LAB
+
+(.venv) $ python make_trades.py
+wrote work/trades.csv: 200,000 trades, 23,452,351 bytes
+
+(.venv) $ python handful.py --time
+      1 at a time: 1,000,000 calls,       3 values in memory, 5.20 seconds
+  2,048 at a time:       490 calls,   6,144 values in memory, 0.29 seconds
+200,000 at a time:         5 calls, 600,000 values in memory, 0.34 seconds
+the same answer each time: True
+
+==== Second reading A. The same report in PostgreSQL ====
+
+$ cd ~/the-data-engineering-path-labs/labs/ch11
+
+$ export POSTGRES_PASSWORD=$(python3 -c 'import secrets; print(secrets.token_hex(16))')
+
+$ docker compose up -d --wait db
+
+$ bash sql.sh -q < ../ch28/wide_postgres.sql
+
+$ bash sql.sh -c "SELECT relname, relpages FROM pg_class WHERE relname IN ('wide', 'lean') ORDER BY relname"
+ relname | relpages
+---------+----------
+ lean    |     1728
+ wide    |     3328
+(2 rows)
+
+$ MARCH="WHERE traded_on >= '2026-03-01' GROUP BY symbol"
+
+$ pages() { bash sql.sh -c "EXPLAIN (ANALYZE, BUFFERS) $1" | grep -A 5 Scan | grep -oE "[A-Z][a-zA-Z ]*Scan [a-z_ ]*|Buffers: .*"; }
+
+$ pages "SELECT symbol, sum(quantity * price) FROM wide $MARCH"
+Parallel Seq Scan on wide
+Buffers: shared hit=3328
+Buffers: shared hit=59 read=5
+
+$ pages "SELECT symbol, sum(quantity * price) FROM lean $MARCH"
+Parallel Seq Scan on lean
+Buffers: shared hit=1728
+Buffers: shared hit=64
+
+$ bash sql.sh -c "CREATE INDEX lean_by_day ON lean (traded_on) INCLUDE (symbol, quantity, price)"
+CREATE INDEX
+
+$ pages "SELECT symbol, sum(quantity * price) FROM lean $MARCH"
+Index Only Scan using lean_by_day on lean
+Buffers: shared hit=1 read=408
+Buffers: shared hit=118 read=1
+
+$ bash sql.sh -c "SELECT pg_size_pretty(pg_relation_size('lean')) AS the_table, pg_size_pretty(pg_relation_size('lean_by_day')) AS the_index"
+ the_table | the_index
+-----------+-----------
+ 14 MB     | 9368 kB
+(1 row)
+
+$ docker compose down --volumes
+

@@ -1,0 +1,196 @@
+==== Lab 25, Part C. A home for the data ====
+
+$ LAB=~/the-data-engineering-path-labs/labs/ch25
+
+$ cd ~/naija-markets
+
+$ source .venv/bin/activate
+
+(.venv) $ git switch -c raw-layer
+Switched to a new branch 'raw-layer'
+
+(.venv) $ cp $LAB/{land,agree}.py $LAB/project/{fetch_list,cbn_day,check_answers}.py src/
+
+(.venv) $ cp -r $LAB/project/agreements .
+
+(.venv) $ mv raw came
+
+(.venv) $ python src/land.py keep cbn_history 2026-12-26 came/cbn_history.json
+kept raw/cbn_history/2026-12-26/1/cbn_history.json
+
+(.venv) $ python src/land.py keep cbn_inflation 2026-12-26 came/cbn_inflation.json
+kept raw/cbn_inflation/2026-12-26/1/cbn_inflation.json
+
+(.venv) $ for day in 2026-12-22 2026-12-23; do python src/land.py keep cbn_day $day came/cbn_$day.json; done
+kept raw/cbn_day/2026-12-22/1/cbn_2026-12-22.json
+kept raw/cbn_day/2026-12-23/1/cbn_2026-12-23.json
+
+(.venv) $ for name in clients securities trades orders; do python src/land.py keep $name 2026-02-02 came/brokerage/$name.csv; done
+kept raw/clients/2026-02-02/1/clients.csv
+kept raw/securities/2026-02-02/1/securities.csv
+kept raw/trades/2026-02-02/1/trades.csv
+kept raw/orders/2026-02-02/1/orders.csv
+
+(.venv) $ for list in came/price_lists/*.csv; do python src/land.py keep price_lists $(basename $list .csv) $list; done
+kept raw/price_lists/2026-01-12/1/2026-01-12.csv
+kept raw/price_lists/2026-01-13/1/2026-01-13.csv
+kept raw/price_lists/2026-01-14/1/2026-01-14.csv
+kept raw/price_lists/2026-01-15/1/2026-01-15.csv
+kept raw/price_lists/2026-01-16/1/2026-01-16.csv
+kept raw/price_lists/2026-01-19/1/2026-01-19.csv
+kept raw/price_lists/2026-01-20/1/2026-01-20.csv
+kept raw/price_lists/2026-01-21/1/2026-01-21.csv
+kept raw/price_lists/2026-01-22/1/2026-01-22.csv
+kept raw/price_lists/2026-01-23/1/2026-01-23.csv
+kept raw/price_lists/2026-01-26/1/2026-01-26.csv
+kept raw/price_lists/2026-01-27/1/2026-01-27.csv
+kept raw/price_lists/2026-01-28/1/2026-01-28.csv
+kept raw/price_lists/2026-01-29/1/2026-01-29.csv
+kept raw/price_lists/2026-01-30/1/2026-01-30.csv
+
+(.venv) $ python src/land.py check
+23 files, all as they came
+
+(.venv) $ python src/land.py compare came
+23 files in came, and each has a copy in raw/ with the same contents
+
+(.venv) $ cp $LAB/project/{load,history,load_inflation}.sql sql/
+
+(.venv) $ cp $LAB/project/rates_that_changed.sql checks/
+
+(.venv) $ cp $LAB/project/dollar_beside_prices.sql reports/
+
+(.venv) $ cp $LAB/project/{make_db,refresh}.sh $LAB/project/README.md .
+
+(.venv) $ cp $LAB/project/gitignore .gitignore
+
+(.venv) $ cp $LAB/project/reading-rules.md docs/
+
+(.venv) $ cp $LAB/project/test_*.py tests/
+
+(.venv) $ sed -i 's#raw/cbn_2025-01-15.json#raw/cbn_day/2025-01-15/1/list.json#' tests/test_fetcher.py
+
+(.venv) $ git rm -q src/cbn_history.py src/cbn_inflation.py
+
+(.venv) $ mv work work-before
+
+(.venv) $ bash make_db.sh
+23 files, all as they came
+clients.csv: as agreed, 9 lines
+securities.csv: as agreed, 5 lines
+trades.csv: as agreed, 24 lines
+orders.csv: as agreed, 14 lines
+cbn_history.json: as agreed, 63034 lines
+cbn_inflation.json: as agreed, 287 lines
+lists: 15, lines: 120, accepted: 118, refused: 2
+  2026-01-22.csv, line 4, BETAOIL: from 96.05 to 79.30 is not 1.30 per cent
+  2026-01-27.csv, line 6, DELTAFOODS: '12.9O' is not an amount
+made work/markets.duckdb
+
+(.venv) $ cat work/refused.csv
+list,line,symbol,why
+2026-01-22.csv,4,BETAOIL,from 96.05 to 79.30 is not 1.30 per cent
+2026-01-27.csv,6,DELTAFOODS,'12.9O' is not an amount
+
+(.venv) $ python src/fetch_list.py cbn_inflation
+the same as raw/cbn_inflation/2026-12-26/1/cbn_inflation.json
+
+(.venv) $ ls -sh work/*.parquet
+1.1M work/cbn_history.parquet	 4.0K work/orders.parquet
+ 16K work/cbn_inflation.parquet  4.0K work/securities.parquet
+4.0K work/clients.parquet	 4.0K work/trades.parquet
+
+(.venv) $ duckdb work/markets.duckdb < reports/dollar_beside_prices.sql
+┌────────────┬───────────────┬──────────────┬──────────────┬──────────────┐
+│   month    │    dollar     │  dollar_up   │  prices_up   │   food_up    │
+│    date    │ decimal(12,2) │ decimal(6,1) │ decimal(6,2) │ decimal(6,2) │
+├────────────┼───────────────┼──────────────┼──────────────┼──────────────┤
+│ 2003-11-01 │        136.11 │          7.7 │        21.30 │        12.40 │
+│ 2004-11-01 │        132.40 │         -2.7 │        10.00 │        15.10 │
+│ 2005-11-01 │        128.86 │         -2.7 │        15.10 │        19.70 │
+│ 2006-11-01 │        126.52 │         -1.8 │         7.80 │         5.40 │
+│ 2007-11-01 │        118.69 │         -6.2 │         5.20 │         3.20 │
+│ 2008-11-01 │        116.08 │         -2.2 │        14.80 │        18.10 │
+│ 2009-11-01 │        149.09 │         28.4 │        12.40 │        13.50 │
+│ 2010-11-01 │        148.24 │         -0.6 │        12.80 │        14.40 │
+│ 2011-11-01 │        153.66 │          3.7 │        10.50 │         9.60 │
+│ 2012-11-01 │        155.20 │          1.0 │        12.30 │        11.60 │
+│ 2013-11-01 │        155.21 │          0.0 │         7.90 │         9.30 │
+│ 2014-11-01 │        157.91 │          1.7 │         7.90 │         9.10 │
+│ 2015-11-01 │        196.49 │         24.4 │         9.37 │        10.32 │
+│ 2016-11-01 │        304.68 │         55.1 │        18.48 │        17.19 │
+│ 2017-11-01 │        305.40 │          0.2 │        15.90 │        20.31 │
+│ 2018-11-01 │        306.21 │          0.3 │        11.28 │        13.30 │
+│ 2019-11-01 │        306.45 │          0.1 │        11.85 │        14.48 │
+│ 2020-11-01 │        379.50 │         23.8 │        14.89 │        18.30 │
+│ 2021-11-01 │        410.81 │          8.2 │        15.40 │        17.21 │
+│ 2022-11-01 │        441.88 │          7.6 │        21.47 │        24.13 │
+│ 2023-11-01 │        832.68 │         88.4 │        28.20 │        32.84 │
+│ 2024-11-01 │       1670.28 │        100.6 │        34.60 │        39.93 │
+│ 2025-11-01 │       1443.35 │        -13.6 │        17.33 │        14.21 │
+│ 2026-11-01 │       1364.56 │         -5.5 │        13.92 │        17.94 │
+└────────────┴───────────────┴──────────────┴──────────────┴──────────────┘
+  24 rows                                                       5 columns
+
+(.venv) $ python src/check_answers.py
+trades_in_dollars.sql     nothing found
+dollars_by_day.sql        nothing found
+dollars_by_week.sql       nothing found
+days_compared.sql         nothing found
+dollar_five.sql           nothing found
+dollar_beside_prices.sql  nothing found
+trades_beside_close.sql   nothing found
+
+(.venv) $ python -m pytest -q
+........................................................................ [ 59%]
+..................................................                       [100%]
+122 passed in 24.26s
+
+(.venv) $ rm -rf came work-before
+
+(.venv) $ git add .gitignore README.md make_db.sh refresh.sh agreements raw src sql checks reports docs tests
+
+(.venv) $ git status --short | head -n 40
+M  .gitignore
+M  README.md
+A  agreements/cbn_history.json
+A  agreements/cbn_inflation.json
+A  agreements/clients.json
+A  agreements/orders.json
+A  agreements/securities.json
+A  agreements/trades.json
+M  checks/rates_that_changed.sql
+M  docs/reading-rules.md
+M  make_db.sh
+A  raw/arrived.csv
+M  refresh.sh
+A  reports/dollar_beside_prices.sql
+M  sql/history.sql
+M  sql/load.sql
+M  sql/load_inflation.sql
+A  src/agree.py
+M  src/cbn_day.py
+D  src/cbn_history.py
+D  src/cbn_inflation.py
+M  src/check_answers.py
+A  src/fetch_list.py
+A  src/land.py
+M  tests/test_fetcher.py
+A  tests/test_home.py
+M  tests/test_inflation.py
+M  tests/test_questions.py
+M  tests/test_refresh.py
+
+(.venv) $ git commit -q -m "Keep every file as it came, and hold it against what was agreed"
+
+(.venv) $ git switch main
+Switched to branch 'main'
+
+(.venv) $ git merge -q raw-layer
+
+(.venv) $ git branch -d raw-layer
+Deleted branch raw-layer (was d08c0df).
+
+(.venv) $ git log --oneline -1
+d08c0df (HEAD -> main) Keep every file as it came, and hold it against what was agreed
+

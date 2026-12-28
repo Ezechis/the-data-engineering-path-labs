@@ -1,0 +1,190 @@
+==== Lab 20, Part C. Measure, and then decide ====
+
+(.venv) $ cd ~/naija-markets
+
+(.venv) $ git switch -c speed
+Switched to a new branch 'speed'
+
+(.venv) $ cp $LAB/project/how_long.py src/
+
+(.venv) $ cp $LAB/project/test_how_long.py tests/
+
+(.venv) $ cp $LAB/project/speed.md docs/
+
+(.venv) $ python src/how_long.py
+  0.109 s     15 rows  dollar_five
+  0.060 s     24 rows  trades_in_dollars
+  0.027 s     14 rows  days_compared
+  0.025 s      3 rows  dollars_by_week
+  0.020 s     14 rows  dollars_by_day
+
+(.venv) $ duckdb work/markets.duckdb -c "CREATE INDEX published_by_day ON published (rate_date)"
+
+(.venv) $ python src/how_long.py
+  0.090 s     15 rows  dollar_five
+  0.049 s     24 rows  trades_in_dollars
+  0.028 s     14 rows  dollars_by_day
+  0.022 s     14 rows  days_compared
+  0.021 s      3 rows  dollars_by_week
+
+(.venv) $ bash make_db.sh
+made work/markets.duckdb
+
+(.venv) $ python src/how_long.py | sed 's/^/    /' >> docs/speed.md
+
+(.venv) $ tail -n 6 docs/speed.md
+      0.090 s     15 rows  dollar_five
+      0.064 s     24 rows  trades_in_dollars
+      0.021 s     14 rows  dollars_by_day
+      0.019 s      3 rows  dollars_by_week
+      0.018 s     14 rows  days_compared
+
+(.venv) $ python -m pytest -q
+................................................................         [100%]
+64 passed in 15.87s
+
+(.venv) $ git add docs src tests
+
+(.venv) $ git commit -q -m "Measure the reports, and write down why there is no index"
+
+(.venv) $ git switch main
+Switched to branch 'main'
+
+(.venv) $ git merge -q speed
+
+(.venv) $ git branch -d speed
+Deleted branch speed (was 2385914).
+
+(.venv) $ git log --oneline -1
+2385914 (HEAD -> main) Measure the reports, and write down why there is no index
+
+==== Section 20.7, on Ada's laptop ====
+
+$ LAB=~/the-data-engineering-path-labs/labs/ch20
+
+$ mkdir -p ~/speed
+
+$ cp $LAB/three_ways.py ~/speed/
+
+$ cd ~/speed
+
+$ source ~/naija-markets/.venv/bin/activate
+
+(.venv) $ duckdb big.duckdb < $LAB/big.sql
+
+(.venv) $ python3 three_ways.py
+100 questions, without an index    7.10 seconds
+100 questions, with an index       1.72 seconds
+one question                       0.08 seconds
+the three answers are the same: True
+
+==== Second reading A. The same question in PostgreSQL ====
+
+$ cd ~/the-data-engineering-path-labs/labs/ch11
+
+$ export POSTGRES_PASSWORD=$(python3 -c 'import secrets; print(secrets.token_hex(16))')
+
+$ docker compose up -d --wait db
+
+$ bash sql.sh -q < ../ch20/big_postgres.sql
+
+$ bash sql.sh -c "EXPLAIN ANALYZE SELECT sum(quantity) FROM trades WHERE client_no = '0004127'"
+                                                             QUERY PLAN
+------------------------------------------------------------------------------------------------------------------------------------
+ Finalize Aggregate  (cost=30168.92..30168.93 rows=1 width=8) (actual time=274.457..280.487 rows=1 loops=1)
+   ->  Gather  (cost=30168.71..30168.92 rows=2 width=8) (actual time=274.236..280.442 rows=3 loops=1)
+         Workers Planned: 2
+         Workers Launched: 2
+         ->  Partial Aggregate  (cost=29168.71..29168.72 rows=1 width=8) (actual time=263.935..263.937 rows=1 loops=3)
+               ->  Parallel Seq Scan on trades  (cost=0.00..29168.67 rows=17 width=4) (actual time=30.761..263.891 rows=13 loops=3)
+                     Filter: (client_no = '0004127'::text)
+                     Rows Removed by Filter: 666653
+ Planning Time: 0.389 ms
+ Execution Time: 280.612 ms
+(10 rows)
+
+$ bash sql.sh -c "CREATE INDEX trades_by_client ON trades (client_no)"
+CREATE INDEX
+
+$ bash sql.sh -c "EXPLAIN ANALYZE SELECT sum(quantity) FROM trades WHERE client_no = '0004127'"
+                                                           QUERY PLAN
+---------------------------------------------------------------------------------------------------------------------------------
+ Aggregate  (cost=159.80..159.81 rows=1 width=8) (actual time=0.830..0.871 rows=1 loops=1)
+   ->  Bitmap Heap Scan on trades  (cost=4.74..159.70 rows=40 width=4) (actual time=0.097..0.847 rows=40 loops=1)
+         Recheck Cond: (client_no = '0004127'::text)
+         Heap Blocks: exact=40
+         ->  Bitmap Index Scan on trades_by_client  (cost=0.00..4.73 rows=40 width=0) (actual time=0.066..0.106 rows=40 loops=1)
+               Index Cond: (client_no = '0004127'::text)
+ Planning Time: 0.786 ms
+ Execution Time: 0.989 ms
+(8 rows)
+
+$ bash sql.sh -c "SELECT pg_size_pretty(pg_relation_size('trades')) AS the_table, pg_size_pretty(pg_relation_size('trades_by_client')) AS the_index"
+ the_table | the_index
+-----------+-----------
+ 147 MB    | 14 MB
+(1 row)
+
+==== Second reading B. Two tellers who wait ====
+
+$ python3 ../ch20/two_tellers_postgres.py
+---- both read, and then both write ----
+window 1> BEGIN;
+window 1> SELECT balance_ngn FROM cash WHERE client_no = '0004127';
+           balance_ngn
+          -------------
+                100000
+          (1 row)
+window 2> BEGIN;
+window 2> SELECT balance_ngn FROM cash WHERE client_no = '0004127';
+           balance_ngn
+          -------------
+                100000
+          (1 row)
+window 1> UPDATE cash SET balance_ngn = 70000 WHERE client_no = '0004127';
+window 1> COMMIT;
+window 2> UPDATE cash SET balance_ngn = 50000 WHERE client_no = '0004127';
+window 2> COMMIT;
+window 1> SELECT balance_ngn FROM cash WHERE client_no = '0004127';
+           balance_ngn
+          -------------
+                 50000
+          (1 row)
+---- read, and keep the row ----
+window 1> UPDATE cash SET balance_ngn = 100000 WHERE client_no = '0004127';
+window 1> BEGIN;
+window 1> SELECT balance_ngn FROM cash WHERE client_no = '0004127' FOR UPDATE;
+           balance_ngn
+          -------------
+                100000
+          (1 row)
+window 2> BEGIN;
+window 2> SELECT balance_ngn FROM cash WHERE client_no = '0004127' FOR UPDATE;
+          (still no answer)
+window 1> UPDATE cash SET balance_ngn = 70000 WHERE client_no = '0004127';
+window 1> COMMIT;
+window 2, at last:
+           balance_ngn
+          -------------
+                 70000
+          (1 row)
+window 2> UPDATE cash SET balance_ngn = 20000 WHERE client_no = '0004127';
+window 2> COMMIT;
+---- each holds what the other wants ----
+window 1> BEGIN;
+window 1> UPDATE cash SET balance_ngn = balance_ngn - 1000 WHERE client_no = '0004127';
+window 2> BEGIN;
+window 2> UPDATE cash SET balance_ngn = balance_ngn - 1000 WHERE client_no = '0083150';
+window 1> UPDATE cash SET balance_ngn = balance_ngn + 1000 WHERE client_no = '0083150';
+          (still no answer)
+window 2> UPDATE cash SET balance_ngn = balance_ngn + 1000 WHERE client_no = '0004127';
+          ERROR:  deadlock detected
+          DETAIL:  Process 356 waits for ShareLock on transaction 742; blocked by process 355.
+          Process 355 waits for ShareLock on transaction 743; blocked by process 356.
+          HINT:  See server log for query details.
+          CONTEXT:  while updating tuple (0,7) in relation "cash"
+window 2> ROLLBACK;
+window 1> COMMIT;
+
+$ docker compose down --volumes
+

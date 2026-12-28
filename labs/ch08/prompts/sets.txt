@@ -1,0 +1,6 @@
+seen = {"EURO", "US DOLLAR", "EURO"}
+len(seen)
+pair = ("US DOLLAR", 1548.20)
+pair[0]
+name, rate = pair
+rate

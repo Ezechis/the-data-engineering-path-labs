@@ -1,0 +1,172 @@
+==== 29.1 January, twice ====
+
+$ python3 make_trades.py
+wrote work/trades.csv: 200,000 trades, 23,452,351 bytes
+
+$ python3 january.py
+billions       January  February     March
+before            8.17      7.66      8.51      23 files
+in between       16.35      7.66      8.51      24 files
+after             8.17      7.66      8.51       3 files
+
+$ python3 january.py --other
+billions       January  February     March
+before            8.17      7.66      8.51      23 files
+in between        0.00      7.66      8.51       2 files
+after             8.17      7.66      8.51       3 files
+
+==== 29.3 Names, and no folders ====
+
+$ head -c 58 work/trades.csv > work/note.txt
+
+$ curl -s -T work/note.txt $DEPOT/naija/raw/trades/2026-03-31/note.txt
+
+$ curl -s $DEPOT/naija/raw/trades/2026-03-31/note.txt
+trade_no,traded_on,clock,symbol,side,quantity,price,client
+
+
+$ curl -s -H "Range: bytes=0-7" $DEPOT/naija/raw/trades/2026-03-31/note.txt
+trade_no
+
+
+$ ls work/depot/things
+naija%2Fraw%2Ftrades%2F2026-03-31%2Fnote.txt
+
+$ curl -s $DEPOT/naija/raw/trades
+There is nothing with this name.
+
+$ curl -s -T work/note.txt -H "If-None-Match: *" $DEPOT/naija/raw/trades/2026-03-31/note.txt
+There is something with this name already.
+
+$ cat work/depot/visitors.txt | tail -n 5
+PUT naija/raw/trades/2026-03-31/note.txt 200
+GET naija/raw/trades/2026-03-31/note.txt 200
+GET naija/raw/trades/2026-03-31/note.txt 206
+GET naija/raw/trades 404
+PUT naija/raw/trades/2026-03-31/note.txt 412
+
+$ curl -s -I $DEPOT/naija/raw/trades/2026-03-31/note.txt | grep ETag
+ETag: "eff0206f14040ff55cdcaf03c727eca7"
+
+==== 29.4 Every visit counts ====
+
+$ python3 thousand.py
+                   to bring it   to fetch it   bytes fetched
+a thousand        1,000 visits  1,001 visits       1,024,000
+one                   1 visits      2 visits       1,024,000
+
+$ python3 lake.py bring
+small: 315 files
+large: 3 files
+
+$ python3 lake.py march
+small:  661 visits,   511,282 bytes
+large:   19 visits,   303,560 bytes
+the same answer: True
+
+==== 29.5 A lake ====
+
+$ curl -s "$DEPOT/naija?delimiter=/" | grep CommonPrefixes
+<CommonPrefixes><Prefix>large/</Prefix></CommonPrefixes>
+<CommonPrefixes><Prefix>raw/</Prefix></CommonPrefixes>
+<CommonPrefixes><Prefix>small/</Prefix></CommonPrefixes>
+
+$ curl -s "$DEPOT/naija?delimiter=/&prefix=large/" | grep CommonPrefixes
+<CommonPrefixes><Prefix>large/month=2026-01/</Prefix></CommonPrefixes>
+<CommonPrefixes><Prefix>large/month=2026-02/</Prefix></CommonPrefixes>
+<CommonPrefixes><Prefix>large/month=2026-03/</Prefix></CommonPrefixes>
+
+==== 29.6 The stock book ====
+
+$ python3 books.py
+before       page 1 says:  21 files, 66,667 trades, 8.17 billion   (lying there: 21 files)
+in between   page 1 says:  21 files, 66,667 trades, 8.17 billion   (lying there: 22 files)
+after        page 2 says:   1 file,  66,667 trades, 8.17 billion   (lying there: 22 files)
+
+$ curl -s $DEPOT/naija/trades/book/000002.json
+{
+ "page": 2,
+ "why": "January put together",
+ "files": [
+  "trades/data/2026-01-together.parquet",
+  "trades/data/2026-02.parquet",
+  "trades/data/2026-03.parquet"
+ ]
+}
+
+
+$ python3 books.py --then
+page 1, the trades as they came:   21 files, 66,667 trades, 8.17 billion
+page 2, January put together:       1 file,  66,667 trades, 8.17 billion
+
+==== 29.7 Two keepers ====
+
+$ python3 two_keepers.py
+Ada writes page 2
+Tunde is refused: careful/book/000002.json is there already
+Tunde reads page 2 and writes page 3
+in the table now: april, february, january, march
+
+$ python3 two_keepers.py --without-asking
+Ada writes page 2
+Tunde writes page 2
+in the table now: april, february, january
+
+==== 29.8 A rule that nobody checks ====
+
+$ python3 rules.py
+the rule: {"trade_no": "each number once"}
+monday.parquet: taken in, page 1
+tuesday.parquet: taken in, page 2
+┌────────┬───────────┬────────┐
+│ trades │ different │ shares │
+│ int64  │   int64   │ int128 │
+├────────┼───────────┼────────┤
+│    210 │       200 │ 516199 │
+└────────┴───────────┴────────┘
+
+┌──────────┬───────┐
+│ trade_no │ times │
+│  int64   │ int64 │
+├──────────┼───────┤
+│   149091 │     2 │
+│   149092 │     2 │
+│   149093 │     2 │
+└──────────┴───────┘
+
+
+==== 29.11 Proving it ====
+
+$ python3 -m pytest -q
+...........                                                              [100%]
+11 passed
+
+==== Break it on purpose ====
+
+$ python3 rename.py
+in the middle: 65 files under the old name, 40 under the new one
+105 files renamed, in 316 visits
+
+$ python3 torn.py
+Musa   100
+Kemi   250
+together: 350
+
+==== Second reading A. Tools that think they are at Amazon ====
+
+$ python3 other_tools.py boto
+b'morning'
+412 Precondition Failed
+['large/month=2026-01/', 'large/month=2026-02/', 'large/month=2026-03/']
+
+$ python3 other_tools.py duck
+┌───────────┬──────────┐
+│  symbol   │  shares  │
+│  varchar  │  int128  │
+├───────────┼──────────┤
+│ ALPHABANK │ 32837409 │
+│ BETAOIL   │ 19815950 │
+│ CROWNCEM  │ 16662173 │
+└───────────┴──────────┘
+
+

@@ -1,0 +1,6 @@
+with open("data/cbn_sample_excel.csv", encoding="utf-8") as file:
+    file.readline()
+
+with open("data/cbn_sample_excel.csv", encoding="utf-8-sig") as file:
+    file.readline()
+

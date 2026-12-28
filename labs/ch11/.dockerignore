@@ -1,0 +1,6 @@
+# What must never go into the box.
+.env
+.git
+.venv
+raw/
+work/

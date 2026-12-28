@@ -1,0 +1,8 @@
+quantities = [300, 800, 950, 2000, 500]
+for quantity in quantities:
+    if quantity < 1000:
+        quantities.remove(quantity)
+
+quantities
+quantities = [300, 800, 950, 2000, 500]
+[quantity for quantity in quantities if quantity >= 1000]

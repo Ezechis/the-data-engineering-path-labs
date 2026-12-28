@@ -1,0 +1,129 @@
+==== 10.11 The page with no rates in it ====
+
+$ cd ~/the-data-engineering-path-labs/labs/ch10
+
+$ date -I
+2026-12-24
+
+$ curl -s -i -o page.html https://www.cbn.gov.ng/rates/ExchRateByCurrency.html
+
+$ head -n 1 page.html
+HTTP/2 200
+
+$ grep -c "US DOLLAR" page.html
+0
+
+$ grep "url:" page.html
+                url: "/api/GetAllNFEM_RatesGRAPH",
+                url: "/api/GetAllExchangeRatesGRAPH",
+										url: "/api/GetAllExchangeRates",
+
+$ curl -s -o list.json https://www.cbn.gov.ng/api/GetAllExchangeRatesGRAPH
+
+$ wc -c < list.json
+32066
+
+$ head -c 122 list.json
+[{"id":65564,"currency":"CFA","ratedate":"2026-11-27","buyingrate":"2.3001","centralrate":"2.3101","sellingrate":"2.3201"}
+
+$ grep -o '"ratedate":"[-0-9]*"' list.json | sort -u | head -n 1
+"ratedate":"2026-11-27"
+
+$ grep -o '"ratedate":"[-0-9]*"' list.json | sort -u | tail -n 1
+"ratedate":"2026-12-23"
+
+==== Lab 10, Part C. The project fetches a real day ====
+
+$ cd ~/naija-markets
+
+$ git switch -c fetch-rates
+Switched to a new branch 'fetch-rates'
+
+$ cp -r ~/the-data-engineering-path-labs/labs/ch10/fetcher src/
+
+$ cp ~/the-data-engineering-path-labs/labs/ch10/cbn_day.py src/
+
+$ cp ~/the-data-engineering-path-labs/labs/ch10/tests/*.py tests/
+
+$ cp ~/the-data-engineering-path-labs/labs/ch10/answers/download.py src/fetcher/
+
+$ cp ~/the-data-engineering-path-labs/labs/ch10/answers/test_sign_in.py tests/
+
+$ cp -r ~/the-data-engineering-path-labs/labs/ch10/publisher.py ~/the-data-engineering-path-labs/labs/ch10/source tests/
+
+$ cp ~/the-data-engineering-path-labs/labs/ch10/requirements.txt .
+
+$ cp ~/the-data-engineering-path-labs/labs/ch10/project/.env.example .
+
+$ source .venv/bin/activate
+
+(.venv) $ python -m pip install -q -r requirements.txt
+
+(.venv) $ python -m pytest -q
+......................................                                   [100%]
+38 passed in 2.13s
+
+(.venv) $ cp .env.example .env
+
+(.venv) $ chmod 600 .env
+
+(.venv) $ git check-ignore -v .env
+.gitignore:4:.env	.env
+
+(.venv) $ set -a; source .env; set +a
+
+(.venv) $ python src/cbn_day.py 2026-12-23
+saved work/cbn_2026-12-23.csv, 13 rates
+
+(.venv) $ PYTHONPATH=src python -m ratesparser work/cbn_2026-12-23.csv
+CFA              1 rates, average 2.2684
+DANISH KRONA     1 rates, average 199.8423
+EURO             1 rates, average 1494.1774
+POUNDS STERLING  1 rates, average 1785.3999
+RIYAL            1 rates, average 372.8646
+SDR              1 rates, average 1859.2901
+SOUTH AFRICAN RAND 1 rates, average 78.5807
+SWISS FRANC      1 rates, average 1615.2304
+UAE DIRHAM       1 rates, average 381.0165
+US DOLLAR        1 rates, average 1399.4356
+WAUA             1 rates, average 1856.7769
+YEN              1 rates, average 8.6454
+YUAN/RENMINBI    1 rates, average 208.7557
+
+(.venv) $ python src/cbn_day.py 2026-12-20; echo $?
+NOT ON THE LIST: 2026-12-20. The list goes from 2026-11-30 to 2026-12-24
+3
+
+(.venv) $ python src/cbn_day.py 2026-10-06; echo $?
+NOT ON THE LIST: 2026-10-06. The list goes from 2026-11-30 to 2026-12-24
+3
+
+(.venv) $ git status --short
+ M requirements.txt
+?? .env.example
+?? src/cbn_day.py
+?? src/fetcher/
+?? tests/conftest.py
+?? tests/publisher.py
+?? tests/source/
+?? tests/test_fetcher.py
+?? tests/test_sign_in.py
+
+(.venv) $ git add .env.example requirements.txt src tests
+
+(.venv) $ git commit -q -m "Fetch a day of the Central Bank's rates"
+
+(.venv) $ git switch main
+Switched to branch 'main'
+
+(.venv) $ git merge -q fetch-rates
+
+(.venv) $ git branch -d fetch-rates
+Deleted branch fetch-rates (was 1e842a2).
+
+(.venv) $ git log --oneline
+1e842a2 (HEAD -> main) Fetch a day of the Central Bank's rates
+facb71a Read exchange rates exactly, and refuse bad files
+b9059e5 Count the rates for each currency
+10cfa7b Say who keeps the inventory
+2013236 Start the project with three pages

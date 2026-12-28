@@ -1,0 +1,2 @@
+# Exact version, so that every reader runs the same one (Chapter 9 explains why).
+duckdb==2.0.1

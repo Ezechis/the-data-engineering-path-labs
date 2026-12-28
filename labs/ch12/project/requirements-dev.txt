@@ -1,0 +1,5 @@
+# What you need in order to work on the program. This stays on the workbench.
+-r requirements.txt
+pytest==9.1.1
+duckdb==2.0.1
+duckdb-cli==2.0.1

@@ -1,0 +1,11 @@
+{
+  "what": "The accounts that we share with Lagoon Brokers, with the day on which an account was closed",
+  "agreed": "Question 2 of Lab 25",
+  "columns": {
+    "account_no": {"type": "VARCHAR", "looks_like": "[0-9]{7}"},
+    "name": {"type": "VARCHAR"},
+    "opened_on": {"type": "DATE"},
+    "balance_ngn": {"type": "DECIMAL(18,2)"},
+    "closed_on": {"type": "DATE", "may_be_missing": true, "may_be_blank": true}
+  }
+}

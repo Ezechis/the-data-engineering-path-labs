@@ -1,0 +1,13 @@
+names = ["US DOLLAR", "EURO", "YUAN/RENMINBI"]
+for position, name in enumerate(names, start=1):
+    print(position, name)
+
+rates = [1548.20, 1596.75, 211.35]
+for name, rate in zip(names, rates):
+    print(name, rate)
+
+trades = [("T-1007", 7500), ("T-1001", 20000), ("T-1014", 12000)]
+def quantity_of(trade):
+    return trade[1]
+
+sorted(trades, key=quantity_of, reverse=True)

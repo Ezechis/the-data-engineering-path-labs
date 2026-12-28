@@ -1,0 +1,8 @@
+saved = 0
+weeks = 0
+while saved < 15000:
+    saved = saved + 2000
+    weeks = weeks + 1
+
+weeks
+saved

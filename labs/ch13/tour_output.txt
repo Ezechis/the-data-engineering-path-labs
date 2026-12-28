@@ -1,0 +1,95 @@
+==== Lab 13, Part C. The project counts its blanks ====
+
+$ LAB=~/the-data-engineering-path-labs/labs/ch13
+
+$ cd ~/naija-markets
+
+$ source .venv/bin/activate
+
+(.venv) $ git switch -c orders
+Switched to a new branch 'orders'
+
+(.venv) $ cp $LAB/data/orders.csv raw/brokerage/
+
+(.venv) $ cp $LAB/project/orders.sql $LAB/project/load.sql sql/
+
+(.venv) $ cp $LAB/project/make_db.sh .
+
+(.venv) $ cp $LAB/project/test_orders.py tests/
+
+(.venv) $ mkdir -p checks
+
+(.venv) $ cp $LAB/project/blanks.sql checks/
+
+(.venv) $ bash make_db.sh
+made work/markets.duckdb
+
+(.venv) $ duckdb work/markets.duckdb < checks/blanks.sql
+┌────────────┬───────────┬──────────┬────────┐
+│  in_table  │ in_column │ all_rows │ blanks │
+│  varchar   │  varchar  │  int64   │ int64  │
+├────────────┼───────────┼──────────┼────────┤
+│ securities │ sector    │        5 │      1 │
+│ orders     │ limit_ngn │       14 │      5 │
+│ orders     │ channel   │       14 │      2 │
+│ orders     │ note      │       14 │      9 │
+└────────────┴───────────┴──────────┴────────┘
+
+(.venv) $ python -m pytest -q
+............................................                             [100%]
+44 passed in 4.95s
+
+(.venv) $ git status --short
+ M sql/load.sql
+?? checks/
+?? make_db.sh
+?? sql/orders.sql
+?? tests/test_orders.py
+
+(.venv) $ git add checks make_db.sh sql tests
+
+(.venv) $ git commit -q -m "Keep the orders, and count the blanks"
+
+(.venv) $ git switch main
+Switched to branch 'main'
+
+(.venv) $ git merge -q orders
+
+(.venv) $ git branch -d orders
+Deleted branch orders (was 4d7dfce).
+
+(.venv) $ git log --oneline -1
+4d7dfce (HEAD -> main) Keep the orders, and count the blanks
+
+==== Second reading B. Where PostgreSQL puts the blanks ====
+
+$ cd ~/the-data-engineering-path-labs/labs/ch11
+
+$ export POSTGRES_PASSWORD=$(python3 -c 'import secrets; print(secrets.token_hex(16))')
+
+$ docker compose up -d --wait db
+
+$ bash ../ch13/load_postgres.sh
+COPY 9
+COPY 5
+COPY 24
+COPY 14
+
+$ bash sql.sh -c "SELECT order_id, limit_ngn FROM orders ORDER BY limit_ngn DESC, order_id LIMIT 3"
+ order_id | limit_ngn
+----------+-----------
+ O-502    |
+ O-505    |
+ O-508    |
+(3 rows)
+
+$ bash sql.sh -c "SELECT order_id, limit_ngn FROM orders ORDER BY limit_ngn DESC NULLS LAST, order_id LIMIT 3"
+ order_id | limit_ngn
+----------+-----------
+ O-514    |     98.50
+ O-509    |     97.50
+ O-511    |     64.50
+(3 rows)
+
+$ docker compose down --volumes
+

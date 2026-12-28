@@ -1,0 +1,148 @@
+==== Lab 27, Part C. The light may go at any moment ====
+
+$ LAB=~/the-data-engineering-path-labs/labs/ch27
+
+$ cd ~/naija-markets
+
+$ source .venv/bin/activate
+
+(.venv) $ git switch -c safe-writes
+Switched to a new branch 'safe-writes'
+
+(.venv) $ sed -i 's/CREATE TABLE prices/CREATE TABEL prices/' sql/prices.sql
+
+(.venv) $ bash make_db.sh 2>&1 | grep -m 1 Error
+Parser Error: syntax error at or near "TABEL"
+
+(.venv) $ duckdb work/markets.duckdb -c "SELECT count(*) FROM prices" 2>&1 | head -n 1
+Catalog Error: Table with name prices does not exist!
+
+(.venv) $ git restore sql/prices.sql
+
+(.venv) $ bash make_db.sh
+23 files, all as they came
+clients.csv: as agreed, 9 lines
+securities.csv: as agreed, 5 lines
+trades.csv: as agreed, 24 lines
+orders.csv: as agreed, 14 lines
+cbn_history.json: as agreed, 63034 lines
+cbn_inflation.json: as agreed, 287 lines
+lists: 15, lines: 120, accepted: 118, refused: 2
+  2026-01-22.csv, line 4, BETAOIL: from 96.05 to 79.30 is not 1.30 per cent
+  2026-01-27.csv, line 6, DELTAFOODS: '12.9O' is not an amount
+made work/markets.duckdb
+
+(.venv) $ duckdb work/markets.duckdb -c "SELECT count(*) AS prices FROM prices"
+┌────────┐
+│ prices │
+│ int64  │
+├────────┤
+│    118 │
+└────────┘
+
+(.venv) $ cp $LAB/project/make_db.sh .
+
+(.venv) $ cp $LAB/project/{safely,land,check_answers}.py src/
+
+(.venv) $ cp $LAB/project/test_safely.py tests/
+
+(.venv) $ sed -i 's/CREATE TABLE prices/CREATE TABEL prices/' sql/prices.sql
+
+(.venv) $ bash make_db.sh 2>&1 | grep -m 1 Error
+Parser Error: syntax error at or near "TABEL"
+
+(.venv) $ duckdb work/markets.duckdb -c "SELECT count(*) AS prices FROM prices"
+┌────────┐
+│ prices │
+│ int64  │
+├────────┤
+│    118 │
+└────────┘
+
+(.venv) $ git restore sql/prices.sql
+
+(.venv) $ mkdir ~/throwaway
+
+(.venv) $ cp -r make_db.sh agreements raw reports sql src work ~/throwaway/
+
+(.venv) $ cd ~/throwaway
+
+(.venv) $ rm sql/prices.sql
+
+(.venv) $ bash make_db.sh
+MISSING: sql/prices.sql. Nothing was built
+
+(.venv) $ duckdb work/markets.duckdb -c "SELECT count(*) AS prices FROM prices"
+┌────────┐
+│ prices │
+│ int64  │
+├────────┤
+│    118 │
+└────────┘
+
+(.venv) $ cd ~/naija-markets
+
+(.venv) $ rm -rf ~/throwaway
+
+(.venv) $ bash make_db.sh
+23 files, all as they came
+clients.csv: as agreed, 9 lines
+securities.csv: as agreed, 5 lines
+trades.csv: as agreed, 24 lines
+orders.csv: as agreed, 14 lines
+cbn_history.json: as agreed, 63034 lines
+cbn_inflation.json: as agreed, 287 lines
+lists: 15, lines: 120, accepted: 118, refused: 2
+  2026-01-22.csv, line 4, BETAOIL: from 96.05 to 79.30 is not 1.30 per cent
+  2026-01-27.csv, line 6, DELTAFOODS: '12.9O' is not an amount
+made work/markets.duckdb
+
+(.venv) $ cat work/checked.txt
+trades_in_dollars.sql     nothing found
+dollars_by_day.sql        nothing found
+dollars_by_week.sql       nothing found
+days_compared.sql         nothing found
+dollar_five.sql           nothing found
+dollar_beside_prices.sql  nothing found
+trades_beside_close.sql   nothing found
+
+(.venv) $ ls work/*.duckdb*
+work/markets.duckdb
+
+(.venv) $ python src/land.py check
+23 files, all as they came
+
+(.venv) $ python -m pytest -q
+........................................................................ [ 53%]
+..............................................................           [100%]
+134 passed in 66.24s (0:01:06)
+
+(.venv) $ echo "- Nothing is written over. A new file gets its name when it is complete (src/safely.py)." >> README.md
+
+(.venv) $ git add README.md make_db.sh src tests
+
+(.venv) $ git commit -q -m "Keep the old one until the new one is complete"
+
+(.venv) $ git switch main
+Switched to branch 'main'
+
+(.venv) $ git merge -q safe-writes
+
+(.venv) $ git branch -d safe-writes
+Deleted branch safe-writes (was 7bf8e54).
+
+(.venv) $ git log --oneline -1
+7bf8e54 (HEAD -> main) Keep the old one until the new one is complete
+
+==== Lab 27, Second reading B. How long does a trip to the disk take? ====
+
+$ cd ~/the-data-engineering-path-labs/labs/ch27
+
+$ source ~/naija-markets/.venv/bin/activate
+
+(.venv) $ mkdir -p work
+
+(.venv) $ python commits.py --time
+one by one     200 trips to the disk, 21.234 seconds, 5,554 bytes
+all together     1 trips to the disk,  0.121 seconds, 5,554 bytes
+

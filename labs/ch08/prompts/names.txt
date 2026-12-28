@@ -1,0 +1,7 @@
+2 + 3
+100 * 1546.20
+dollars = 100
+rate = 1546.20
+dollars * rate
+rate = 1548.20
+dollars * rate

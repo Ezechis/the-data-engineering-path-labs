@@ -1,0 +1,115 @@
+"""Keep what arrives, exactly as it came, and see later that nobody has touched it.
+
+    python3 land.py keep SOURCE DAY FILE [--arrived DAY]    put a copy into raw/
+    python3 land.py newest SOURCE [--each-day]              say where the newest copy is
+    python3 land.py check                                   is everything still as it came?
+    python3 land.py compare FOLDER                          has each file in there a copy in raw/?
+
+The first copy is raw/SOURCE/DAY/1/FILE. If another one comes for the same day, it goes into 2, and
+so on. Nothing is ever replaced. raw/arrived.csv has a line for each copy, with its fingerprint.
+"""
+
+import argparse
+import csv
+import sys
+from datetime import date
+from hashlib import sha256
+from pathlib import Path
+
+RAW = Path("raw")
+REGISTER = RAW / "arrived.csv"
+HEADINGS = ["source", "day", "copy", "arrived", "bytes", "sha256", "file"]
+
+
+def register() -> list[dict]:
+    """Return every line of the register, the oldest first."""
+    if not REGISTER.exists():
+        return []
+    with open(REGISTER, encoding="utf-8", newline="") as file:
+        return list(csv.DictReader(file))
+
+
+def keep(body: bytes, source: str, day: date, name: str, arrived: date | None = None) -> tuple[str, bool]:
+    """Keep one file. Return where it is, and whether it is a new one."""
+    fingerprint = sha256(body).hexdigest()
+    before = [line for line in register() if (line["source"], line["day"]) == (source, day.isoformat())]
+    if before and before[-1]["sha256"] == fingerprint:
+        return before[-1]["file"], False
+    copy = len(before) + 1
+    target = RAW / source / day.isoformat() / str(copy) / name
+    target.parent.mkdir(parents=True, exist_ok=True)
+    target.write_bytes(body)
+    target.chmod(0o444)  # everybody may read it, and nobody may write in it
+    is_first = not REGISTER.exists()
+    with open(REGISTER, "a", encoding="utf-8", newline="") as file:
+        writer = csv.writer(file, lineterminator="\n")
+        if is_first:
+            writer.writerow(HEADINGS)
+        writer.writerow([source, day, copy, arrived or date.today(), len(body), fingerprint, target.as_posix()])
+    return target.as_posix(), True
+
+
+def newest(source: str) -> dict[str, str]:
+    """Return the newest copy for each day of a source, the last day at the end."""
+    lines = [line for line in register() if line["source"] == source]
+    return {line["day"]: line["file"] for line in sorted(lines, key=lambda line: (line["day"], int(line["copy"])))}
+
+
+def faults() -> list[str]:
+    """Return what is no longer as it came, one sentence for each file."""
+    lines = {line["file"]: line["sha256"] for line in register()}
+    here = {path.as_posix(): path for path in RAW.rglob("*") if path.is_file() and path != REGISTER}
+    changed = [name for name in lines if name in here and sha256(here[name].read_bytes()).hexdigest() != lines[name]]
+    return [*(f"CHANGED: {name}" for name in changed),
+            *(f"GONE: {name}" for name in lines if name not in here),
+            *(f"NOBODY HAS REGISTERED: {name}" for name in sorted(here) if name not in lines)]
+
+
+def without_a_copy(folder: Path) -> tuple[int, list[str]]:
+    """Count the files of a folder, and name each one that has no copy in raw/ with the same contents."""
+    kept = {sha256(Path(line["file"]).read_bytes()).hexdigest() for line in register() if Path(line["file"]).exists()}
+    files = sorted(path for path in folder.rglob("*") if path.is_file())
+    return len(files), [path.as_posix() for path in files if sha256(path.read_bytes()).hexdigest() not in kept]
+
+
+def main(words: list[str] | None = None) -> int:
+    """Do what was asked, and return the exit code."""
+    parser = argparse.ArgumentParser(prog="land")
+    asked = parser.add_subparsers(dest="asked", required=True)
+    one = asked.add_parser("keep")
+    one.add_argument("source")
+    one.add_argument("day", type=date.fromisoformat, help="the day that the file is about")
+    one.add_argument("file", type=Path)
+    one.add_argument("--arrived", type=date.fromisoformat, help="the day it reached you, if that was not today")
+    two = asked.add_parser("newest")
+    two.add_argument("source")
+    two.add_argument("--each-day", action="store_true", help="the newest copy of every day")
+    asked.add_parser("check")
+    three = asked.add_parser("compare")
+    three.add_argument("folder", type=Path)
+    options = parser.parse_args(words)
+
+    if options.asked == "keep":
+        place, is_new = keep(options.file.read_bytes(), options.source, options.day, options.file.name, options.arrived)
+        print("kept" if is_new else "the same as", place)
+        return 0
+    if options.asked == "newest":
+        found = list(newest(options.source).values())
+        if not found:
+            print(f"ERROR: nothing has arrived from {options.source}", file=sys.stderr)
+            return 1
+        # A shell on Windows would take the usual end of a line there for a part of the name.
+        sys.stdout.buffer.write("\n".join(found if options.each_day else found[-1:]).encode() + b"\n")
+        return 0
+    if options.asked == "compare":
+        many, alone = without_a_copy(options.folder)
+        print("\n".join(f"NO COPY IN raw/: {name}" for name in alone)
+              or f"{many} files in {options.folder}, and each has a copy in raw/ with the same contents")
+        return 1 if alone or not many else 0
+    found = faults()
+    print("\n".join(found) or f"{len(register())} files, all as they came")
+    return 1 if found else 0
+
+
+if __name__ == "__main__":
+    sys.exit(main())

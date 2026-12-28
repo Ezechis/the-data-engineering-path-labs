@@ -1,0 +1,87 @@
+==== Section 21.6, on Ada's laptop ====
+
+$ LAB=~/the-data-engineering-path-labs/labs/ch21
+
+$ source ~/naija-markets/.venv/bin/activate
+
+(.venv) $ python3 $LAB/carried.py
+python_adds     500,000 rows carried   1.20 seconds
+database_adds         4 rows carried   0.02 seconds
+the same totals: True
+
+==== Lab 21, Part C. One program that loads and reports ====
+
+(.venv) $ cd ~/naija-markets
+
+(.venv) $ git switch -c month-report
+Switched to a new branch 'month-report'
+
+(.venv) $ cp $LAB/project/month_report.py src/
+
+(.venv) $ cp $LAB/project/test_month_report.py tests/
+
+(.venv) $ python src/month_report.py 2026-01
+wrote work/2026-01.md: 14 days
+
+(.venv) $ cat work/2026-01.md
+# Trades of January 2026
+
+| Day | Trades | Naira | Dollars |
+| --- | ---: | ---: | ---: |
+| 12 Jan | 2 | 339,875.00 | 239.19 |
+| 13 Jan | 1 | 126,000.00 | 88.79 |
+| 15 Jan | 2 | 91,630.00 | 64.58 |
+| 16 Jan | 1 | 331,600.00 | 233.94 |
+| 19 Jan | 2 | 123,195.00 | 86.77 |
+| 20 Jan | 2 | 904,800.00 | 637.70 |
+| 21 Jan | 2 | 193,475.00 | 136.23 |
+| 22 Jan | 2 | 211,980.00 | 149.12 |
+| 23 Jan | 2 | 660,750.00 | 464.95 |
+| 26 Jan | 2 | 791,100.00 | 557.72 |
+| 27 Jan | 1 | 64,250.00 | 45.87 |
+| 28 Jan | 1 | 97,800.00 | 69.86 |
+| 29 Jan | 2 | 257,250.00 | 184.21 |
+| 30 Jan | 2 | 100,600.00 | 72.58 |
+
+Trades without a rate, which are not in the dollars: 0
+
+(.venv) $ python src/month_report.py "2026-01'; DROP TABLE trades; --"
+Say which month, like this: python src/month_report.py 2026-01
+
+(.venv) $ python -m pytest -q
+......................................................................   [100%]
+70 passed in 4.73s
+
+(.venv) $ git add src tests
+
+(.venv) $ git commit -q -m "Load the rates and write a month's report in one program"
+
+(.venv) $ git switch main
+Switched to branch 'main'
+
+(.venv) $ git merge -q month-report
+
+(.venv) $ git branch -d month-report
+Deleted branch month-report (was 971fd82).
+
+(.venv) $ git log --oneline -1
+971fd82 (HEAD -> main) Load the rates and write a month's report in one program
+
+==== Second reading A. The same steps with PostgreSQL ====
+
+$ source ../ch12/.venv/bin/activate
+
+(.venv) $ python3 -m pip install -q "psycopg[binary]==3.3.6"
+
+(.venv) $ export POSTGRES_PASSWORD=$(python3 -c 'import secrets; print(secrets.token_hex(16))')
+
+(.venv) $ docker compose up -d --wait db
+
+(.venv) $ python3 ../ch21/same_in_postgres.py
+[('sade@example.org',)]
+after the block: 2
+deleted, and closed without a commit: 2
+deleted, with a commit: 0
+
+(.venv) $ docker compose down --volumes
+

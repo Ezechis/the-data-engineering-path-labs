@@ -1,0 +1,2 @@
+# Exact version, so that every machine runs the same one (section 9.8).
+pytest==9.1.1

@@ -1,0 +1,8 @@
+# What the program needs in order to run. This goes into the box (section 11.5).
+requests==2.34.2
+
+# What requests brings with it.
+certifi==2026.10.18
+charset-normalizer==3.5.1
+idna==3.20
+urllib3==2.8.0

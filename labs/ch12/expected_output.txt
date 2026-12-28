@@ -1,0 +1,383 @@
+==== 12.3 Write the rules down ====
+
+COPY clients FROM 'data/clients.csv' (HEADER);
+
+SELECT count(*) AS how_many FROM clients;
+┌──────────┐
+│ how_many │
+│  int64   │
+├──────────┤
+│        9 │
+└──────────┘
+
+SELECT * FROM clients ORDER BY client_no;
+┌───────────┬─────────────────────────┬───────────────┬──────────────┐
+│ client_no │          name           │     city      │ risk_profile │
+│  varchar  │         varchar         │    varchar    │    int32     │
+├───────────┼─────────────────────────┼───────────────┼──────────────┤
+│ 0004127   │ Adaeze Obi              │ Lagos         │            2 │
+│ 0013350   │ Kola Bello              │ Ibadan        │            3 │
+│ 0020981   │ Harmattan Logistics Ltd │ Kano          │            1 │
+│ 0031544   │ Halima Yusuf            │ Enugu         │            2 │
+│ 0046190   │ Ibrahim Sani            │ Kaduna        │            1 │
+│ 0047720   │ Tamuno Briggs           │ Port Harcourt │            3 │
+│ 0052216   │ Kola Bello              │ Abuja         │            2 │
+│ 0060214   │ Ifeoma Udo              │ Enugu         │            1 │
+│ 0087201   │ Efe Okoh                │ Benin City    │            3 │
+└───────────┴─────────────────────────┴───────────────┴──────────────┘
+
+==== 12.4 Try to get past it ====
+
+INSERT INTO clients VALUES ('0013350', 'Bola Ade', 'Lagos', 1);
+Constraint Error: Duplicate key "client_no: 0013350" violates primary key constraint.
+
+INSERT INTO clients VALUES ('0091408', NULL, 'Lagos', 1);
+Constraint Error: NOT NULL constraint failed: clients."name"
+
+INSERT INTO clients VALUES ('0091408', 'Bola Ade', 'Lagos', 7);
+Constraint Error: CHECK constraint failed on table "clients" with expression CHECK((risk_profile IN (1, 2, 3)))
+
+INSERT INTO clients VALUES ('0091408', 'Bola Ade', 'Lagos', 'cautious');
+Conversion Error: Could not convert string 'cautious' to INT32
+
+LINE 1: ...NSERT INTO clients VALUES ('0091408', 'Bola Ade', 'Lagos', 'cautious');
+                                                                      ^^^^^^^^^^
+
+SELECT count(*) AS how_many FROM clients;
+┌──────────┐
+│ how_many │
+│  int64   │
+├──────────┤
+│        9 │
+└──────────┘
+
+INSERT INTO clients VALUES ('4127', 'Adaeze Obi', 'Lagso', 2);
+
+SELECT * FROM clients WHERE name = 'Adaeze Obi' ORDER BY client_no;
+┌───────────┬────────────┬─────────┬──────────────┐
+│ client_no │    name    │  city   │ risk_profile │
+│  varchar  │  varchar   │ varchar │    int32     │
+├───────────┼────────────┼─────────┼──────────────┤
+│ 0004127   │ Adaeze Obi │ Lagos   │            2 │
+│ 4127      │ Adaeze Obi │ Lagso   │            2 │
+└───────────┴────────────┴─────────┴──────────────┘
+
+DELETE FROM clients WHERE client_no = '4127';
+
+SELECT CAST(12.405 AS DECIMAL(10,2)) AS price_ngn;
+┌───────────────┐
+│   price_ngn   │
+│ decimal(10,2) │
+├───────────────┤
+│         12.41 │
+└───────────────┘
+
+==== 12.5 Rows that point at other rows ====
+
+COPY securities FROM 'data/securities.csv' (HEADER);
+COPY trades FROM 'data/trades.csv' (HEADER);
+
+SELECT count(*) AS companies FROM securities;
+SELECT count(*) AS trades FROM trades;
+┌───────────┐
+│ companies │
+│   int64   │
+├───────────┤
+│         5 │
+└───────────┘
+┌────────┐
+│ trades │
+│ int64  │
+├────────┤
+│     24 │
+└────────┘
+
+INSERT INTO trades VALUES ('T-1025', '2026-02-02', '0099999', 'BETAOIL', 'BUY', 100, 98.20);
+Constraint Error: Violates foreign key constraint because key "client_no: 0099999" does not exist in the referenced table
+
+INSERT INTO trades VALUES ('T-1025', '2026-02-30', '0004127', 'BETAOIL', 'BUY', 100, 98.20);
+Conversion Error: date field value out of range: "2026-02-30"
+
+LINE 1: INSERT INTO trades VALUES ('T-1025', '2026-02-30', '0004127', 'BETAOIL', 'BUY', 100, 98.20);
+                                             ^^^^^^^^^^^^
+
+DELETE FROM clients WHERE client_no = '0004127';
+Constraint Error: Violates foreign key constraint because key "client_no: 0004127" is still referenced by a foreign key in a different table. If this is an unexpected constraint violation, please refer to our foreign key limitations in the documentation
+
+==== 12.6 Three things you can do with a table ====
+
+SELECT * FROM clients WHERE city = 'Enugu' ORDER BY client_no;
+┌───────────┬──────────────┬─────────┬──────────────┐
+│ client_no │     name     │  city   │ risk_profile │
+│  varchar  │   varchar    │ varchar │    int32     │
+├───────────┼──────────────┼─────────┼──────────────┤
+│ 0031544   │ Halima Yusuf │ Enugu   │            2 │
+│ 0060214   │ Ifeoma Udo   │ Enugu   │            1 │
+└───────────┴──────────────┴─────────┴──────────────┘
+
+SELECT name, city FROM clients ORDER BY client_no LIMIT 3;
+┌─────────────────────────┬─────────┐
+│          name           │  city   │
+│         varchar         │ varchar │
+├─────────────────────────┼─────────┤
+│ Adaeze Obi              │ Lagos   │
+│ Kola Bello              │ Ibadan  │
+│ Harmattan Logistics Ltd │ Kano    │
+└─────────────────────────┴─────────┘
+
+SELECT trade_id, client_no, quantity FROM trades WHERE trade_id = 'T-1014';
+┌──────────┬───────────┬──────────┐
+│ trade_id │ client_no │ quantity │
+│ varchar  │  varchar  │  int32   │
+├──────────┼───────────┼──────────┤
+│ T-1014   │ 0052216   │    12000 │
+└──────────┴───────────┴──────────┘
+
+SELECT client_no, name, city FROM clients WHERE client_no = '0052216';
+┌───────────┬────────────┬─────────┐
+│ client_no │    name    │  city   │
+│  varchar  │  varchar   │ varchar │
+├───────────┼────────────┼─────────┤
+│ 0052216   │ Kola Bello │ Abuja   │
+└───────────┴────────────┴─────────┘
+
+SELECT trades.trade_id, trades.quantity, clients.name, clients.city
+FROM trades
+JOIN clients ON clients.client_no = trades.client_no
+WHERE trades.trade_id = 'T-1014';
+┌──────────┬──────────┬────────────┬─────────┐
+│ trade_id │ quantity │    name    │  city   │
+│ varchar  │  int32   │  varchar   │ varchar │
+├──────────┼──────────┼────────────┼─────────┤
+│ T-1014   │    12000 │ Kola Bello │ Abuja   │
+└──────────┴──────────┴────────────┴─────────┘
+
+SELECT count(*) AS how_many
+FROM trades AS t
+JOIN clients AS c ON c.client_no = t.client_no;
+┌──────────┐
+│ how_many │
+│  int64   │
+├──────────┤
+│       24 │
+└──────────┘
+
+SELECT DISTINCT c.client_no, c.name, c.city
+FROM trades AS t
+JOIN clients AS c ON c.client_no = t.client_no
+WHERE t.symbol = 'DELTAFOODS'
+  AND t.side = 'BUY'
+  AND t.quantity >= 5000
+ORDER BY c.client_no;
+┌───────────┬─────────────────────────┬─────────┐
+│ client_no │          name           │  city   │
+│  varchar  │         varchar         │ varchar │
+├───────────┼─────────────────────────┼─────────┤
+│ 0004127   │ Adaeze Obi              │ Lagos   │
+│ 0020981   │ Harmattan Logistics Ltd │ Kano    │
+│ 0031544   │ Halima Yusuf            │ Enugu   │
+│ 0052216   │ Kola Bello              │ Abuja   │
+└───────────┴─────────────────────────┴─────────┘
+
+SELECT t.trade_id, c.name, s.company, t.quantity
+FROM trades AS t
+JOIN clients AS c ON c.client_no = t.client_no
+JOIN securities AS s ON s.symbol = t.symbol
+WHERE t.trade_date = '2026-01-22'
+ORDER BY t.trade_id;
+┌──────────┬────────────┬─────────────────┬──────────┐
+│ trade_id │    name    │     company     │ quantity │
+│ varchar  │  varchar   │     varchar     │  int32   │
+├──────────┼────────────┼─────────────────┼──────────┤
+│ T-1013   │ Adaeze Obi │ Beta Oil Plc    │      600 │
+│ T-1014   │ Kola Bello │ Delta Foods Plc │    12000 │
+└──────────┴────────────┴─────────────────┴──────────┘
+
+==== 12.7 Never by the name ====
+
+SELECT client_no, name, city FROM clients
+WHERE name = 'Kola Bello' ORDER BY client_no;
+┌───────────┬────────────┬─────────┐
+│ client_no │    name    │  city   │
+│  varchar  │  varchar   │ varchar │
+├───────────┼────────────┼─────────┤
+│ 0013350   │ Kola Bello │ Ibadan  │
+│ 0052216   │ Kola Bello │ Abuja   │
+└───────────┴────────────┴─────────┘
+
+SELECT trade_id, trade_date, side, quantity FROM trades
+WHERE client_no = '0013350' AND symbol = 'DELTAFOODS';
+┌──────────┬────────────┬─────────┬──────────┐
+│ trade_id │ trade_date │  side   │ quantity │
+│ varchar  │    date    │ varchar │  int32   │
+├──────────┼────────────┼─────────┼──────────┤
+│ T-1005   │ 2026-01-15 │ SELL    │     5000 │
+└──────────┴────────────┴─────────┴──────────┘
+
+==== 12.8 A blank that means something ====
+
+SELECT * FROM securities ORDER BY symbol;
+┌────────────┬──────────────────┬────────────────────┐
+│   symbol   │     company      │       sector       │
+│  varchar   │     varchar      │      varchar       │
+├────────────┼──────────────────┼────────────────────┤
+│ ALPHACEM   │ Alpha Cement Plc │ Industrial goods   │
+│ BETAOIL    │ Beta Oil Plc     │ Oil and gas        │
+│ CHIBANK    │ Chi Bank Plc     │ Financial services │
+│ DELTAFOODS │ Delta Foods Plc  │ Consumer goods     │
+│ GREENAGRO  │ Green Agro Plc   │ NULL               │
+└────────────┴──────────────────┴────────────────────┘
+
+SELECT symbol FROM securities WHERE sector = NULL;
+┌─────────┐
+│ symbol  │
+│ varchar │
+└─────────┘
+  0 rows 
+
+SELECT symbol FROM securities WHERE sector IS NULL;
+┌───────────┐
+│  symbol   │
+│  varchar  │
+├───────────┤
+│ GREENAGRO │
+└───────────┘
+
+==== 12.9 No order, and sometimes twice ====
+
+SELECT symbol FROM trades WHERE trade_date = '2026-01-29' OR trade_date = '2026-01-30'
+ORDER BY symbol;
+┌────────────┐
+│   symbol   │
+│  varchar   │
+├────────────┤
+│ BETAOIL    │
+│ CHIBANK    │
+│ CHIBANK    │
+│ DELTAFOODS │
+└────────────┘
+
+SELECT count(symbol) AS symbols, count(DISTINCT symbol) AS different FROM trades;
+┌─────────┬───────────┐
+│ symbols │ different │
+│  int64  │   int64   │
+├─────────┼───────────┤
+│      24 │         4 │
+└─────────┴───────────┘
+
+==== 12.10 Proving it ====
+
+$ python3 from_python.py
+('T-1013', Decimal('97.30'), 'Adaeze Obi')
+('T-1014', Decimal('12.80'), 'Kola Bello')
+(None,)
+Refused: Constraint Error: Duplicate key "client_no: 0013350" violates primary key constraint.
+
+$ python3 -m pytest -q
+..........                                                               [100%]
+10 passed
+
+==== Break it on purpose ====
+
+(Mistake 1. A register without a key)
+
+COPY clients FROM 'data/clients.csv' (HEADER);
+
+SELECT count(*) AS clients FROM clients;
+┌─────────┐
+│ clients │
+│  int64  │
+├─────────┤
+│      18 │
+└─────────┘
+
+SELECT count(*) AS how_many
+FROM trades AS t
+JOIN clients AS c ON c.client_no = t.client_no;
+┌──────────┐
+│ how_many │
+│  int64   │
+├──────────┤
+│       48 │
+└──────────┘
+
+(Mistake 2. Trades that point at nobody)
+
+INSERT INTO trades VALUES ('T-1025', '2026-02-02', '0099999', 'BETAOIL', 'BUY', 100, 98.20);
+
+SELECT count(*) AS trades FROM trades;
+┌────────┐
+│ trades │
+│ int64  │
+├────────┤
+│     25 │
+└────────┘
+
+SELECT count(*) AS how_many
+FROM trades AS t
+JOIN clients AS c ON c.client_no = t.client_no;
+┌──────────┐
+│ how_many │
+│  int64   │
+├──────────┤
+│       24 │
+└──────────┘
+
+(Mistake 3. Client numbers as numbers)
+
+SELECT client_no, name FROM clients ORDER BY client_no LIMIT 3;
+┌───────────┬─────────────────────────┐
+│ client_no │          name           │
+│   int32   │         varchar         │
+├───────────┼─────────────────────────┤
+│      4127 │ Adaeze Obi              │
+│     13350 │ Kola Bello              │
+│     20981 │ Harmattan Logistics Ltd │
+└───────────┴─────────────────────────┘
+
+(Mistake 4. Put together, and nobody said how)
+
+SELECT count(*) AS how_many FROM trades, clients;
+┌──────────┐
+│ how_many │
+│  int64   │
+├──────────┤
+│      216 │
+└──────────┘
+
+==== Lab 12, Part B ====
+
+SELECT t.trade_id, c.name, c.city, t.quantity
+FROM trades AS t
+JOIN clients AS c ON c.client_no = t.client_no
+JOIN securities AS s ON s.symbol = t.symbol
+WHERE s.company = 'Beta Oil Plc'
+  AND t.side = 'SELL'
+ORDER BY t.trade_id;
+┌──────────┬────────────┬─────────┬──────────┐
+│ trade_id │    name    │  city   │ quantity │
+│ varchar  │  varchar   │ varchar │  int32   │
+├──────────┼────────────┼─────────┼──────────┤
+│ T-1008   │ Kola Bello │ Abuja   │      300 │
+│ T-1024   │ Kola Bello │ Abuja   │      700 │
+└──────────┴────────────┴─────────┴──────────┘
+
+SELECT DISTINCT c.client_no, c.name
+FROM trades AS t
+JOIN clients AS c ON c.client_no = t.client_no
+WHERE c.risk_profile = 1
+  AND t.side = 'BUY'
+ORDER BY c.client_no;
+┌───────────┬─────────────────────────┐
+│ client_no │          name           │
+│  varchar  │         varchar         │
+├───────────┼─────────────────────────┤
+│ 0020981   │ Harmattan Logistics Ltd │
+└───────────┴─────────────────────────┘
+
+(Write pricebook.sql until the tests pass. This is the answer in the folder answers)
+
+$ python3 -m pytest -q tests/pricebook.py
+.........                                                                [100%]
+9 passed
+

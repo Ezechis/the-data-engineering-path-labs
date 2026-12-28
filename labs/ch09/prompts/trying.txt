@@ -1,0 +1,7 @@
+from decimal import Decimal, InvalidOperation
+for text in ["1548.20", "n/a"]:
+    try:
+        print(Decimal(text))
+    except InvalidOperation:
+        print(repr(text), "is not a number")
+

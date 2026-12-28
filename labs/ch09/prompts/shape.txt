@@ -1,0 +1,8 @@
+from datetime import date
+from decimal import Decimal
+from ratesparser import RateRow
+row = RateRow(date(2025, 1, 15), "US DOLLAR", Decimal("1547.70"), Decimal("1548.20"), Decimal("1548.70"))
+row.currency
+row.selling - row.buying
+row.rate_date.strftime("%A")
+row.buying <= row.central <= row.selling

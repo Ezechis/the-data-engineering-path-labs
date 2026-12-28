@@ -1,0 +1,99 @@
+==== Lab 18, Part C. A load that can be run twice ====
+
+$ LAB=~/the-data-engineering-path-labs/labs/ch18
+
+$ cd ~/naija-markets
+
+$ source .venv/bin/activate
+
+(.venv) $ git switch -c refresh
+Switched to a new branch 'refresh'
+
+(.venv) $ duckdb work/markets.duckdb < sql/history.sql
+Constraint Error:
+Duplicate key "id: 65815" violates primary key constraint.
+Constraint Error:
+Duplicate key "rate_date: 2026-01-09, currency: RIYAL" violates primary key constraint.
+
+(.venv) $ cp $LAB/project/history.sql sql/
+
+(.venv) $ cp $LAB/project/rates_that_changed.sql checks/
+
+(.venv) $ cp $LAB/project/refresh.sh .
+
+(.venv) $ cp $LAB/project/test_refresh.py tests/
+
+(.venv) $ duckdb work/markets.duckdb < checks/rates_that_changed.sql
+┌───────┬───────────┬──────────┬───────────────┬───────────────┬─────────┐
+│  id   │ rate_date │ currency │     here      │  on_the_list  │  what   │
+│ int32 │   date    │ varchar  │ decimal(12,4) │ decimal(12,4) │ varchar │
+└───────┴───────────┴──────────┴───────────────┴───────────────┴─────────┘
+                                  0 rows
+
+(.venv) $ bash refresh.sh
+rates before: 63034, and now: 63034
+
+(.venv) $ bash refresh.sh
+rates before: 63034, and now: 63034
+
+(.venv) $ duckdb work/markets.duckdb < reports/dollars_by_week.sql
+┌─────────────┬────────┬───────────────┬───────────────┬────────────────┐
+│ week_begins │ trades │     naira     │    dollars    │ without_a_rate │
+│    date     │ int64  │ decimal(38,2) │ decimal(12,2) │     int64      │
+├─────────────┼────────┼───────────────┼───────────────┼────────────────┤
+│ 2026-01-12  │      6 │     889105.00 │        626.50 │              0 │
+│ 2026-01-19  │     10 │    2094200.00 │       1474.77 │              0 │
+│ 2026-01-26  │      8 │    1311000.00 │        930.24 │              0 │
+└─────────────┴────────┴───────────────┴───────────────┴────────────────┘
+
+(.venv) $ python -m pytest -q
+.........................................................                [100%]
+57 passed in 5.07s
+
+(.venv) $ git add checks sql tests refresh.sh
+
+(.venv) $ git commit -q -m "Load the list again without building everything again"
+
+(.venv) $ git switch main
+Switched to branch 'main'
+
+(.venv) $ git merge -q refresh
+
+(.venv) $ git branch -d refresh
+Deleted branch refresh (was 2f59aba).
+
+(.venv) $ git log --oneline -1
+2f59aba (HEAD -> main) Load the list again without building everything again
+
+==== Second reading B. Two people, one table ====
+
+$ cd ~/the-data-engineering-path-labs/labs/ch11
+
+$ export POSTGRES_PASSWORD=$(python3 -c 'import secrets; print(secrets.token_hex(16))')
+
+$ docker compose up -d --wait db
+
+$ python3 ../ch18/two_windows.py
+window 1> CREATE TABLE cash (client_no VARCHAR PRIMARY KEY, balance_ngn NUMERIC(14,2) NOT NULL CHECK (balance_ngn >= 0));
+window 1> INSERT INTO cash VALUES ('0004127', 150000);
+window 1> BEGIN;
+window 1> UPDATE cash SET balance_ngn = balance_ngn + 49000 WHERE client_no = '0004127';
+window 1> SELECT balance_ngn FROM cash WHERE client_no = '0004127';
+           balance_ngn
+          -------------
+             199000.00
+          (1 row)
+window 2> SELECT balance_ngn FROM cash WHERE client_no = '0004127';
+           balance_ngn
+          -------------
+             150000.00
+          (1 row)
+window 1> COMMIT;
+window 2> SELECT balance_ngn FROM cash WHERE client_no = '0004127';
+           balance_ngn
+          -------------
+             199000.00
+          (1 row)
+
+$ docker compose down --volumes
+

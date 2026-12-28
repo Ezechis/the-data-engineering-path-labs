@@ -1,0 +1,62 @@
+==== Lab 22, Part C. A check for every question ====
+
+$ LAB=~/the-data-engineering-path-labs/labs/ch22
+
+$ cd ~/naija-markets
+
+$ source .venv/bin/activate
+
+(.venv) $ git switch -c checked-answers
+Switched to a new branch 'checked-answers'
+
+(.venv) $ cp $LAB/project/check_answers.py src/
+
+(.venv) $ cp $LAB/project/test_questions.py tests/
+
+(.venv) $ cp $LAB/project/review.md docs/
+
+(.venv) $ python src/check_answers.py
+trades_in_dollars.sql   nothing found
+dollars_by_day.sql      nothing found
+dollars_by_week.sql     nothing found
+days_compared.sql       nothing found
+dollar_five.sql         nothing found
+
+(.venv) $ python src/check_answers.py rate_once "rate_date, currency"
+rate_once               nothing found
+
+(.venv) $ python src/check_answers.py published "rate_date, currency"
+published               rate_date, currency comes more than once in 116 cases
+
+(.venv) $ echo "exit code: $?"
+exit code: 1
+
+(.venv) $ cp $LAB/inherited/final_report_v3_USE_THIS.sql reports/
+
+(.venv) $ python -m pytest -q tests/test_questions.py | tail -n 3
+FAILED tests/test_questions.py::test_the_first_line_says_what_the_file_answers[final_report_v3_USE_THIS.sql]
+FAILED tests/test_questions.py::test_every_report_has_a_check - AssertionErro...
+2 failed, 17 passed in 7.59s
+
+(.venv) $ rm reports/final_report_v3_USE_THIS.sql
+
+(.venv) $ python -m pytest -q
+........................................................................ [ 81%]
+................                                                         [100%]
+88 passed in 8.48s
+
+(.venv) $ git add src tests docs
+
+(.venv) $ git commit -q -m "Check the answer of every report"
+
+(.venv) $ git switch main
+Switched to branch 'main'
+
+(.venv) $ git merge -q checked-answers
+
+(.venv) $ git branch -d checked-answers
+Deleted branch checked-answers (was a2ae429).
+
+(.venv) $ git log --oneline -1
+a2ae429 (HEAD -> main) Check the answer of every report
+

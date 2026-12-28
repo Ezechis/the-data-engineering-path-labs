@@ -1,0 +1,8 @@
+today = {"US DOLLAR": 1548.20, "EURO": 1596.75, "YUAN/RENMINBI": 211.35}
+today["EURO"]
+today["POUNDS STERLING"] = 1893.10
+len(today)
+"NAIRA" in today
+row = {"rate_date": "2025-01-15", "currency": "US DOLLAR", "central": "1548.20"}
+row["currency"]
+float(row["central"])

@@ -1,0 +1,8 @@
+// The same agreement, as Protocol Buffers writes it. The lab only shows this file. It does not run it.
+syntax = "proto3";
+
+message Price {
+  string symbol = 1;
+  string close = 2;           // there is no type for exact decimals, so this is text
+  optional string board = 3;  // came later: an old reader leaves field 3 alone
+}

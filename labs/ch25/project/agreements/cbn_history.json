@@ -1,0 +1,13 @@
+{
+  "what": "Every exchange rate that the Central Bank of Nigeria has published. One record is one currency on one day",
+  "agreed": "with nobody. This is what we found on 26 December 2026. The bank may change it without telling us",
+  "address": "https://www.cbn.gov.ng/api/GetAllExchangeRates",
+  "columns": {
+    "id": {"type": "INTEGER"},
+    "ratedate": {"type": "DATE"},
+    "currency": {"type": "VARCHAR"},
+    "buyingrate": {"type": "DECIMAL(12,4)"},
+    "centralrate": {"type": "DECIMAL(12,4)"},
+    "sellingrate": {"type": "DECIMAL(12,4)"}
+  }
+}

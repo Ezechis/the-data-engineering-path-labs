@@ -1,0 +1,10 @@
+{
+  "what": "The clients of the brokerage. One line is one client",
+  "agreed": "among ourselves. The numbers are ours",
+  "columns": {
+    "client_no": {"type": "VARCHAR", "looks_like": "[0-9]{7}"},
+    "name": {"type": "VARCHAR"},
+    "city": {"type": "VARCHAR"},
+    "risk_profile": {"type": "INTEGER", "looks_like": "[123]"}
+  }
+}

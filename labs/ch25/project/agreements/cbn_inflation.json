@@ -1,0 +1,19 @@
+{
+  "what": "How much prices have gone up, as the Central Bank of Nigeria lists it. One record is one month",
+  "agreed": "with nobody. This is what we found on 26 December 2026. The bank may change it without telling us",
+  "address": "https://www.cbn.gov.ng/api/GetAllInflationRates",
+  "columns": {
+    "id": {"type": "INTEGER"},
+    "tyear": {"type": "INTEGER", "looks_like": "20[0-9]{2}"},
+    "tmonth": {"type": "INTEGER", "looks_like": "[1-9]|1[0-2]"},
+    "period": {"type": "VARCHAR"},
+    "allItemsYearOn": {"type": "DECIMAL(6,2)"},
+    "allItemsAverage": {"type": "DECIMAL(6,2)"},
+    "foodYearOn": {"type": "DECIMAL(6,2)"},
+    "foodAverage": {"type": "DECIMAL(6,2)"},
+    "allItemsLessFrmProdYearOn": {"type": "DECIMAL(6,2)"},
+    "allItemsLessFrmProdAverage": {"type": "DECIMAL(6,2)"},
+    "allItemsLessFrmProdAndEnergyYearOn": {"type": "DECIMAL(6,2)"},
+    "allItemsLessFrmProdAndEnergyAvg": {"type": "DECIMAL(6,2)"}
+  }
+}

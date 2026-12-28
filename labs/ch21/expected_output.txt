@@ -1,0 +1,117 @@
+==== 21.1 One report, and two totals ====
+
+$ python3 by_hand.py
+trades:       24
+earned:       19324.350000000002
+average rate: 1332.8333333333333
+
+$ python3 in_sql.py
+trades:       24
+earned:       19324.40
+average rate: 1454.0
+
+==== 21.3 Running SQL from Python ====
+
+$ python3 first_steps.py
+columns:   ['client_no', 'name', 'city']
+fetchone:  ('0004127', 'Adaeze Obi', 'Lagos')
+fetchmany: [('0013350', 'Kola Bello', 'Ibadan'), ('0020981', 'Harmattan Logistics Ltd', 'Kano')]
+fetchall:  6 more
+again:     None
+
+==== 21.4 Never build a question out of somebody's text ====
+
+$ python3 search.py
+---- glued ----
+Halima Yusuf
+    ['halima.yusuf@example.com']
+Sade O'Brien
+    ParserException
+x' OR 'a' = 'a
+    ['halima.yusuf@example.com', 'sade@example.org', 'ifeoma.udo@example.com']
+x'; DROP TABLE newsletter; --
+    []
+    AND THE TABLE IS GONE
+---- with_a_parameter ----
+Halima Yusuf
+    ['halima.yusuf@example.com']
+Sade O'Brien
+    ['sade@example.org']
+x' OR 'a' = 'a
+    []
+x'; DROP TABLE newsletter; --
+    []
+
+==== 21.5 What arrives in Python ====
+
+$ python3 values.py
+trade_id   VARCHAR        str       T-1010
+trade_date DATE           date      2026-01-20
+quantity   INTEGER        int       2000
+price_ngn  DECIMAL(10,2)  Decimal   415.20
+placed_at  TIMESTAMP      datetime  2026-01-26 08:12:00
+central    DECIMAL(12,4)  NoneType  None
+trades     BIGINT         int       1
+average    DOUBLE         float     415.2
+dear       BOOLEAN        bool      True
+
+price * 0.0045             TypeError: unsupported operand type(s) for *: 'decimal.Decimal' and 'float'
+price * Decimal('0.0045')  1.868400
+price / rate               TypeError: unsupported operand type(s) for /: 'decimal.Decimal' and 'NoneType'
+
+==== 21.6 Who does what ====
+
+$ python3 carried.py
+python_adds     500,000 rows carried   (time)
+database_adds         4 rows carried   (time)
+the same totals: True
+
+==== 21.7 A query can be tested ====
+
+$ python3 -m pytest -q
+................                                                         [100%]
+16 passed
+
+==== 21.8 Ten tasks, both ways ====
+
+$ python3 ten_tasks.py
+    task                                                               SQL  Python  same
+ 1  Trades of more than 5,000 shares.                                    1       1  yes
+ 2  Trades in each company.                                              1       4  yes
+ 3  Each trade with the client's name.                                   2       2  yes
+ 4  Clients who have never traded.                                       2       2  yes
+ 5  What each client traded, the most first.                             2       4  yes
+ 6  The last trade of each client.                                       1       2  yes
+ 7  The total so far, after each trade.                                  1       5  yes
+ 8  Days with a trade and no rate.                                       2       1  yes
+ 9  Trades in each week, from its Monday.                                2       5  yes
+10  Pay for purchases with 1,000,000 naira, and skip what is too dear.  10       7  yes
+
+==== Break it on purpose ====
+
+$ python3 break_it.py
+1. SELECT name FROM clients WHERE city = ?   with ['Lagos', 'Kano']
+   InvalidInputException: Invalid Input Error: Parameter argument/count mismatch, identifiers of the excess parameters: 2
+2. SELECT count(*) FROM ?   with ['clients']
+   ParserException: Parser Error: syntax error at or near "?"
+3. SELECT name FROM clients WHERE city = '?'   with []
+   []
+
+==== Lab 21, Part B ====
+
+$ python3 answers/by_hand_repaired.py
+trades:       24
+earned:       19324.40
+average rate: 1454.0000 from 22 trades
+
+$ python3 answers/find_clients.py
+[('Halima Yusuf', 2), ('Ifeoma Udo', 1)]
+[('Halima Yusuf', 2), ('Ifeoma Udo', 1)]
+no such order: 'name; DROP TABLE clients'
+
+==== Second reading B. A long answer in pieces ====
+
+$ python3 in_pieces.py
+all_at_once  164,760,000, and it needed more than 10 megabytes
+in_pieces    164,760,000, and it needed less than 10 megabytes
+

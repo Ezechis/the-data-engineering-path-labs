@@ -1,0 +1,7 @@
+monday = [1546.20, 1887.40]
+tuesday = monday
+tuesday.append(211.10)
+monday
+wednesday = monday.copy()
+wednesday.append(1596.75)
+monday

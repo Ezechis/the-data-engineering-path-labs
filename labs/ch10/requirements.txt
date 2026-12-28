@@ -1,0 +1,9 @@
+# Exact versions, so that every machine runs the same ones (section 9.8).
+requests==2.34.2
+pytest==9.1.1
+
+# What requests brings with it. urllib3 is the one that notices a body cut short.
+certifi==2026.10.18
+charset-normalizer==3.5.1
+idna==3.20
+urllib3==2.8.0

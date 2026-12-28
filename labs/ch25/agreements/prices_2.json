@@ -1,0 +1,11 @@
+{
+  "what": "The closing prices that Lagoon Brokers sends every evening. One line is one share on one day",
+  "agreed": "on the telephone, on 5 March 2026: board is new, and close is empty if nobody traded the share",
+  "columns": {
+    "day": {"type": "DATE"},
+    "symbol": {"type": "VARCHAR", "looks_like": "[A-Z]{3,12}"},
+    "close": {"type": "DECIMAL(12,2)", "may_be_blank": true},
+    "volume": {"type": "BIGINT"},
+    "board": {"type": "VARCHAR", "may_be_missing": true}
+  }
+}

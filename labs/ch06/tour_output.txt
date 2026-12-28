@@ -1,0 +1,130 @@
+==== 6.3 First words ====
+
+$ whoami
+ada
+
+$ pwd
+/home/ada
+
+$ echo Good morning, Adaeze
+Good morning, Adaeze
+
+$ whoamI
+bash: whoamI: command not found
+
+==== 6.4 Where files live ====
+
+$ mkdir practice
+
+$ ls
+practice
+
+$ cd practice
+
+$ pwd
+/home/ada/practice
+
+$ echo "2025-01-13,US DOLLAR,1546.70" > rate.txt
+
+$ ls
+rate.txt
+
+$ cat rate.txt
+2025-01-13,US DOLLAR,1546.70
+
+$ cat Rate.txt
+cat: Rate.txt: No such file or directory
+
+$ cd ..
+
+$ cat rate.txt
+cat: rate.txt: No such file or directory
+
+$ cat practice/rate.txt
+2025-01-13,US DOLLAR,1546.70
+
+$ cat /home/ada/practice/rate.txt
+2025-01-13,US DOLLAR,1546.70
+
+$ cd practice
+
+$ cp rate.txt copy.txt
+
+$ mv copy.txt monday.txt
+
+$ ls
+monday.txt  rate.txt
+
+$ rm monday.txt
+
+$ ls
+rate.txt
+
+==== Second reading A. Who may do what ====
+
+$ echo 'echo "Good morning"' > hello.sh
+
+$ ls -l
+total 8
+-rw-r--r-- 1 ada ada 20 Dec 23 23:33 hello.sh
+-rw-r--r-- 1 ada ada 29 Dec 23 23:33 rate.txt
+
+$ ./hello.sh
+bash: ./hello.sh: Permission denied
+
+$ chmod +x hello.sh
+
+$ ls -l hello.sh
+-rwxr-xr-x 1 ada ada 20 Dec 23 23:33 hello.sh
+
+$ ./hello.sh
+Good morning
+
+==== Lab 6, Part C. Give the project a home ====
+
+$ cd ~/the-data-engineering-path-labs/labs/ch06
+
+$ mkdir -p ~/naija-markets/docs
+
+$ cp project-start/*.md ~/naija-markets/docs/
+
+$ cd ~/naija-markets
+
+$ ls docs
+first-questions.md  source-inventory.md  table-design.md
+
+$ sha256sum docs/*.md > docs/fingerprints.txt
+
+$ sha256sum -c docs/fingerprints.txt
+docs/first-questions.md: OK
+docs/source-inventory.md: OK
+docs/table-design.md: OK
+
+$ echo "Checked again on Monday." >> docs/table-design.md
+
+$ sha256sum -c docs/fingerprints.txt
+docs/first-questions.md: OK
+docs/source-inventory.md: OK
+docs/table-design.md: FAILED
+sha256sum: WARNING: 1 computed checksum did NOT match
+
+$ echo $?
+1
+
+$ sha256sum docs/*.md > docs/fingerprints.txt
+
+$ sha256sum -c docs/fingerprints.txt
+docs/first-questions.md: OK
+docs/source-inventory.md: OK
+docs/table-design.md: OK
+
+$ bash ~/the-data-engineering-path-labs/labs/ch06/check_project.sh
+Looking in /home/ada/naija-markets
+
+PASS  docs/source-inventory.md
+PASS  docs/table-design.md
+PASS  docs/first-questions.md
+WARN  the inventory still has 38 lines marked ... to fill in
+PASS  every page matches its fingerprint
+
+Your project is in order.

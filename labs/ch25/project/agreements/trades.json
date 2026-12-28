@@ -1,0 +1,13 @@
+{
+  "what": "What our clients bought and sold. One line is one trade",
+  "agreed": "among ourselves",
+  "columns": {
+    "trade_id": {"type": "VARCHAR", "looks_like": "T-[0-9]{4}"},
+    "trade_date": {"type": "DATE"},
+    "client_no": {"type": "VARCHAR", "looks_like": "[0-9]{7}"},
+    "symbol": {"type": "VARCHAR", "looks_like": "[A-Z]{3,12}"},
+    "side": {"type": "VARCHAR", "looks_like": "BUY|SELL"},
+    "quantity": {"type": "INTEGER"},
+    "price_ngn": {"type": "DECIMAL(10,2)"}
+  }
+}

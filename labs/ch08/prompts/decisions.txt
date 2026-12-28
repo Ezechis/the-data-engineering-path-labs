@@ -1,0 +1,15 @@
+rate = 1548.20
+if rate > 1548:
+    print("Above 1,548")
+else:
+    print("1,548 or below")
+
+central = [1546.20, 1547.35, 1548.20]
+for rate in central:
+    print(rate)
+
+total = 0
+for rate in central:
+    total = total + rate
+
+total / len(central)
