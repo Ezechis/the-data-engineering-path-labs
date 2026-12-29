@@ -1,0 +1,7 @@
+brokerage:
+  target: lab
+  outputs:
+    lab:
+      type: duckdb
+      path: store.duckdb
+      threads: 1

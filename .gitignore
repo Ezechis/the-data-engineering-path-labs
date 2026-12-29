@@ -10,3 +10,5 @@ labs/*/my_output.txt
 *.duckdb
 *.duckdb.wal
 postgres.env
+labs/ch36/target/
+labs/ch36/logs/

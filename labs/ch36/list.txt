@@ -1,0 +1,4 @@
+app_page
+newest_trades
+sales_lines
+sales_page

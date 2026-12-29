@@ -1,0 +1,8 @@
+# dbt always works on the copy. It gets the old one's name only when everything is right (src/safely.py).
+naija_markets:
+  target: copy
+  outputs:
+    copy:
+      type: duckdb
+      path: work/new.duckdb
+      threads: 1

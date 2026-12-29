@@ -87,13 +87,21 @@ Each folder has a `README.md`. Begin with that one. From Lab 6 on, it says what 
 | 32. Modelling Change Over Time | [`labs/ch32`](labs/ch32) | Keep January as it was, when a client moves house | As Lab 12 |
 | 33. Other Modelling Schools | [`labs/ch33`](labs/ch33) | Put one year into four models, and choose | As Lab 12 |
 
+### Part 7. Pipelines You Can Trust
+
+| Chapter | Folder | What you will do | What you need |
+| --- | --- | --- | --- |
+| 34. Getting Data In: Batch Ingestion | [`labs/ch34`](labs/ch34) | Ask an office for what is new, and miss nothing | As Lab 12 |
+| 35. Idempotent Pipelines | [`labs/ch35`](labs/ch35) | Write a job that may run twice | As Lab 12 |
+| 36. Transformation as Code | [`labs/ch36`](labs/ch36) | Let each table say what it needs, with dbt | As Lab 12, and 100 MB of downloads |
+
 The labs for later chapters are added as those chapters are finished.
 
 ### The project
 
 | For | Folder | What it does |
 | --- | --- | --- |
-| Everybody who has skipped a lab, or wants to begin a step again | [`labs/project`](labs/project) | Gives you the project as it stood at the end of any lab from 7 to 33 |
+| Everybody who has skipped a lab, or wants to begin a step again | [`labs/project`](labs/project) | Gives you the project as it stood at the end of any lab from 7 to 36 |
 
 You can do every lab without the one before it. If you want to go on with the project after a gap, the folder `labs/project` closes the gap for you.
 

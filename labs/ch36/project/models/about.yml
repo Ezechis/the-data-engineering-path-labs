@@ -1,0 +1,88 @@
+version: 2
+
+sources:
+  - name: brokerage
+    schema: main
+    description: The tables in normal form. sql/ makes them, and src/night.py adds to them. docs/tables.md says what is in them.
+    tables:
+      - name: branches
+      - name: client_history
+      - name: contract_notes
+      - name: month_ends
+      - name: opening_holdings
+      - name: public_holidays
+      - name: securities
+      - name: trade_branch
+      - name: trades
+      - name: days_touched
+        description: The days that this evening has touched. It is there only while night.sh runs.
+
+models:
+  - name: dim_day
+    description: One row for each day, from 1 January 2026 to the end of the month of the last trade.
+    data_tests:
+      - one_row_is: {arguments: {columns: [day]}}
+      - never_blank: {arguments: {columns: [month, month_name, weekday, trading_day, trading_day_no]}}
+
+  - name: dim_client
+    description: One row for each client and each stretch of time in which nothing about them changed.
+    data_tests:
+      - one_row_is: {arguments: {columns: [client_key]}}
+      - never_blank: {arguments: {columns: [client_no, client, city, risk_profile, valid_from, valid_until]}}
+
+  - name: dim_security
+    description: One row for each company.
+    data_tests:
+      - one_row_is: {arguments: {columns: [security_key]}}
+      - never_blank: {arguments: {columns: [symbol, company, sector]}}
+
+  - name: dim_branch
+    description: One row for each branch, and one for the app.
+    data_tests:
+      - one_row_is: {arguments: {columns: [branch_key]}}
+      - never_blank: {arguments: {columns: [branch_code, branch]}}
+
+  - name: fact_trades
+    description: One row for each trade. It points at the client as they were on that day.
+    data_tests:
+      - one_row_is: {arguments: {columns: [trade_id]}}
+      - never_blank: {arguments: {columns: [side, quantity, naira]}}
+      - adds_up:
+          arguments: {column: naira, to: "SELECT sum(quantity * price_ngn) AS total FROM {{ source('brokerage', 'trades') }}"}
+    columns:
+      - name: day
+        data_tests:
+          - relationships: {arguments: {to: ref('dim_day'), field: day}}
+      - name: client_key
+        data_tests:
+          - relationships: {arguments: {to: ref('dim_client'), field: client_key}}
+      - name: security_key
+        data_tests:
+          - relationships: {arguments: {to: ref('dim_security'), field: security_key}}
+      - name: branch_key
+        data_tests:
+          - relationships: {arguments: {to: ref('dim_branch'), field: branch_key}}
+
+  - name: fact_holdings
+    description: One row for each client, share and end of a month. Never add it up over months.
+    data_tests:
+      - one_row_is: {arguments: {columns: [day, client_key, security_key]}}
+      - never_blank: {arguments: {columns: [quantity, naira]}}
+    columns:
+      - name: day
+        data_tests:
+          - relationships: {arguments: {to: ref('dim_day'), field: day}}
+      - name: client_key
+        data_tests:
+          - relationships: {arguments: {to: ref('dim_client'), field: client_key}}
+      - name: security_key
+        data_tests:
+          - relationships: {arguments: {to: ref('dim_security'), field: security_key}}
+
+  - name: wide_trades
+    description: One row for each trade, with all its words. It is the star, put together once.
+    data_tests:
+      - one_row_is: {arguments: {columns: [trade_id]}}
+      - never_blank: {arguments: {columns: [day, month, branch, client_no, client, city, risk_profile, company, sector, naira]}}
+      - adds_up:
+          arguments: {column: naira, to: "SELECT sum(naira) AS total FROM {{ ref('fact_trades') }}"}

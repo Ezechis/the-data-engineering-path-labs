@@ -1,0 +1,137 @@
+==== Lab 35, Part C. One night's work, as often as you like ====
+
+$ LAB=~/the-data-engineering-path-labs/labs/ch35
+
+$ cd ~/naija-markets
+
+$ source .venv/bin/activate
+
+(.venv) $ git switch -c one-night
+Switched to a new branch 'one-night'
+
+(.venv) $ cp $LAB/project/{night,same}.py src/
+
+(.venv) $ cp $LAB/project/{night,make_db}.sh .
+
+(.venv) $ cp $LAB/project/{answers_in,load_answers}.sql sql/
+
+(.venv) $ cp $LAB/project/{fact_trades,wide_trades}.sql star/
+
+(.venv) $ cp $LAB/project/{tables,one-night}.md docs/
+
+(.venv) $ cp $LAB/project/test_{night,design_page}.py tests/
+
+(.venv) $ bash make_db.sh | tail -n 1
+made work/markets.duckdb
+
+(.venv) $ (cd ~/office && python office.py until "2027-01-11 17:00") && bash ask_office.sh
+Monday 11 January, 17:00. The office has 351 trades
+  13 rows,  1,044 bytes  raw/office_trades/2027-01-11/1/after_2027-01-08_13-48-36.csv
+ 351 rows,  2,466 bytes  raw/office_numbers/2027-01-11/1/numbers.csv
+
+(.venv) $ bash night.sh 2027-01-11
+47 files, all as they came
+after_2027-01-08_13-48-36.csv: as agreed, 13 lines
+numbers.csv: as agreed, 351 lines
+2027-01-11: 2 answers, 9 new trades, 0 changed, 0 gone
+made again: 2027-01-11
+
+(.venv) $ bash night.sh 2027-01-11
+47 files, all as they came
+2027-01-11: 0 answers, 0 new trades, 0 changed, 0 gone
+made again: nothing
+
+(.venv) $ for day in 12 13 14; do (cd ~/office && python office.py until "2027-01-$day 17:00") && bash ask_office.sh; done
+Tuesday 12 January, 17:00. The office has 362 trades
+  17 rows,  1,353 bytes  raw/office_trades/2027-01-12/1/after_2027-01-11_13-31-58.csv
+ 362 rows,  2,543 bytes  raw/office_numbers/2027-01-12/1/numbers.csv
+Wednesday 13 January, 17:00. The office has 369 trades
+  14 rows,  1,131 bytes  raw/office_trades/2027-01-13/1/after_2027-01-12_14-00-07.csv
+ 369 rows,  2,592 bytes  raw/office_numbers/2027-01-13/1/numbers.csv
+Thursday 14 January, 17:00. The office has 379 trades
+  13 rows,  1,030 bytes  raw/office_trades/2027-01-14/1/after_2027-01-13_14-06-16.csv
+ 379 rows,  2,662 bytes  raw/office_numbers/2027-01-14/1/numbers.csv
+
+(.venv) $ for day in 12 13 14; do bash night.sh 2027-01-$day; done
+53 files, all as they came
+after_2027-01-11_13-31-58.csv: as agreed, 17 lines
+numbers.csv: as agreed, 362 lines
+2027-01-12: 2 answers, 11 new trades, 0 changed, 0 gone
+made again: 2027-01-12
+53 files, all as they came
+after_2027-01-12_14-00-07.csv: as agreed, 14 lines
+numbers.csv: as agreed, 369 lines
+2027-01-13: 2 answers, 8 new trades, 1 changed, 1 gone
+made again: 2027-01-12 2027-01-13
+53 files, all as they came
+after_2027-01-13_14-06-16.csv: as agreed, 13 lines
+numbers.csv: as agreed, 379 lines
+2027-01-14: 2 answers, 10 new trades, 0 changed, 0 gone
+made again: 2027-01-07 2027-01-14
+
+(.venv) $ (cd ~/office && python office.py until "2027-01-15 17:00") && bash ask_office.sh
+Friday 15 January, 17:00. The office has 389 trades
+  16 rows,  1,256 bytes  raw/office_trades/2027-01-15/1/after_2027-01-14_13-31-01.csv
+ 389 rows,  2,732 bytes  raw/office_numbers/2027-01-15/1/numbers.csv
+
+(.venv) $ python src/take_in.py everything
+ 389 rows, 28,766 bytes  raw/office_trades/2027-01-15/2/everything.csv
+
+(.venv) $ bash night.sh 2027-01-15
+56 files, all as they came
+after_2027-01-14_13-31-01.csv: as agreed, 16 lines
+numbers.csv: as agreed, 389 lines
+everything.csv: as agreed, 389 lines
+2027-01-15: 3 answers, 10 new trades, 0 changed, 0 gone
+made again: 2027-01-15
+
+(.venv) $ cp work/markets.duckdb work/by_night.duckdb
+
+(.venv) $ bash make_db.sh | tail -n 1
+made work/markets.duckdb
+
+(.venv) $ python src/same.py work/by_night.duckdb work/markets.duckdb
+26 tables, and every row is the same
+
+(.venv) $ cat docs/runs.csv
+evening,done_at_utc,answers,new,changed,gone,days_made_again,trades,naira
+2027-01-11,2026-12-29 02:23:17,2,9,0,0,2027-01-11,351,126795892.20
+2027-01-11,2026-12-29 02:23:21,0,0,0,0,,351,126795892.20
+2027-01-12,2026-12-29 02:23:42,2,11,0,0,2027-01-12,362,131980591.40
+2027-01-13,2026-12-29 02:23:49,2,8,1,1,2027-01-12 2027-01-13,369,136369527.90
+2027-01-14,2026-12-29 02:23:56,2,10,0,0,2027-01-07 2027-01-14,379,140560003.20
+2027-01-15,2026-12-29 02:24:06,3,10,0,0,2027-01-15,389,144695522.20
+
+(.venv) $ duckdb work/markets.duckdb -c "SELECT day, count(*) AS trades, sum(naira) AS naira FROM fact_trades WHERE day >= '2027-01-11' GROUP BY day ORDER BY day"
+┌────────────┬────────┬───────────────┐
+│    day     │ trades │     naira     │
+│    date    │ int64  │ decimal(38,2) │
+├────────────┼────────┼───────────────┤
+│ 2027-01-11 │      9 │    2561659.90 │
+│ 2027-01-12 │     10 │    4761679.80 │
+│ 2027-01-13 │      8 │    4811955.90 │
+│ 2027-01-14 │      9 │    3875390.30 │
+│ 2027-01-15 │     10 │    4135519.00 │
+└────────────┴────────┴───────────────┘
+
+(.venv) $ python -m pytest -q
+........................................................................ [ 36%]
+........................................................................ [ 72%]
+........................................................                 [100%]
+200 passed in 179.26s (0:02:59)
+
+(.venv) $ git add raw src sql star docs tests make_db.sh night.sh
+
+(.venv) $ git commit -q -m "Do one night's work as often as we like, and keep a book of the runs"
+
+(.venv) $ git switch main
+Switched to branch 'main'
+
+(.venv) $ git merge -q one-night
+
+(.venv) $ git branch -d one-night
+Deleted branch one-night (was a372044).
+
+(.venv) $ git log --oneline -1
+a372044 (HEAD -> main) Do one night's work as often as we like, and keep a book of the runs
+

@@ -1,0 +1,143 @@
+==== Lab 34, Part C. The office is asked every evening ====
+
+$ LAB=~/the-data-engineering-path-labs/labs/ch34
+
+$ cd ~/naija-markets
+
+$ source .venv/bin/activate
+
+(.venv) $ git switch -c ask-the-office
+Switched to a new branch 'ask-the-office'
+
+(.venv) $ mkdir ~/office
+
+(.venv) $ cp -r $LAB/office.py $LAB/data ~/office/
+
+(.venv) $ cp $LAB/project/{take_in,play}.py src/
+
+(.venv) $ cp $LAB/project/agreements/*.json agreements/
+
+(.venv) $ (cd ~/office && python office.py until "2027-01-04 17:00") && python src/take_in.py everything
+Monday 04 January, 17:00. The office has 309 trades
+ 309 rows, 22,857 bytes  raw/office_trades/2027-01-04/1/everything.csv
+
+(.venv) $ python src/play.py
+everything.csv: as agreed, 309 lines
+the office has 309 trades, as far as we know
+
+(.venv) $ duckdb -c "SELECT count(*) AS the_same FROM (SELECT * FROM 'work/trades.parquet' INTERSECT FROM read_csv('raw/trades/2026-12-24/1/trades.csv'))"
+┌──────────┐
+│ the_same │
+│  int64   │
+├──────────┤
+│      300 │
+└──────────┘
+
+(.venv) $ git rm -q agreements/{trades,trade_branch}.json
+
+(.venv) $ cp $LAB/project/{make_db,ask_office}.sh .
+
+(.venv) $ cp $LAB/project/{how-it-comes,tables}.md docs/
+
+(.venv) $ cp $LAB/project/test_{office,home}.py tests/
+
+(.venv) $ bash make_db.sh | tail -n 8
+client_history: 17 lines for 12 clients
+dim_day         365 rows, one for each day
+dim_client       17 rows, one for each client_key
+dim_security      5 rows, one for each security_key
+dim_branch        5 rows, one for each branch_key
+fact_trades: REFUSED
+  day points at nothing in dim_day, in 9 rows
+All the tables are as they were before.
+
+(.venv) $ duckdb work/markets.duckdb -c "SELECT count(*) AS trades, max(trade_date) AS the_last FROM trades"
+┌────────┬────────────┐
+│ trades │  the_last  │
+│ int64  │    date    │
+├────────┼────────────┤
+│    300 │ 2026-12-23 │
+└────────┴────────────┘
+
+(.venv) $ python src/land.py keep public_holidays 2027-01-04 $LAB/project/public_holidays.csv
+kept raw/public_holidays/2027-01-04/1/public_holidays.csv
+
+(.venv) $ cp $LAB/project/dim_day.sql star/
+
+(.venv) $ bash make_db.sh | tail -n 8
+dim_day         396 rows, one for each day
+dim_client       17 rows, one for each client_key
+dim_security      5 rows, one for each security_key
+dim_branch        5 rows, one for each branch_key
+fact_trades     309 rows, one for each trade_id
+fact_holdings   420 rows, one for each day, client_key, security_key
+wide_trades     309 rows, one for each trade_id
+made work/markets.duckdb
+
+(.venv) $ (cd ~/office && python office.py until "2027-01-05 17:00") && bash ask_office.sh
+Tuesday 05 January, 17:00. The office has 318 trades
+  14 rows,  1,103 bytes  raw/office_trades/2027-01-05/1/after_2027-01-04_13-13-26.csv
+ 318 rows,  2,235 bytes  raw/office_numbers/2027-01-05/1/numbers.csv
+
+(.venv) $ (cd ~/office && python office.py until "2027-01-06 17:00") && bash ask_office.sh
+Wednesday 06 January, 17:00. The office has 327 trades
+  12 rows,    965 bytes  raw/office_trades/2027-01-06/1/after_2027-01-05_14-59-05.csv
+ 327 rows,  2,298 bytes  raw/office_numbers/2027-01-06/1/numbers.csv
+
+(.venv) $ (cd ~/office && python office.py until "2027-01-07 17:00") && bash ask_office.sh
+Thursday 07 January, 17:00. The office has 334 trades
+   9 rows,    751 bytes  raw/office_trades/2027-01-07/1/after_2027-01-06_14-59-48.csv
+ 334 rows,  2,347 bytes  raw/office_numbers/2027-01-07/1/numbers.csv
+
+(.venv) $ (cd ~/office && python office.py until "2027-01-08 17:00") && bash ask_office.sh
+Friday 08 January, 17:00. The office has 342 trades
+  12 rows,    962 bytes  raw/office_trades/2027-01-08/1/after_2027-01-07_13-51-32.csv
+ 342 rows,  2,403 bytes  raw/office_numbers/2027-01-08/1/numbers.csv
+
+(.venv) $ python src/take_in.py everything
+ 342 rows, 25,285 bytes  raw/office_trades/2027-01-08/2/everything.csv
+
+(.venv) $ bash make_db.sh | grep -e "the office has" -e fact_trades -e made
+the office has 342 trades, as far as we know
+fact_trades     342 rows, one for each trade_id
+made work/markets.duckdb
+
+(.venv) $ duckdb work/markets.duckdb -c "SELECT d.day, d.weekday, count(f.trade_id) AS trades, sum(f.naira) AS naira FROM dim_day AS d LEFT JOIN fact_trades AS f USING (day) WHERE d.day BETWEEN '2027-01-01' AND '2027-01-10' GROUP BY ALL ORDER BY d.day"
+┌────────────┬───────────┬────────┬───────────────┐
+│    day     │  weekday  │ trades │     naira     │
+│    date    │  varchar  │ int64  │ decimal(38,2) │
+├────────────┼───────────┼────────┼───────────────┤
+│ 2027-01-01 │ Friday    │      0 │          NULL │
+│ 2027-01-02 │ Saturday  │      0 │          NULL │
+│ 2027-01-03 │ Sunday    │      0 │          NULL │
+│ 2027-01-04 │ Monday    │      8 │    1827944.10 │
+│ 2027-01-05 │ Tuesday   │      9 │    6532333.00 │
+│ 2027-01-06 │ Wednesday │     10 │    3546913.00 │
+│ 2027-01-07 │ Thursday  │      7 │    2822608.10 │
+│ 2027-01-08 │ Friday    │      8 │    1766159.60 │
+│ 2027-01-09 │ Saturday  │      0 │          NULL │
+│ 2027-01-10 │ Sunday    │      0 │          NULL │
+└────────────┴───────────┴────────┴───────────────┘
+  10 rows                               4 columns
+
+(.venv) $ python -m pytest -q
+........................................................................ [ 37%]
+........................................................................ [ 75%]
+................................................                         [100%]
+192 passed in 93.31s (0:01:33)
+
+(.venv) $ git add raw agreements src star docs tests make_db.sh ask_office.sh
+
+(.venv) $ git commit -q -m "Ask the office every evening, and keep every answer"
+
+(.venv) $ git switch main
+Switched to branch 'main'
+
+(.venv) $ git merge -q ask-the-office
+
+(.venv) $ git branch -d ask-the-office
+Deleted branch ask-the-office (was b31feeb).
+
+(.venv) $ git log --oneline -1
+b31feeb (HEAD -> main) Ask the office every evening, and keep every answer
+

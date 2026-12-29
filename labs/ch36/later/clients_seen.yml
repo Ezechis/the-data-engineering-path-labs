@@ -1,0 +1,16 @@
+sources:
+  - name: people
+    schema: main
+    tables:
+      - name: clients
+        description: The list of clients as it is now. It is written over each evening.
+
+snapshots:
+  - name: clients_seen
+    relation: source('people', 'clients')
+    description: One row for each client, and for each state in which an evening found them.
+    config:
+      unique_key: client_no
+      strategy: check
+      check_cols: [city, risk_profile]
+      updated_at: seen_on

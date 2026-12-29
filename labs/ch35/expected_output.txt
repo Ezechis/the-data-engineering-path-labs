@@ -1,0 +1,494 @@
+==== 35.1 Three times Thursday ====
+
+$ bash begin.sh
+Tue 05 Jan, 06:00. Yesterday is on the page
+Wed 06 Jan, 06:00. Yesterday is on the page
+Thu 07 Jan, 06:00. Yesterday is on the page
+Fri 08 Jan, 06:00. Yesterday is on the page
+Sat 09 Jan, 06:00. Yesterday is on the page
+Sun 10 Jan, 06:00. Yesterday is on the page
+Mon 11 Jan, 06:00. Yesterday is on the page
+Tue 12 Jan, 06:00. Yesterday is on the page
+... and then Tunde was ill
+Friday 15 January, 09:00. The office has 379 trades
+
+$ python tunde.py
+Fri 15 Jan, 09:00. Yesterday is on the page
+
+$ python tunde.py
+Fri 15 Jan, 09:00. Yesterday is on the page
+
+$ python tunde.py
+Fri 15 Jan, 09:00. Yesterday is on the page
+
+$ duckdb page.duckdb < page_by_day.sql
+┌────────────┬───────────┬────────┬───────────────┐
+│    day     │  weekday  │ trades │     naira     │
+│    date    │  varchar  │ int32  │ decimal(38,2) │
+├────────────┼───────────┼────────┼───────────────┤
+│ 2027-01-04 │ Monday    │      9 │    2176899.40 │
+│ 2027-01-05 │ Tuesday   │     10 │    6585445.00 │
+│ 2027-01-06 │ Wednesday │     10 │    2586073.00 │
+│ 2027-01-07 │ Thursday  │      7 │    2822608.10 │
+│ 2027-01-08 │ Friday    │      8 │    1766159.60 │
+│ 2027-01-11 │ Monday    │      9 │    2561659.90 │
+│ 2027-01-14 │ Thursday  │     27 │   11626170.90 │
+└────────────┴───────────┴────────┴───────────────┘
+
+==== 35.4 Which day is it? ====
+
+SELECT TIMESTAMP '2027-01-15 00:30' AS in_lagos,
+       in_lagos - INTERVAL 1 HOUR AS on_the_computer,
+       CAST(in_lagos AS DATE) - 1 AS yesterday_in_lagos,
+       CAST(on_the_computer AS DATE) - 1 AS yesterday_on_the_computer;
+┌─────────────────────┬─────────────────────┬────────────────────┬───────────────────────────┐
+│      in_lagos       │   on_the_computer   │ yesterday_in_lagos │ yesterday_on_the_computer │
+│      timestamp      │      timestamp      │        date        │           date            │
+├─────────────────────┼─────────────────────┼────────────────────┼───────────────────────────┤
+│ 2027-01-15 00:30:00 │ 2027-01-14 23:30:00 │ 2027-01-14         │ 2027-01-13                │
+└─────────────────────┴─────────────────────┴────────────────────┴───────────────────────────┘
+
+==== 35.5 One day, and the whole of it ====
+
+$ python day.py 2027-01-12 2027-01-13 2027-01-14
+2027-01-12: 10 trades,  4,761,679.80 naira, 32c41faa
+2027-01-13:  8 trades,  4,811,955.90 naira, dc97ee09
+2027-01-14:  9 trades,  3,875,390.30 naira, 55179e31
+
+$ python day.py 2027-01-14
+2027-01-14:  9 trades,  3,875,390.30 naira, 55179e31
+
+$ duckdb page.duckdb < page_by_day.sql
+┌────────────┬───────────┬────────┬───────────────┐
+│    day     │  weekday  │ trades │     naira     │
+│    date    │  varchar  │ int32  │ decimal(38,2) │
+├────────────┼───────────┼────────┼───────────────┤
+│ 2027-01-04 │ Monday    │      9 │    2176899.40 │
+│ 2027-01-05 │ Tuesday   │     10 │    6585445.00 │
+│ 2027-01-06 │ Wednesday │     10 │    2586073.00 │
+│ 2027-01-07 │ Thursday  │      7 │    2822608.10 │
+│ 2027-01-08 │ Friday    │      8 │    1766159.60 │
+│ 2027-01-11 │ Monday    │      9 │    2561659.90 │
+│ 2027-01-12 │ Tuesday   │     10 │    4761679.80 │
+│ 2027-01-13 │ Wednesday │      8 │    4811955.90 │
+│ 2027-01-14 │ Thursday  │      9 │    3875390.30 │
+└────────────┴───────────┴────────┴───────────────┘
+
+$ python office.py until "2027-01-12 18:00"
+Tuesday 12 January, 18:00. The office has 362 trades
+
+$ python day.py 2027-01-12
+2027-01-12: 11 trades,  5,184,699.20 naira, 543a05e4
+
+$ python office.py until "2027-01-15 09:00"
+Friday 15 January, 09:00. The office has 379 trades
+
+ATTACH IF NOT EXISTS 'office.duckdb' AS office (READ_ONLY);
+CREATE OR REPLACE TABLE by_key (day DATE, branch VARCHAR, symbol VARCHAR, trades INTEGER, naira DECIMAL(18,2),
+                                PRIMARY KEY (day, branch, symbol));
+INSERT INTO by_key FROM sales WHERE day = '2027-01-12';
+SELECT branch, symbol, trades, naira FROM by_key WHERE symbol = 'ALPHACEM' ORDER BY branch;
+┌─────────┬──────────┬────────┬───────────────┐
+│ branch  │  symbol  │ trades │     naira     │
+│ varchar │ varchar  │ int32  │ decimal(18,2) │
+├─────────┼──────────┼────────┼───────────────┤
+│ KAN     │ ALPHACEM │      1 │    2457430.80 │
+│ ONI     │ ALPHACEM │      1 │     430724.40 │
+└─────────┴──────────┴────────┴───────────────┘
+
+INSERT INTO by_key
+SELECT trade_date, coalesce(branch_code, 'APP'), symbol, count(*), sum(quantity * price_ngn)
+FROM office.trades
+WHERE trade_date = '2027-01-12'
+GROUP BY ALL
+ON CONFLICT (day, branch, symbol) DO UPDATE SET trades = excluded.trades, naira = excluded.naira;
+SELECT branch, symbol, trades, naira FROM by_key WHERE symbol = 'ALPHACEM' ORDER BY branch;
+┌─────────┬──────────┬────────┬───────────────┐
+│ branch  │  symbol  │ trades │     naira     │
+│ varchar │ varchar  │ int32  │ decimal(18,2) │
+├─────────┼──────────┼────────┼───────────────┤
+│ KAN     │ ALPHACEM │      1 │    2457430.80 │
+│ ONI     │ ALPHACEM │      1 │     430724.40 │
+└─────────┴──────────┴────────┴───────────────┘
+
+SELECT (SELECT sum(quantity * price_ngn) FROM office.trades WHERE trade_date = '2027-01-12') AS the_office,
+       (SELECT sum(naira) FROM by_key) AS this_page;
+┌───────────────┬───────────────┐
+│  the_office   │   this_page   │
+│ decimal(38,2) │ decimal(38,2) │
+├───────────────┼───────────────┤
+│    4761679.80 │    5192404.20 │
+└───────────────┴───────────────┘
+
+$ python day.py 2027-01-12
+2027-01-12: 10 trades,  4,761,679.80 naira, 32c41faa
+
+==== 35.6 Some rows, and old news ====
+
+$ python put_in.py upsert.sql answers/2027-01-12.csv
+answers/2027-01-12.csv is in. The table has 17 trades
+
+$ python put_in.py upsert.sql answers/2027-01-13.csv
+answers/2027-01-13.csv is in. The table has 25 trades
+
+$ duckdb trades.duckdb -c "SELECT quantity, changed_at FROM trades WHERE trade_id = 'T-1355'"
+┌──────────┬─────────────────────┐
+│ quantity │     changed_at      │
+│  int32   │      timestamp      │
+├──────────┼─────────────────────┤
+│     6500 │ 2027-01-13 11:40:22 │
+└──────────┴─────────────────────┘
+
+$ python put_in.py upsert.sql answers/2027-01-12.csv
+answers/2027-01-12.csv is in. The table has 25 trades
+
+$ duckdb trades.duckdb -c "SELECT quantity, changed_at FROM trades WHERE trade_id = 'T-1355'"
+┌──────────┬─────────────────────┐
+│ quantity │     changed_at      │
+│  int32   │      timestamp      │
+├──────────┼─────────────────────┤
+│     6000 │ 2027-01-12 11:21:58 │
+└──────────┴─────────────────────┘
+
+$ command diff upsert.sql careful.sql
+5a6
+> WHERE CAST(excluded.changed_at AS TIMESTAMP) >= trades.changed_at
+
+$ python put_in.py careful.sql answers/2027-01-13.csv
+answers/2027-01-13.csv is in. The table has 25 trades
+
+$ python put_in.py careful.sql answers/2027-01-12.csv
+answers/2027-01-12.csv is in. The table has 25 trades
+
+$ duckdb trades.duckdb -c "SELECT quantity, changed_at FROM trades WHERE trade_id = 'T-1355'"
+┌──────────┬─────────────────────┐
+│ quantity │     changed_at      │
+│  int32   │      timestamp      │
+├──────────┼─────────────────────┤
+│     6500 │ 2027-01-13 11:40:22 │
+└──────────┴─────────────────────┘
+
+SELECT count(*) AS trades FROM trades WHERE trade_date = '2027-01-12';
+┌────────┐
+│ trades │
+│ int64  │
+├────────┤
+│     11 │
+└────────┘
+
+BEGIN;
+DELETE FROM trades WHERE trade_date = '2027-01-12';
+INSERT INTO trades SELECT * FROM 'answers/2027-01-13.csv' WHERE trade_date = '2027-01-12';
+COMMIT;
+SELECT count(*) AS trades FROM trades WHERE trade_date = '2027-01-12';
+┌────────┐
+│ trades │
+│ int64  │
+├────────┤
+│      6 │
+└────────┘
+
+==== 35.7 Every version ====
+
+CREATE TABLE IF NOT EXISTS rates_told (
+    rate_date  DATE,
+    told_on    DATE,
+    central    DECIMAL(10,2)  NOT NULL,
+    PRIMARY KEY (rate_date, told_on)
+);
+
+INSERT INTO rates_told
+SELECT rate_date, CAST(parse_filename(filename, true) AS DATE), central
+FROM read_csv('rates/*.csv', filename = true)
+ON CONFLICT DO NOTHING;
+SELECT * FROM rates_told ORDER BY rate_date, told_on;
+┌────────────┬────────────┬───────────────┐
+│ rate_date  │  told_on   │    central    │
+│    date    │    date    │ decimal(10,2) │
+├────────────┼────────────┼───────────────┤
+│ 2027-01-11 │ 2027-01-13 │       1401.20 │
+│ 2027-01-12 │ 2027-01-13 │       1403.75 │
+│ 2027-01-12 │ 2027-01-14 │       1403.75 │
+│ 2027-01-13 │ 2027-01-13 │       1404.50 │
+│ 2027-01-13 │ 2027-01-14 │       1408.50 │
+│ 2027-01-14 │ 2027-01-14 │       1406.90 │
+└────────────┴────────────┴───────────────┘
+
+SELECT sum(s.naira) AS naira, sum(s.naira / r.central)::DECIMAL(12,2) AS dollars
+FROM sales AS s
+JOIN rates_told AS r ON r.rate_date = s.day
+WHERE s.day = '2027-01-13';
+┌───────────────┬───────────────┐
+│     naira     │    dollars    │
+│ decimal(38,2) │ decimal(12,2) │
+├───────────────┼───────────────┤
+│    9623911.80 │       6842.47 │
+└───────────────┴───────────────┘
+
+CREATE OR REPLACE VIEW rates AS
+SELECT rate_date, central, told_on
+FROM rates_told
+QUALIFY row_number() OVER (PARTITION BY rate_date ORDER BY told_on DESC) = 1;
+SELECT * FROM rates ORDER BY rate_date;
+┌────────────┬───────────────┬────────────┐
+│ rate_date  │    central    │  told_on   │
+│    date    │ decimal(10,2) │    date    │
+├────────────┼───────────────┼────────────┤
+│ 2027-01-11 │       1401.20 │ 2027-01-13 │
+│ 2027-01-12 │       1403.75 │ 2027-01-14 │
+│ 2027-01-13 │       1408.50 │ 2027-01-14 │
+│ 2027-01-14 │       1406.90 │ 2027-01-14 │
+└────────────┴───────────────┴────────────┘
+
+SELECT sum(s.naira) AS naira, sum(s.naira / r.central)::DECIMAL(12,2) AS dollars
+FROM sales AS s
+JOIN rates AS r ON r.rate_date = s.day
+WHERE s.day = '2027-01-13';
+┌───────────────┬───────────────┐
+│     naira     │    dollars    │
+│ decimal(38,2) │ decimal(12,2) │
+├───────────────┼───────────────┤
+│    4811955.90 │       3416.37 │
+└───────────────┴───────────────┘
+
+SELECT rate_date, central
+FROM rates_told
+WHERE told_on <= '2027-01-13'
+QUALIFY row_number() OVER (PARTITION BY rate_date ORDER BY told_on DESC) = 1
+ORDER BY rate_date;
+┌────────────┬───────────────┐
+│ rate_date  │    central    │
+│    date    │ decimal(10,2) │
+├────────────┼───────────────┤
+│ 2027-01-11 │       1401.20 │
+│ 2027-01-12 │       1403.75 │
+│ 2027-01-13 │       1404.50 │
+└────────────┴───────────────┘
+
+==== 35.8 The book of the runs ====
+
+$ python office.py until "2027-01-15 09:30"
+Friday 15 January, 09:30. The office has 379 trades
+
+$ python day.py 2027-01-14
+2027-01-14:  9 trades,  3,875,390.30 naira, 55179e31
+
+$ duckdb page.duckdb -c "SELECT * FROM runs WHERE day = '2027-01-14'"
+┌───────┬────────────┬─────────────────────┬────────┬───────────────┬─────────────┐
+│  run  │    day     │       done_at       │ trades │     naira     │ fingerprint │
+│ int32 │    date    │      timestamp      │ int32  │ decimal(18,2) │   varchar   │
+├───────┼────────────┼─────────────────────┼────────┼───────────────┼─────────────┤
+│     3 │ 2027-01-14 │ 2027-01-15 09:00:00 │      9 │    3875390.30 │ 55179e31    │
+│     4 │ 2027-01-14 │ 2027-01-15 09:00:00 │      9 │    3875390.30 │ 55179e31    │
+│     7 │ 2027-01-14 │ 2027-01-15 09:30:00 │      9 │    3875390.30 │ 55179e31    │
+└───────┴────────────┴─────────────────────┴────────┴───────────────┴─────────────┘
+
+==== 35.9 Catching up ====
+
+$ python day.py missing 2027-01-14
+2027-01-04:  8 trades,  1,827,944.10 naira, e78e654a
+2027-01-05:  9 trades,  6,532,333.00 naira, 4cac8835
+2027-01-06: 10 trades,  3,546,913.00 naira, afa6d309
+2027-01-07:  8 trades,  3,137,693.10 naira, 84214c8c
+2027-01-08:  8 trades,  1,766,159.60 naira, 832fee9b
+2027-01-09:  0 trades,          0.00 naira, d41d8cd9
+2027-01-10:  0 trades,          0.00 naira, d41d8cd9
+2027-01-11:  9 trades,  2,561,659.90 naira, 50abea32
+
+$ python day.py missing 2027-01-14
+no day is missing
+
+$ duckdb page.duckdb < page_by_day.sql
+┌────────────┬───────────┬────────┬───────────────┐
+│    day     │  weekday  │ trades │     naira     │
+│    date    │  varchar  │ int32  │ decimal(38,2) │
+├────────────┼───────────┼────────┼───────────────┤
+│ 2027-01-04 │ Monday    │      8 │    1827944.10 │
+│ 2027-01-05 │ Tuesday   │      9 │    6532333.00 │
+│ 2027-01-06 │ Wednesday │     10 │    3546913.00 │
+│ 2027-01-07 │ Thursday  │      8 │    3137693.10 │
+│ 2027-01-08 │ Friday    │      8 │    1766159.60 │
+│ 2027-01-11 │ Monday    │      9 │    2561659.90 │
+│ 2027-01-12 │ Tuesday   │     10 │    4761679.80 │
+│ 2027-01-13 │ Wednesday │      8 │    4811955.90 │
+│ 2027-01-14 │ Thursday  │      9 │    3875390.30 │
+└────────────┴───────────┴────────┴───────────────┘
+
+==== 35.10 Proving it ====
+
+$ python day.py 2027-01-14 --dark
+2027-01-14: the old rows are gone, and the light goes out
+
+$ duckdb page.duckdb -c "SELECT sum(trades)::INTEGER AS trades, sum(naira) AS naira FROM sales WHERE day = '2027-01-14'"
+┌────────┬───────────────┐
+│ trades │     naira     │
+│ int32  │ decimal(38,2) │
+├────────┼───────────────┤
+│      9 │    3875390.30 │
+└────────┴───────────────┘
+
+$ mv page.duckdb first_page.duckdb
+
+$ python day.py 2027-01-14 2027-01-13 2027-01-12 2027-01-11 2027-01-08 2027-01-07 2027-01-06 2027-01-05 2027-01-04
+2027-01-14:  9 trades,  3,875,390.30 naira, 55179e31
+2027-01-13:  8 trades,  4,811,955.90 naira, dc97ee09
+2027-01-12: 10 trades,  4,761,679.80 naira, 32c41faa
+2027-01-11:  9 trades,  2,561,659.90 naira, 50abea32
+2027-01-08:  8 trades,  1,766,159.60 naira, 832fee9b
+2027-01-07:  8 trades,  3,137,693.10 naira, 84214c8c
+2027-01-06: 10 trades,  3,546,913.00 naira, afa6d309
+2027-01-05:  9 trades,  6,532,333.00 naira, 4cac8835
+2027-01-04:  8 trades,  1,827,944.10 naira, e78e654a
+
+$ duckdb < same_page.sql
+┌──────────────┐
+│ not_the_same │
+│    int64     │
+├──────────────┤
+│            0 │
+└──────────────┘
+
+$ python -m pytest -q
+...........                                                              [100%]
+11 passed
+
+==== Worked answers ====
+
+$ duckdb first_page.duckdb < answers.sql
+┌────────────┬───────┬─────────────────┬────────┬───────┐
+│    day     │ runs  │ different_pages │ fewest │ most  │
+│    date    │ int64 │      int64      │ int32  │ int32 │
+├────────────┼───────┼─────────────────┼────────┼───────┤
+│ 2027-01-12 │     3 │               2 │     10 │    11 │
+│ 2027-01-14 │     3 │               1 │      9 │     9 │
+└────────────┴───────┴─────────────────┴────────┴───────┘
+
+==== Your own piece ====
+
+$ python yours.py sample/first_try.sql
+first_try.sql: NOT YET. The light went out after statement 1 of 2, and Wednesday is empty.
+
+$ python yours.py sample/visits_day.sql
+visits_day.sql: run twice, in the wrong order, after a correction, and in the dark. It is right each time
+
+==== Break it on purpose ====
+
+(1. No BEGIN and no COMMIT)
+
+$ sed -e '/"BEGIN"/d' -e '/"COMMIT"/d' day.py > careless.py
+
+$ python careless.py 2027-01-14 --dark
+2027-01-14: the old rows are gone, and the light goes out
+
+$ duckdb page.duckdb -c "SELECT count(*) AS rows_of_thursday FROM sales WHERE day = '2027-01-14'"
+┌──────────────────┐
+│ rows_of_thursday │
+│      int64       │
+├──────────────────┤
+│                0 │
+└──────────────────┘
+
+$ python day.py 2027-01-14
+2027-01-14:  9 trades,  3,875,390.30 naira, 55179e31
+
+(2. A day that is not over)
+
+$ python office.py until "2027-01-15 14:00"
+Friday 15 January, 14:00. The office has 384 trades
+
+$ python day.py 2027-01-15
+2027-01-15:  5 trades,  2,561,815.00 naira, 1f8425c1
+
+$ python office.py until "2027-01-15 18:00"
+Friday 15 January, 18:00. The office has 389 trades
+
+$ python day.py missing 2027-01-15
+2027-01-09:  0 trades,          0.00 naira, d41d8cd9
+2027-01-10:  0 trades,          0.00 naira, d41d8cd9
+
+$ python day.py 2027-01-15
+2027-01-15: 10 trades,  4,135,519.00 naira, 9a10943d
+
+==== Second reading A. The answer that got lost ====
+
+$ python pay.py 0004127 49000
+1. no answer
+2. no answer
+3. paid
+In the bank's book, 0004127 has got 147,000 naira
+
+$ python pay.py 0013350 49000 --number P-88
+1. no answer
+2. no answer
+3. P-88 was paid already
+In the bank's book, 0013350 has got 49,000 naira
+
+==== Second reading B. What comes late ====
+
+$ rm page.duckdb
+
+$ bash mornings.sh 5 14
+2027-01-04:  9 trades,  2,176,899.40 naira, 7422451d
+2027-01-05: 10 trades,  6,585,445.00 naira, 795aa433
+2027-01-06: 10 trades,  2,586,073.00 naira, 42b7afdf
+2027-01-07:  7 trades,  2,822,608.10 naira, 160d8daa
+2027-01-08:  8 trades,  1,766,159.60 naira, 832fee9b
+2027-01-09:  0 trades,          0.00 naira, d41d8cd9
+2027-01-10:  0 trades,          0.00 naira, d41d8cd9
+2027-01-11:  9 trades,  2,561,659.90 naira, 50abea32
+2027-01-12: 11 trades,  5,184,699.20 naira, 543a05e4
+2027-01-13:  8 trades,  4,811,955.90 naira, dc97ee09
+
+$ python office.py until "2027-01-14 17:00"
+Thursday 14 January, 17:00. The office has 379 trades
+
+WITH made AS (
+    SELECT day, max(done_at) AS made_at FROM runs GROUP BY day
+)
+SELECT m.day, m.made_at, max(t.changed_at) AS newest_stamp, string_agg(t.trade_id, ', ' ORDER BY t.trade_id) AS trades
+FROM office.trades AS t
+JOIN made AS m ON m.day = t.trade_date AND t.changed_at > m.made_at
+GROUP BY ALL
+ORDER BY m.day;
+┌────────────┬─────────────────────┬─────────────────────┬─────────┐
+│    day     │       made_at       │    newest_stamp     │ trades  │
+│    date    │      timestamp      │      timestamp      │ varchar │
+├────────────┼─────────────────────┼─────────────────────┼─────────┤
+│ 2027-01-04 │ 2027-01-05 06:00:00 │ 2027-01-05 11:12:30 │ T-1303  │
+│ 2027-01-07 │ 2027-01-08 06:00:00 │ 2027-01-14 11:26:10 │ T-1373  │
+│ 2027-01-12 │ 2027-01-13 06:00:00 │ 2027-01-13 11:40:22 │ T-1355  │
+└────────────┴─────────────────────┴─────────────────────┴─────────┘
+
+$ python day.py 2027-01-04 2027-01-07 2027-01-12
+2027-01-04:  8 trades,  1,827,944.10 naira, e78e654a
+2027-01-07:  8 trades,  3,137,693.10 naira, 84214c8c
+2027-01-12: 10 trades,  4,761,679.80 naira, 32c41faa
+
+WITH made AS (
+    SELECT day, max(done_at) AS made_at FROM runs GROUP BY day
+)
+SELECT m.day, m.made_at, max(t.changed_at) AS newest_stamp, string_agg(t.trade_id, ', ' ORDER BY t.trade_id) AS trades
+FROM office.trades AS t
+JOIN made AS m ON m.day = t.trade_date AND t.changed_at > m.made_at
+GROUP BY ALL
+ORDER BY m.day;
+┌──────┬───────────┬──────────────┬─────────┐
+│ day  │  made_at  │ newest_stamp │ trades  │
+│ date │ timestamp │  timestamp   │ varchar │
+└──────┴───────────┴──────────────┴─────────┘
+                   0 rows                  
+
+SELECT CAST(changed_at AS DATE) - trade_date AS days_late, count(*) AS trades
+FROM office.trades
+WHERE trade_date >= '2027-01-04'
+GROUP BY ALL
+ORDER BY days_late;
+┌───────────┬────────┐
+│ days_late │ trades │
+│   int64   │ int64  │
+├───────────┼────────┤
+│         0 │     76 │
+│         1 │      2 │
+│         7 │      1 │
+└───────────┴────────┘
+

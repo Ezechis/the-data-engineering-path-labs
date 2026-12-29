@@ -1,0 +1,10 @@
+# What dbt has to know about this project. bash make_db.sh and bash night.sh start it.
+name: naija_markets
+version: "1.0"
+profile: naija_markets
+flags:
+  send_anonymous_usage_stats: false
+models:
+  naija_markets:
+    +materialized: table
+    +persist_docs: {relation: true, columns: true}

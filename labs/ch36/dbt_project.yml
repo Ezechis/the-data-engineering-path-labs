@@ -1,0 +1,13 @@
+name: brokerage
+version: "1.0"
+profile: brokerage
+test-paths: [checks]
+flags:
+  send_anonymous_usage_stats: false
+  printer_width: 64
+models:
+  brokerage:
+    +materialized: table
+    +persist_docs: {relation: true, columns: true}
+    newest_trades:
+      +materialized: view

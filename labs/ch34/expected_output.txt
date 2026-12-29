@@ -1,0 +1,370 @@
+==== 34.1 An office that plays a week ====
+
+$ python office.py until "2027-01-04 17:00"
+Monday 04 January, 17:00. The office has 309 trades
+
+$ duckdb office.duckdb -c "SELECT trade_id, trade_date, quantity, changed_at FROM trades ORDER BY trade_id DESC LIMIT 3"
+┌──────────┬────────────┬──────────┬─────────────────────┐
+│ trade_id │ trade_date │ quantity │     changed_at      │
+│ varchar  │    date    │  int32   │      timestamp      │
+├──────────┼────────────┼──────────┼─────────────────────┤
+│ T-1309   │ 2027-01-04 │    65000 │ 2027-01-04 15:13:26 │
+│ T-1308   │ 2027-01-04 │    15300 │ 2027-01-04 14:41:46 │
+│ T-1307   │ 2027-01-04 │     3100 │ 2027-01-04 14:37:46 │
+└──────────┴────────────┴──────────┴─────────────────────┘
+
+==== 34.3 Everything, every evening ====
+
+$ python take_in.py everything
+ 309 rows, 22,857 bytes  raw/office_trades/2027-01-04/1/everything.csv
+
+$ python office.py until "2027-01-05 17:00"
+Tuesday 05 January, 17:00. The office has 318 trades
+
+$ python take_in.py everything
+ 318 rows, 23,515 bytes  raw/office_trades/2027-01-05/1/everything.csv
+
+$ python play.py
+trades.duckdb: 318 trades, 116,088,572.60 naira
+
+$ python compare.py
+ours    318 trades    116,088,572.60 naira
+theirs  318 trades    116,088,572.60 naira
+only they have: none
+only we have: none
+both have, and not the same: none
+
+==== 34.4 Only what is new ====
+
+$ mv raw every_evening
+
+$ python office.py until "2027-01-04 17:00"
+Monday 04 January, 17:00. The office has 309 trades
+
+$ python take_in.py everything
+ 309 rows, 22,857 bytes  raw/office_trades/2027-01-04/1/everything.csv
+
+$ python office.py until "2027-01-05 17:00"
+Tuesday 05 January, 17:00. The office has 318 trades
+
+$ python take_in.py new
+  10 rows,    811 bytes  raw/office_trades/2027-01-05/1/after_2027-01-04_15-13-26.csv
+
+$ cat raw/office_trades/2027-01-05/1/after_*.csv
+trade_id,trade_date,client_no,symbol,side,quantity,price_ngn,branch_code,changed_at
+T-1303,2027-01-04,0047720,BETAOIL,BUY,90,90.23,,2027-01-05 11:12:30
+T-1310,2027-01-05,0052216,GREENAGRO,BUY,57900,5.17,ABJ,2027-01-05 11:02:53
+T-1311,2027-01-05,0091105,DELTAFOODS,BUY,9500,15.45,KAN,2027-01-05 11:07:35
+T-1312,2027-01-05,0087201,CHIBANK,BUY,1200,78.09,,2027-01-05 11:15:29
+T-1313,2027-01-05,0087201,BETAOIL,BUY,600,88.52,,2027-01-05 12:10:48
+T-1314,2027-01-05,0020981,BETAOIL,SELL,24400,90.91,KAN,2027-01-05 12:10:51
+T-1315,2027-01-05,0020981,GREENAGRO,BUY,465800,5.20,KAN,2027-01-05 14:02:57
+T-1316,2027-01-05,0013350,BETAOIL,BUY,5500,90.01,LAG,2027-01-05 14:04:01
+T-1317,2027-01-05,0052216,BETAOIL,BUY,4800,88.95,ABJ,2027-01-05 15:07:22
+T-1319,2027-01-05,0047720,GREENAGRO,BUY,17600,5.18,,2027-01-05 16:59:05
+
+$ bash evenings.sh 6 8 new
+Wednesday 06 January, 17:00. The office has 327 trades
+   9 rows,    747 bytes  raw/office_trades/2027-01-06/1/after_2027-01-05_16-59-05.csv
+Thursday 07 January, 17:00. The office has 334 trades
+   7 rows,    605 bytes  raw/office_trades/2027-01-07/1/after_2027-01-06_16-59-48.csv
+Friday 08 January, 17:00. The office has 342 trades
+   8 rows,    665 bytes  raw/office_trades/2027-01-08/1/after_2027-01-07_15-51-32.csv
+
+==== 34.5 Friday ====
+
+$ python play.py
+trades.duckdb: 342 trades, 122,847,073.30 naira
+
+$ python compare.py
+ours    342 trades    122,847,073.30 naira
+theirs  342 trades    124,234,232.30 naira
+only they have: T-1318, T-1329
+only we have: T-1307, T-1313
+both have, and not the same: T-1324
+
+==== 34.6 The form that had been open ====
+
+$ python office.py until "2027-01-06 17:00"
+Wednesday 06 January, 17:00. The office has 327 trades
+
+SELECT count(*) AS rows, count(*) FILTER (trade_id = 'T-1318') AS has_1318, count(*) FILTER (trade_id = 'T-1319') AS has_1319
+FROM trades WHERE changed_at > '2027-01-05 16:59:05';
+┌───────┬──────────┬──────────┐
+│ rows  │ has_1318 │ has_1319 │
+│ int64 │  int64   │  int64   │
+├───────┼──────────┼──────────┤
+│     9 │        0 │        0 │
+└───────┴──────────┴──────────┘
+
+SELECT trade_id, trade_date, changed_at FROM trades WHERE trade_id IN ('T-1318', 'T-1319') ORDER BY trade_id;
+┌──────────┬────────────┬─────────────────────┐
+│ trade_id │ trade_date │     changed_at      │
+│ varchar  │    date    │      timestamp      │
+├──────────┼────────────┼─────────────────────┤
+│ T-1318   │ 2027-01-05 │ 2027-01-05 16:58:20 │
+│ T-1319   │ 2027-01-05 │ 2027-01-05 16:59:05 │
+└──────────┴────────────┴─────────────────────┘
+
+$ python office.py until "2027-01-07 17:00"
+Thursday 07 January, 17:00. The office has 334 trades
+
+SELECT trade_id, changed_at FROM trades WHERE changed_at >= '2027-01-06 16:59:48' ORDER BY changed_at, trade_id LIMIT 3;
+┌──────────┬─────────────────────┐
+│ trade_id │     changed_at      │
+│ varchar  │      timestamp      │
+├──────────┼─────────────────────┤
+│ T-1328   │ 2027-01-06 16:59:48 │
+│ T-1329   │ 2027-01-06 16:59:48 │
+│ T-1330   │ 2027-01-07 11:32:22 │
+└──────────┴─────────────────────┘
+
+==== 34.7 Look back a little ====
+
+$ mv raw first_week
+
+$ python office.py until "2027-01-04 17:00"
+Monday 04 January, 17:00. The office has 309 trades
+
+$ python take_in.py everything
+ 309 rows, 22,857 bytes  raw/office_trades/2027-01-04/1/everything.csv
+
+$ bash evenings.sh 5 8 "new --back 120"
+Tuesday 05 January, 17:00. The office has 318 trades
+  14 rows,  1,103 bytes  raw/office_trades/2027-01-05/1/after_2027-01-04_13-13-26.csv
+Wednesday 06 January, 17:00. The office has 327 trades
+  12 rows,    965 bytes  raw/office_trades/2027-01-06/1/after_2027-01-05_14-59-05.csv
+Thursday 07 January, 17:00. The office has 334 trades
+   9 rows,    751 bytes  raw/office_trades/2027-01-07/1/after_2027-01-06_14-59-48.csv
+Friday 08 January, 17:00. The office has 342 trades
+  12 rows,    962 bytes  raw/office_trades/2027-01-08/1/after_2027-01-07_13-51-32.csv
+
+$ python play.py
+trades.duckdb: 344 trades, 123,602,373.30 naira
+
+$ python compare.py
+ours    344 trades    123,602,373.30 naira
+theirs  342 trades    124,234,232.30 naira
+only they have: none
+only we have: T-1307, T-1313
+both have, and not the same: T-1324
+
+==== 34.8 What no stamp can tell you ====
+
+$ python take_in.py numbers
+ 342 rows,  2,403 bytes  raw/office_numbers/2027-01-08/1/numbers.csv
+
+$ python play.py
+trades.duckdb: 342 trades, 123,273,392.30 naira
+
+$ python compare.py
+ours    342 trades    123,273,392.30 naira
+theirs  342 trades    124,234,232.30 naira
+only they have: none
+only we have: none
+both have, and not the same: T-1324
+
+$ grep T-1324 raw/office_trades/*/*/*.csv
+raw/office_trades/2027-01-06/1/after_2027-01-05_14-59-05.csv:T-1324,2027-01-06,0091105,DELTAFOODS,BUY,6800,15.70,KAN,2027-01-06 13:17:44
+
+$ duckdb office.duckdb -csv -noheader -c "FROM trades WHERE trade_id = 'T-1324'"
+T-1324,2027-01-06,0091105,DELTAFOODS,BUY,68000,15.70,KAN,2027-01-06 13:17:44
+
+$ python take_in.py everything
+ 342 rows, 25,285 bytes  raw/office_trades/2027-01-08/2/everything.csv
+
+$ python play.py
+trades.duckdb: 342 trades, 124,234,232.30 naira
+
+$ python compare.py
+ours    342 trades    124,234,232.30 naira
+theirs  342 trades    124,234,232.30 naira
+only they have: none
+only we have: none
+both have, and not the same: none
+
+==== 34.9 Keep every answer ====
+
+$ duckdb -c "SELECT source, day, copy, bytes, parse_filename(file) AS answer FROM 'raw/arrived.csv'"
+┌────────────────┬────────────┬───────┬───────┬───────────────────────────────┐
+│     source     │    day     │ copy  │ bytes │            answer             │
+│    varchar     │    date    │ int64 │ int64 │            varchar            │
+├────────────────┼────────────┼───────┼───────┼───────────────────────────────┤
+│ office_trades  │ 2027-01-04 │     1 │ 22857 │ everything.csv                │
+│ office_trades  │ 2027-01-05 │     1 │  1103 │ after_2027-01-04_13-13-26.csv │
+│ office_trades  │ 2027-01-06 │     1 │   965 │ after_2027-01-05_14-59-05.csv │
+│ office_trades  │ 2027-01-07 │     1 │   751 │ after_2027-01-06_14-59-48.csv │
+│ office_trades  │ 2027-01-08 │     1 │   962 │ after_2027-01-07_13-51-32.csv │
+│ office_numbers │ 2027-01-08 │     1 │  2403 │ numbers.csv                   │
+│ office_trades  │ 2027-01-08 │     2 │ 25285 │ everything.csv                │
+└────────────────┴────────────┴───────┴───────┴───────────────────────────────┘
+
+$ grep T-1303 raw/office_trades/*/*/*.csv
+raw/office_trades/2027-01-04/1/everything.csv:T-1303,2027-01-04,0047720,BETAOIL,BUY,900,90.23,,2027-01-04 11:59:09
+raw/office_trades/2027-01-05/1/after_2027-01-04_13-13-26.csv:T-1303,2027-01-04,0047720,BETAOIL,BUY,90,90.23,,2027-01-05 11:12:30
+raw/office_trades/2027-01-08/2/everything.csv:T-1303,2027-01-04,0047720,BETAOIL,BUY,90,90.23,,2027-01-05 11:12:30
+
+==== 34.10 Proving it ====
+
+$ mv trades.duckdb friday.duckdb
+
+$ rm office.duckdb
+
+$ python play.py
+trades.duckdb: 342 trades, 124,234,232.30 naira
+
+$ python compare.py trades.duckdb friday.duckdb
+ours    342 trades    124,234,232.30 naira
+theirs  342 trades    124,234,232.30 naira
+only they have: none
+only we have: none
+both have, and not the same: none
+
+$ python -m pytest -q
+.............                                                            [100%]
+13 passed
+
+==== Lab 34, worked answers ====
+
+$ duckdb < answers.sql
+┌──────────┬──────────┬─────────────────────┬───────────────────────────────┐
+│ trade_id │ quantity │     changed_at      │            answer             │
+│ varchar  │  int64   │      timestamp      │            varchar            │
+├──────────┼──────────┼─────────────────────┼───────────────────────────────┤
+│ T-1303   │      900 │ 2027-01-04 11:59:09 │ everything.csv                │
+│ T-1303   │       90 │ 2027-01-05 11:12:30 │ after_2027-01-04_13-13-26.csv │
+│ T-1303   │       90 │ 2027-01-05 11:12:30 │ everything.csv                │
+│ T-1324   │     6800 │ 2027-01-06 13:17:44 │ after_2027-01-05_14-59-05.csv │
+│ T-1324   │    68000 │ 2027-01-06 13:17:44 │ everything.csv                │
+└──────────┴──────────┴─────────────────────┴───────────────────────────────┘
+
+==== Your own piece ====
+
+$ python yours.py sample/first_try.sql
+first_try.sql: NOT YET. 2 missed.
+V-102 came on Monday at 12:55, and was written down on Tuesday at 08:50. Your question never saw it.
+
+$ python yours.py sample/new_visits.sql
+new_visits.sql: five evenings, 25 visits, and none is missed. 43 rows came for them
+
+==== Break it on purpose ====
+
+(1. Half a list)
+
+$ head -n 100 raw/office_numbers/2027-01-08/1/numbers.csv > numbers.csv
+
+$ python land.py keep office_numbers 2027-01-08 numbers.csv
+kept raw/office_numbers/2027-01-08/2/numbers.csv
+
+$ python play.py
+REFUSED: raw/office_numbers/2027-01-08/2/numbers.csv would take out 243 trades. Look at it first
+
+$ duckdb trades.duckdb -c "SELECT count(*) AS trades FROM trades"
+┌────────┐
+│ trades │
+│ int64  │
+├────────┤
+│    342 │
+└────────┘
+
+$ echo "raw/office_numbers/2027-01-08/2/numbers.csv  half a list, the line broke" >> set_aside.txt
+
+$ python play.py
+trades.duckdb: 342 trades, 124,234,232.30 naira
+
+(2. Somebody counts, although nobody looked back)
+
+$ mv raw good_week
+
+$ cp -r first_week raw
+
+$ python office.py until "2027-01-08 17:00"
+Friday 08 January, 17:00. The office has 342 trades
+
+$ python take_in.py numbers
+ 342 rows,  2,403 bytes  raw/office_numbers/2027-01-08/1/numbers.csv
+
+$ python play.py
+REFUSED: the office has T-1318, T-1329, and no answer has brought them. Ask for everything
+
+(3. Somebody tidies up)
+
+$ rm -f raw/office_trades/2027-01-06/1/after_*.csv
+
+$ python play.py
+REFUSED: IO Error: No files found that match the pattern "raw/office_trades/2027-01-06/1/after_2027-01-05_16-59-05.csv"
+
+$ python land.py check
+GONE: raw/office_trades/2027-01-06/1/after_2027-01-05_16-59-05.csv
+
+==== Second reading A. A file in the folder ====
+
+$ ls inbox
+trades_2027-01-06.csv
+trades_2027-01-06.csv.done
+trades_2027-01-07.csv
+
+$ python collect.py
+trades_2027-01-06.csv: kept in raw/small_firm/2027-01-06/1/trades_2027-01-06.csv
+trades_2027-01-07.csv: not finished yet
+
+$ cp later/* inbox/
+
+$ python collect.py
+trades_2027-01-06.csv: we have it in raw/small_firm/2027-01-06/1/trades_2027-01-06.csv
+trades_2027-01-07.csv: kept in raw/small_firm/2027-01-07/1/trades_2027-01-07.csv
+
+$ python collect.py
+trades_2027-01-06.csv: we have it in raw/small_firm/2027-01-06/1/trades_2027-01-06.csv
+trades_2027-01-07.csv: we have it in raw/small_firm/2027-01-07/1/trades_2027-01-07.csv
+
+==== Second reading B. An answer in pages ====
+
+$ python office.py until "2027-01-07 14:31"
+Thursday 07 January, 14:31. The office has 331 trades
+
+SELECT trade_id, symbol, quantity FROM trades
+WHERE trade_date >= '2027-01-04' ORDER BY trade_id LIMIT 6 OFFSET 6;
+┌──────────┬────────────┬──────────┐
+│ trade_id │   symbol   │ quantity │
+│ varchar  │  varchar   │  int32   │
+├──────────┼────────────┼──────────┤
+│ T-1308   │ GREENAGRO  │    15300 │
+│ T-1309   │ GREENAGRO  │    65000 │
+│ T-1310   │ GREENAGRO  │    57900 │
+│ T-1311   │ DELTAFOODS │     9500 │
+│ T-1312   │ CHIBANK    │     1200 │
+│ T-1313   │ BETAOIL    │      600 │
+└──────────┴────────────┴──────────┘
+
+$ python office.py until "2027-01-07 14:32"
+Thursday 07 January, 14:32. The office has 330 trades
+
+SELECT trade_id, symbol, quantity FROM trades
+WHERE trade_date >= '2027-01-04' ORDER BY trade_id LIMIT 6 OFFSET 12;
+┌──────────┬────────────┬──────────┐
+│ trade_id │   symbol   │ quantity │
+│ varchar  │  varchar   │  int32   │
+├──────────┼────────────┼──────────┤
+│ T-1315   │ GREENAGRO  │   465800 │
+│ T-1316   │ BETAOIL    │     5500 │
+│ T-1317   │ BETAOIL    │     4800 │
+│ T-1318   │ BETAOIL    │     3800 │
+│ T-1319   │ GREENAGRO  │    17600 │
+│ T-1320   │ DELTAFOODS │    32700 │
+└──────────┴────────────┴──────────┘
+
+SELECT trade_id, symbol, quantity FROM trades
+WHERE trade_id > 'T-1313' ORDER BY trade_id LIMIT 6;
+┌──────────┬───────────┬──────────┐
+│ trade_id │  symbol   │ quantity │
+│ varchar  │  varchar  │  int32   │
+├──────────┼───────────┼──────────┤
+│ T-1314   │ BETAOIL   │    24400 │
+│ T-1315   │ GREENAGRO │   465800 │
+│ T-1316   │ BETAOIL   │     5500 │
+│ T-1317   │ BETAOIL   │     4800 │
+│ T-1318   │ BETAOIL   │     3800 │
+│ T-1319   │ GREENAGRO │    17600 │
+└──────────┴───────────┴──────────┘
+

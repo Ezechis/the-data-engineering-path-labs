@@ -1,0 +1,54 @@
+version: 2
+
+sources:
+  - name: store
+    schema: main
+    description: What others have given us. Nobody changes it here.
+    tables:
+      - name: answers
+        description: Every row that the office has sent, as it came, with the evening on which it was asked.
+      - name: branches
+      - name: securities
+
+models:
+  - name: newest_trades
+    description: One row for each trade, the newest that the office has said.
+    columns:
+      - name: trade_id
+        data_tests: [unique, not_null]
+      - name: branch_code
+        description: The branch that took the order. It is blank if the order came by the app.
+        data_tests:
+          - relationships:
+              name: every_branch_is_known
+              arguments: {to: "source('store', 'branches')", field: branch_code}
+
+  - name: sales_lines
+    description: One row for each trade, with its naira, and words for codes.
+    columns:
+      - name: trade_id
+        data_tests: [unique, not_null]
+      - name: naira
+        data_tests: [not_null]
+
+  - name: sales_page
+    description: One row for each day. The head of sales reads it at eight.
+    columns:
+      - name: day
+        data_tests: [unique, not_null]
+      - name: trades
+        data_tests:
+          - adds_up:
+              name: trades_add_up
+              arguments: {to: "SELECT count(*) AS total FROM {{ ref('newest_trades') }}"}
+      - name: naira
+        data_tests:
+          - adds_up:
+              name: naira_adds_up
+              arguments: {to: "SELECT sum(quantity * price_ngn) AS total FROM {{ ref('newest_trades') }}"}
+
+  - name: app_page
+    description: One row for each day, and how many trades came by the app.
+    columns:
+      - name: day
+        data_tests: [unique, not_null]

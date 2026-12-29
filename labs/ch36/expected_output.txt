@@ -1,0 +1,583 @@
+==== 36.1 One day behind ====
+
+$ bash begin.sh
+Friday 15 January: 389 rows of the office are new in the store
+newest_trades  389 rows
+sales_lines    389 rows
+sales_page     162 rows
+app_page       162 rows
+
+$ cat list.txt
+app_page
+newest_trades
+sales_lines
+sales_page
+
+$ python evening.py 2027-01-18
+Monday 18 January: 13 rows of the office are new in the store
+
+$ python make.py
+app_page       162 rows
+newest_trades  399 rows
+sales_lines    399 rows
+sales_page     163 rows
+
+$ duckdb store.duckdb < last_days.sql
+┌────────────┬────────────┬─────────┬────────┐
+│    page    │    day     │ weekday │ trades │
+│  varchar   │    date    │ varchar │ int64  │
+├────────────┼────────────┼─────────┼────────┤
+│ sales_page │ 2027-01-18 │ Monday  │     10 │
+│ app_page   │ 2027-01-15 │ Friday  │     10 │
+└────────────┴────────────┴─────────┴────────┘
+
+$ python make.py
+app_page       163 rows
+newest_trades  399 rows
+sales_lines    399 rows
+sales_page     163 rows
+
+$ duckdb store.duckdb < last_days.sql
+┌────────────┬────────────┬─────────┬────────┐
+│    page    │    day     │ weekday │ trades │
+│  varchar   │    date    │ varchar │ int64  │
+├────────────┼────────────┼─────────┼────────┤
+│ sales_page │ 2027-01-18 │ Monday  │     10 │
+│ app_page   │ 2027-01-18 │ Monday  │     10 │
+└────────────┴────────────┴─────────┴────────┘
+
+$ python evening.py 2027-01-19
+Tuesday 19 January: 14 rows of the office are new in the store
+
+$ python make.py
+app_page       163 rows
+newest_trades  408 rows
+sales_lines    408 rows
+sales_page     164 rows
+
+$ duckdb store.duckdb < last_days.sql
+┌────────────┬────────────┬─────────┬────────┐
+│    page    │    day     │ weekday │ trades │
+│  varchar   │    date    │ varchar │ int64  │
+├────────────┼────────────┼─────────┼────────┤
+│ sales_page │ 2027-01-19 │ Tuesday │      9 │
+│ app_page   │ 2027-01-18 │ Monday  │     10 │
+└────────────┴────────────┴─────────┴────────┘
+
+==== 36.3 Let each table say what it needs ====
+
+$ command diff tables/app_page.sql models/app_page.sql
+5c5
+< FROM sales_lines
+---
+> FROM {{ ref('sales_lines') }}
+
+$ python graph.py needs
+app_page      needs sales_lines
+newest_trades needs nothing of ours
+sales_lines   needs newest_trades
+sales_page    needs sales_lines
+
+$ python graph.py order
+newest_trades
+sales_lines
+app_page
+sales_page
+
+$ python evening.py 2027-01-20
+Wednesday 20 January: 14 rows of the office are new in the store
+
+$ python graph.py make
+newest_trades  419 rows
+sales_lines    419 rows
+app_page       165 rows
+sales_page     165 rows
+
+$ duckdb store.duckdb < last_days.sql
+┌────────────┬────────────┬───────────┬────────┐
+│    page    │    day     │  weekday  │ trades │
+│  varchar   │    date    │  varchar  │ int64  │
+├────────────┼────────────┼───────────┼────────┤
+│ sales_page │ 2027-01-20 │ Wednesday │     11 │
+│ app_page   │ 2027-01-20 │ Wednesday │     11 │
+└────────────┴────────────┴───────────┴────────┘
+
+$ python evening.py 2027-01-15 --in empty.duckdb
+Friday 15 January: 389 rows of the office are new in the store
+
+$ python make.py --in empty.duckdb
+app_page: Catalog Error: Table with name sales_lines does not exist!
+
+$ python graph.py make --in empty.duckdb
+newest_trades  389 rows
+sales_lines    389 rows
+app_page       162 rows
+sales_page     162 rows
+
+==== 36.4 What hangs on what ====
+
+$ python graph.py above app_page
+newest_trades
+sales_lines
+
+$ python graph.py below newest_trades
+sales_lines
+app_page
+sales_page
+
+$ python graph.py order --models circle
+REFUSED: a circle. app_page needs sales_lines, which needs app_page
+
+==== 36.5 The same files, and a program that many people use ====
+
+$ dbt run
+Running with dbt=1.12.8
+Registered adapter: duckdb=1.12.0
+Found 4 models, 11 data tests, 3 sources, 530 macros
+Concurrency: 1 threads (target='lab')
+1 of 4 OK created sql view model main.newest_trades ............ [OK]
+2 of 4 OK created sql table model main.sales_lines ............. [OK 419]
+3 of 4 OK created sql table model main.app_page ................ [OK 165]
+4 of 4 OK created sql table model main.sales_page .............. [OK 165]
+Finished running 3 table models, 1 view model in … seconds.
+Completed successfully
+Done. PASS=4 WARN=0 ERROR=0 SKIP=0 NO-OP=0 REUSED=0 TOTAL=4
+
+$ cat target/compiled/brokerage/models/app_page.sql
+-- One row for each day: how many of its trades came by the app? This is Chiamaka's page.
+SELECT day,
+       count(*) AS trades,
+       count(*) FILTER (branch = 'The app') AS by_app
+FROM "store"."main"."sales_lines"
+GROUP BY day
+$ dbt ls --resource-type model --select newest_trades+
+brokerage.app_page
+brokerage.newest_trades
+brokerage.sales_lines
+brokerage.sales_page
+
+==== 36.6 Is each table what it says? ====
+
+$ dbt build
+1 of 15 OK created sql view model main.newest_trades ........... [OK]
+2 of 15 PASS every_branch_is_known ............................. [PASS]
+3 of 15 PASS not_null_newest_trades_trade_id ................... [PASS]
+4 of 15 PASS unique_newest_trades_trade_id ..................... [PASS]
+5 of 15 OK created sql table model main.sales_lines ............ [OK 419]
+6 of 15 PASS not_null_sales_lines_naira ........................ [PASS]
+7 of 15 PASS not_null_sales_lines_trade_id ..................... [PASS]
+8 of 15 PASS unique_sales_lines_trade_id ....................... [PASS]
+9 of 15 OK created sql table model main.app_page ............... [OK 165]
+10 of 15 OK created sql table model main.sales_page ............ [OK 165]
+11 of 15 PASS not_null_app_page_day ............................ [PASS]
+12 of 15 PASS unique_app_page_day .............................. [PASS]
+13 of 15 PASS not_null_sales_page_day .......................... [PASS]
+14 of 15 PASS nothing_is_lost .................................. [PASS]
+15 of 15 PASS unique_sales_page_day ............................ [PASS]
+Completed successfully
+Done. PASS=15 WARN=0 ERROR=0 SKIP=0 NO-OP=0 REUSED=0 TOTAL=15
+
+$ python evening.py 2027-01-21
+Thursday 21 January: 10 rows of the office are new in the store
+
+$ duckdb store.duckdb -c "INSERT INTO branches VALUES ('KAN', 'Kano, new office')"
+
+$ dbt build
+1 of 15 OK created sql view model main.newest_trades ........... [OK]
+2 of 15 PASS every_branch_is_known ............................. [PASS]
+3 of 15 PASS not_null_newest_trades_trade_id ................... [PASS]
+4 of 15 PASS unique_newest_trades_trade_id ..................... [PASS]
+5 of 15 OK created sql table model main.sales_lines ............ [OK 501]
+6 of 15 PASS not_null_sales_lines_naira ........................ [PASS]
+7 of 15 PASS not_null_sales_lines_trade_id ..................... [PASS]
+8 of 15 FAIL 74 unique_sales_lines_trade_id .................... [FAIL 74]
+9 of 15 SKIP relation main.app_page ............................ [SKIP]
+10 of 15 SKIP relation main.sales_page ......................... [SKIP]
+11 of 15 SKIP test not_null_app_page_day ....................... [SKIP]
+12 of 15 SKIP test unique_app_page_day ......................... [SKIP]
+13 of 15 SKIP test not_null_sales_page_day ..................... [SKIP]
+14 of 15 SKIP test nothing_is_lost ............................. [SKIP]
+15 of 15 SKIP test unique_sales_page_day ....................... [SKIP]
+Completed with 1 error, 0 partial successes, and 0 warnings:
+[ERROR]: in test unique_sales_lines_trade_id (models/about.yml)
+  Got 74 results, configured to fail if != 0
+  compiled code at target/compiled/brokerage/models/about.yml/unique_sales_lines_trade_id.sql
+Done. PASS=7 WARN=0 ERROR=1 SKIP=7 NO-OP=0 REUSED=0 TOTAL=15
+
+SELECT count(*) AS rows, count(DISTINCT trade_id) AS trades FROM sales_lines;
+┌───────┬────────┐
+│ rows  │ trades │
+│ int64 │ int64  │
+├───────┼────────┤
+│   501 │    427 │
+└───────┴────────┘
+
+$ duckdb store.duckdb < last_days.sql
+┌────────────┬────────────┬───────────┬────────┐
+│    page    │    day     │  weekday  │ trades │
+│  varchar   │    date    │  varchar  │ int64  │
+├────────────┼────────────┼───────────┼────────┤
+│ sales_page │ 2027-01-20 │ Wednesday │     11 │
+│ app_page   │ 2027-01-20 │ Wednesday │     11 │
+└────────────┴────────────┴───────────┴────────┘
+
+$ duckdb store.duckdb -c "DELETE FROM branches WHERE branch = 'Kano, new office'"
+
+$ dbt build
+1 of 15 OK created sql view model main.newest_trades ........... [OK]
+2 of 15 PASS every_branch_is_known ............................. [PASS]
+3 of 15 PASS not_null_newest_trades_trade_id ................... [PASS]
+4 of 15 PASS unique_newest_trades_trade_id ..................... [PASS]
+5 of 15 OK created sql table model main.sales_lines ............ [OK 427]
+6 of 15 PASS not_null_sales_lines_naira ........................ [PASS]
+7 of 15 PASS not_null_sales_lines_trade_id ..................... [PASS]
+8 of 15 PASS unique_sales_lines_trade_id ....................... [PASS]
+9 of 15 OK created sql table model main.app_page ............... [OK 166]
+10 of 15 OK created sql table model main.sales_page ............ [OK 166]
+11 of 15 PASS not_null_app_page_day ............................ [PASS]
+12 of 15 PASS unique_app_page_day .............................. [PASS]
+13 of 15 PASS not_null_sales_page_day .......................... [PASS]
+14 of 15 PASS nothing_is_lost .................................. [PASS]
+15 of 15 PASS unique_sales_page_day ............................ [PASS]
+Completed successfully
+Done. PASS=15 WARN=0 ERROR=0 SKIP=0 NO-OP=0 REUSED=0 TOTAL=15
+
+$ duckdb store.duckdb < last_days.sql
+┌────────────┬────────────┬──────────┬────────┐
+│    page    │    day     │ weekday  │ trades │
+│  varchar   │    date    │ varchar  │ int64  │
+├────────────┼────────────┼──────────┼────────┤
+│ sales_page │ 2027-01-21 │ Thursday │      8 │
+│ app_page   │ 2027-01-21 │ Thursday │      8 │
+└────────────┴────────────┴──────────┴────────┘
+
+==== 36.7 How a table is kept ====
+
+$ cp later/sales_lines.sql models/
+
+$ cp store.duckdb thursday.duckdb
+
+$ python evening.py 2027-01-22
+Friday 22 January: 11 rows of the office are new in the store
+
+$ dbt run
+1 of 4 OK created sql view model main.newest_trades ............ [OK]
+2 of 4 OK created sql incremental model main.sales_lines ....... [OK 9]
+3 of 4 OK created sql table model main.app_page ................ [OK 167]
+4 of 4 OK created sql table model main.sales_page .............. [OK 167]
+Completed successfully
+Done. PASS=4 WARN=0 ERROR=0 SKIP=0 NO-OP=0 REUSED=0 TOTAL=4
+
+$ dbt run
+1 of 4 OK created sql view model main.newest_trades ............ [OK]
+2 of 4 OK created sql incremental model main.sales_lines ....... [OK 0]
+3 of 4 OK created sql table model main.app_page ................ [OK 167]
+4 of 4 OK created sql table model main.sales_page .............. [OK 167]
+Completed successfully
+Done. PASS=4 WARN=0 ERROR=0 SKIP=0 NO-OP=0 REUSED=0 TOTAL=4
+
+==== 36.8 Words beside the table ====
+
+SELECT table_name, comment FROM duckdb_tables() WHERE comment IS NOT NULL
+UNION ALL
+SELECT view_name, comment FROM duckdb_views() WHERE comment IS NOT NULL
+ORDER BY table_name;
+┌───────────────┬──────────────────────────────────────────────────────────────┐
+│  table_name   │                           comment                            │
+│    varchar    │                           varchar                            │
+├───────────────┼──────────────────────────────────────────────────────────────┤
+│ app_page      │ One row for each day, and how many trades came by the app.   │
+│ newest_trades │ One row for each trade, the newest that the office has said. │
+│ sales_lines   │ One row for each trade, with its naira, and words for codes. │
+│ sales_page    │ One row for each day. The head of sales reads it at eight.   │
+└───────────────┴──────────────────────────────────────────────────────────────┘
+
+==== 36.10 Proving it ====
+
+$ cp store.duckdb by_night.duckdb
+
+$ dbt run --full-refresh
+1 of 4 OK created sql view model main.newest_trades ............ [OK]
+2 of 4 OK created sql incremental model main.sales_lines ....... [OK 436]
+3 of 4 OK created sql table model main.app_page ................ [OK 167]
+4 of 4 OK created sql table model main.sales_page .............. [OK 167]
+Completed successfully
+Done. PASS=4 WARN=0 ERROR=0 SKIP=0 NO-OP=0 REUSED=0 TOTAL=4
+
+$ duckdb < same.sql
+┌─────────────┬───────┬───────────────┬───────────┐
+│    table    │ rows  │ only_by_night │ only_anew │
+│   varchar   │ int64 │     int64     │   int64   │
+├─────────────┼───────┼───────────────┼───────────┤
+│ sales_lines │   436 │             0 │         0 │
+│ sales_page  │   167 │             0 │         0 │
+│ app_page    │   167 │             0 │         0 │
+└─────────────┴───────┴───────────────┴───────────┘
+
+$ python -m pytest -q
+........                                                                 [100%]
+8 passed
+
+==== Your own piece ====
+
+$ python yours.py sample/first_try.sql
+first_try.sql: NOT YET. It reads sales_lines by its name, so nobody can see that it needs it. Write {{ ref('sales_lines') }}
+
+$ python yours.py sample/month_page.sql
+month_page.sql: it needs sales_lines, it comes at its place on both evenings, and no trade is lost
+
+==== Break it on purpose ====
+
+(1. A name where a ref should be)
+
+$ cp thursday.duckdb store.duckdb
+
+$ cp models/app_page.sql good_app_page.sql
+
+$ cp tables/app_page.sql models/
+
+$ python evening.py 2027-01-22
+Friday 22 January: 11 rows of the office are new in the store
+
+$ dbt run
+1 of 4 OK created sql table model main.app_page ................ [OK 166]
+2 of 4 OK created sql view model main.newest_trades ............ [OK]
+3 of 4 OK created sql incremental model main.sales_lines ....... [OK 9]
+4 of 4 OK created sql table model main.sales_page .............. [OK 167]
+Completed successfully
+Done. PASS=4 WARN=0 ERROR=0 SKIP=0 NO-OP=0 REUSED=0 TOTAL=4
+
+$ duckdb store.duckdb < last_days.sql
+┌────────────┬────────────┬──────────┬────────┐
+│    page    │    day     │ weekday  │ trades │
+│  varchar   │    date    │ varchar  │ int64  │
+├────────────┼────────────┼──────────┼────────┤
+│ sales_page │ 2027-01-22 │ Friday   │      9 │
+│ app_page   │ 2027-01-21 │ Thursday │      8 │
+└────────────┴────────────┴──────────┴────────┘
+
+$ duckdb store.duckdb < answers.sql
+┌──────────┬────────────┬────────────┐
+│   page   │  last_day  │ last_trade │
+│ varchar  │    date    │    date    │
+├──────────┼────────────┼────────────┤
+│ app_page │ 2027-01-21 │ 2027-01-22 │
+└──────────┴────────────┴────────────┘
+
+$ mv good_app_page.sql models/app_page.sql
+
+$ dbt run
+1 of 4 OK created sql view model main.newest_trades ............ [OK]
+2 of 4 OK created sql incremental model main.sales_lines ....... [OK 0]
+3 of 4 OK created sql table model main.app_page ................ [OK 167]
+4 of 4 OK created sql table model main.sales_page .............. [OK 167]
+Completed successfully
+Done. PASS=4 WARN=0 ERROR=0 SKIP=0 NO-OP=0 REUSED=0 TOTAL=4
+
+$ duckdb store.duckdb < answers.sql
+┌─────────┬──────────┬────────────┐
+│  page   │ last_day │ last_trade │
+│ varchar │   date   │    date    │
+└─────────┴──────────┴────────────┘
+              0 rows             
+
+(2. A new rule for old rows)
+
+$ sed -i 's/Not known/Not told/' models/sales_lines.sql
+
+$ dbt run
+1 of 4 OK created sql view model main.newest_trades ............ [OK]
+2 of 4 OK created sql incremental model main.sales_lines ....... [OK 0]
+3 of 4 OK created sql table model main.app_page ................ [OK 167]
+4 of 4 OK created sql table model main.sales_page .............. [OK 167]
+Completed successfully
+Done. PASS=4 WARN=0 ERROR=0 SKIP=0 NO-OP=0 REUSED=0 TOTAL=4
+
+SELECT sector, count(*) AS trades
+FROM sales_lines
+WHERE sector LIKE 'No%'
+GROUP BY sector;
+┌───────────┬────────┐
+│  sector   │ trades │
+│  varchar  │ int64  │
+├───────────┼────────┤
+│ Not known │     88 │
+└───────────┴────────┘
+
+$ dbt run --full-refresh
+1 of 4 OK created sql view model main.newest_trades ............ [OK]
+2 of 4 OK created sql incremental model main.sales_lines ....... [OK 436]
+3 of 4 OK created sql table model main.app_page ................ [OK 167]
+4 of 4 OK created sql table model main.sales_page .............. [OK 167]
+Completed successfully
+Done. PASS=4 WARN=0 ERROR=0 SKIP=0 NO-OP=0 REUSED=0 TOTAL=4
+
+SELECT sector, count(*) AS trades
+FROM sales_lines
+WHERE sector LIKE 'No%'
+GROUP BY sector;
+┌──────────┬────────┐
+│  sector  │ trades │
+│ varchar  │ int64  │
+├──────────┼────────┤
+│ Not told │     88 │
+└──────────┴────────┘
+
+$ sed -i 's/Not told/Not known/' models/sales_lines.sql
+
+(3. A check that goes on failing)
+
+$ cp thursday.duckdb store.duckdb
+
+$ python evening.py 2027-01-22
+Friday 22 January: 11 rows of the office are new in the store
+
+$ duckdb store.duckdb -c "INSERT INTO branches VALUES ('KAN', 'Kano, new office')"
+
+$ dbt build
+1 of 15 OK created sql view model main.newest_trades ........... [OK]
+2 of 15 PASS every_branch_is_known ............................. [PASS]
+3 of 15 PASS not_null_newest_trades_trade_id ................... [PASS]
+4 of 15 PASS unique_newest_trades_trade_id ..................... [PASS]
+5 of 15 OK created sql incremental model main.sales_lines ...... [OK 11]
+6 of 15 PASS not_null_sales_lines_naira ........................ [PASS]
+7 of 15 PASS not_null_sales_lines_trade_id ..................... [PASS]
+8 of 15 FAIL 2 unique_sales_lines_trade_id ..................... [FAIL 2]
+9 of 15 SKIP relation main.app_page ............................ [SKIP]
+10 of 15 SKIP relation main.sales_page ......................... [SKIP]
+11 of 15 SKIP test not_null_app_page_day ....................... [SKIP]
+12 of 15 SKIP test unique_app_page_day ......................... [SKIP]
+13 of 15 SKIP test not_null_sales_page_day ..................... [SKIP]
+14 of 15 SKIP test nothing_is_lost ............................. [SKIP]
+15 of 15 SKIP test unique_sales_page_day ....................... [SKIP]
+Completed with 1 error, 0 partial successes, and 0 warnings:
+[ERROR]: in test unique_sales_lines_trade_id (models/about.yml)
+  Got 2 results, configured to fail if != 0
+  compiled code at target/compiled/brokerage/models/about.yml/unique_sales_lines_trade_id.sql
+Done. PASS=7 WARN=0 ERROR=1 SKIP=7 NO-OP=0 REUSED=0 TOTAL=15
+
+$ duckdb store.duckdb -c "DELETE FROM branches WHERE branch = 'Kano, new office'"
+
+$ dbt build
+1 of 15 OK created sql view model main.newest_trades ........... [OK]
+2 of 15 PASS every_branch_is_known ............................. [PASS]
+3 of 15 PASS not_null_newest_trades_trade_id ................... [PASS]
+4 of 15 PASS unique_newest_trades_trade_id ..................... [PASS]
+5 of 15 OK created sql incremental model main.sales_lines ...... [OK 0]
+6 of 15 PASS not_null_sales_lines_naira ........................ [PASS]
+7 of 15 PASS not_null_sales_lines_trade_id ..................... [PASS]
+8 of 15 FAIL 2 unique_sales_lines_trade_id ..................... [FAIL 2]
+9 of 15 SKIP relation main.app_page ............................ [SKIP]
+10 of 15 SKIP relation main.sales_page ......................... [SKIP]
+11 of 15 SKIP test not_null_app_page_day ....................... [SKIP]
+12 of 15 SKIP test unique_app_page_day ......................... [SKIP]
+13 of 15 SKIP test not_null_sales_page_day ..................... [SKIP]
+14 of 15 SKIP test nothing_is_lost ............................. [SKIP]
+15 of 15 SKIP test unique_sales_page_day ....................... [SKIP]
+Completed with 1 error, 0 partial successes, and 0 warnings:
+[ERROR]: in test unique_sales_lines_trade_id (models/about.yml)
+  Got 2 results, configured to fail if != 0
+  compiled code at target/compiled/brokerage/models/about.yml/unique_sales_lines_trade_id.sql
+Done. PASS=7 WARN=0 ERROR=1 SKIP=7 NO-OP=0 REUSED=0 TOTAL=15
+
+$ dbt build --full-refresh
+1 of 15 OK created sql view model main.newest_trades ........... [OK]
+2 of 15 PASS every_branch_is_known ............................. [PASS]
+3 of 15 PASS not_null_newest_trades_trade_id ................... [PASS]
+4 of 15 PASS unique_newest_trades_trade_id ..................... [PASS]
+5 of 15 OK created sql incremental model main.sales_lines ...... [OK 436]
+6 of 15 PASS not_null_sales_lines_naira ........................ [PASS]
+7 of 15 PASS not_null_sales_lines_trade_id ..................... [PASS]
+8 of 15 PASS unique_sales_lines_trade_id ....................... [PASS]
+9 of 15 OK created sql table model main.app_page ............... [OK 167]
+10 of 15 OK created sql table model main.sales_page ............ [OK 167]
+11 of 15 PASS not_null_app_page_day ............................ [PASS]
+12 of 15 PASS unique_app_page_day .............................. [PASS]
+13 of 15 PASS not_null_sales_page_day .......................... [PASS]
+14 of 15 PASS nothing_is_lost .................................. [PASS]
+15 of 15 PASS unique_sales_page_day ............................ [PASS]
+Completed successfully
+Done. PASS=15 WARN=0 ERROR=0 SKIP=0 NO-OP=0 REUSED=0 TOTAL=15
+
+==== Second reading A. A photograph every evening ====
+
+$ mkdir -p snapshots && cp later/clients_seen.yml snapshots/
+
+$ duckdb -cmd "SET VARIABLE evening = '2027-01-18'" store.duckdb < clients.sql
+
+$ dbt snapshot
+1 of 1 OK snapshotted main.clients_seen ........................ [OK 3]
+Completed successfully
+Done. PASS=1 WARN=0 ERROR=0 SKIP=0 NO-OP=0 REUSED=0 TOTAL=1
+
+$ duckdb -cmd "SET VARIABLE evening = '2027-01-19'" store.duckdb < clients.sql
+
+$ dbt snapshot
+1 of 1 OK snapshotted main.clients_seen ........................ [OK 1]
+Completed successfully
+Done. PASS=1 WARN=0 ERROR=0 SKIP=0 NO-OP=0 REUSED=0 TOTAL=1
+
+$ duckdb -cmd "SET VARIABLE evening = '2027-01-20'" store.duckdb < clients.sql
+
+$ dbt snapshot
+1 of 1 OK snapshotted main.clients_seen ........................ [OK 1]
+Completed successfully
+Done. PASS=1 WARN=0 ERROR=0 SKIP=0 NO-OP=0 REUSED=0 TOTAL=1
+
+SELECT risk_profile, dbt_valid_from::DATE AS from_day, dbt_valid_to::DATE AS until_day
+FROM clients_seen
+WHERE client_no = '0031544'
+ORDER BY dbt_valid_from;
+┌──────────────┬────────────┬────────────┐
+│ risk_profile │  from_day  │ until_day  │
+│   varchar    │    date    │    date    │
+├──────────────┼────────────┼────────────┤
+│ 2            │ 2027-01-18 │ 2027-01-19 │
+│ 1            │ 2027-01-19 │ NULL       │
+└──────────────┴────────────┴────────────┘
+
+SELECT risk_profile, holds_from, entered_at
+FROM read_csv('data/slips.csv', types = {'client_no': 'VARCHAR'})
+WHERE client_no = '0031544'
+ORDER BY holds_from;
+┌──────────────┬────────────┬─────────────────────┐
+│ risk_profile │ holds_from │     entered_at      │
+│    int64     │    date    │      timestamp      │
+├──────────────┼────────────┼─────────────────────┤
+│            2 │ 2023-05-02 │ 2023-05-02 10:15:00 │
+│            3 │ 2027-01-11 │ 2027-01-19 09:40:00 │
+│            1 │ 2027-01-19 │ 2027-01-19 14:05:00 │
+└──────────────┴────────────┴─────────────────────┘
+
+SELECT 'the snapshot' AS who, any_value(risk_profile)::VARCHAR AS risk_profile
+FROM clients_seen
+WHERE client_no = '0031544' AND DATE '2027-01-14' >= dbt_valid_from AND DATE '2027-01-14' < coalesce(dbt_valid_to, DATE '9999-12-31')
+UNION ALL
+SELECT 'the slips', max_by(risk_profile, holds_from)::VARCHAR
+FROM read_csv('data/slips.csv', types = {'client_no': 'VARCHAR'})
+WHERE client_no = '0031544' AND holds_from <= DATE '2027-01-14';
+┌──────────────┬──────────────┐
+│     who      │ risk_profile │
+│   varchar    │   varchar    │
+├──────────────┼──────────────┤
+│ the snapshot │ NULL         │
+│ the slips    │ 3            │
+└──────────────┴──────────────┘
+
+==== Second reading B. One rule for many tables ====
+
+$ mkdir -p macros && cp later/adds_up.sql macros/ && cp later/about.yml models/
+
+$ dbt test --select naira_adds_up trades_add_up
+1 of 2 PASS naira_adds_up ...................................... [PASS]
+2 of 2 PASS trades_add_up ...................................... [PASS]
+Completed successfully
+Done. PASS=2 WARN=0 ERROR=0 SKIP=0 NO-OP=0 REUSED=0 TOTAL=2
+
+$ cat target/compiled/brokerage/models/about.yml/naira_adds_up.sql
+
+SELECT ours.total AS ours, theirs.total AS theirs
+FROM (SELECT sum(naira) AS total FROM "store"."main"."sales_page") AS ours,
+     (SELECT sum(quantity * price_ngn) AS total FROM "store"."main"."newest_trades") AS theirs
+WHERE ours.total IS DISTINCT FROM theirs.total
+

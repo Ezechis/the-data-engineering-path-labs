@@ -1,0 +1,15 @@
+{
+  "what": "The trades in the office's own system. One line is one trade as it stood when we asked",
+  "agreed": "with the back office, on 4 January 2027. A form is thrown away after 60 minutes",
+  "columns": {
+    "trade_id": {"type": "VARCHAR", "looks_like": "T-[0-9]{4}"},
+    "trade_date": {"type": "DATE"},
+    "client_no": {"type": "VARCHAR", "looks_like": "[0-9]{7}"},
+    "symbol": {"type": "VARCHAR", "looks_like": "[A-Z]{3,12}"},
+    "side": {"type": "VARCHAR", "looks_like": "BUY|SELL"},
+    "quantity": {"type": "INTEGER"},
+    "price_ngn": {"type": "DECIMAL(10,2)"},
+    "branch_code": {"type": "VARCHAR", "looks_like": "[A-Z]{3}", "may_be_blank": true},
+    "changed_at": {"type": "TIMESTAMP"}
+  }
+}

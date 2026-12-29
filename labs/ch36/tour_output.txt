@@ -1,0 +1,145 @@
+==== Lab 36, Part C. Each table says what it needs ====
+
+$ LAB=~/the-data-engineering-path-labs/labs/ch36
+
+$ cd ~/naija-markets
+
+$ source .venv/bin/activate
+
+(.venv) $ git switch -c tables-as-code
+Switched to a new branch 'tables-as-code'
+
+(.venv) $ cp $LAB/project/requirements-dev.txt .
+
+(.venv) $ python -m pip install -q -r requirements-dev.txt
+
+(.venv) $ cp work/markets.duckdb work/before.duckdb
+
+(.venv) $ git rm -q -r star src/materialize.py tests/test_star.py
+
+(.venv) $ cp -r $LAB/project/{models,macros} .
+
+(.venv) $ cp $LAB/project/{dbt_project,profiles}.yml .
+
+(.venv) $ cp $LAB/project/{night,make_db}.sh .
+
+(.venv) $ cp $LAB/project/night.py src/
+
+(.venv) $ cp $LAB/project/{tables,which-model,one-night}.md docs/
+
+(.venv) $ cp $LAB/project/README.md .
+
+(.venv) $ cp $LAB/project/{star,test_models,test_night,test_questions,test_design_page}.py tests/
+
+(.venv) $ printf '\n# What dbt writes, and can write again\ntarget/\nlogs/\n' >> .gitignore
+
+(.venv) $ bash make_db.sh | tail -n 1
+made work/markets.duckdb
+
+(.venv) $ python src/same.py work/before.duckdb work/markets.duckdb
+26 tables, and every row is the same
+
+(.venv) $ dbt -q ls --resource-type model --select source:brokerage.branches+
+naija_markets.dim_branch
+naija_markets.fact_trades
+naija_markets.wide_trades
+
+(.venv) $ dbt -q ls --resource-type model --select +fact_holdings
+naija_markets.dim_client
+naija_markets.dim_security
+naija_markets.fact_holdings
+
+(.venv) $ for day in 18 19 20 21; do (cd ~/office && python office.py until "2027-01-$day 17:00") && bash ask_office.sh; bash night.sh 2027-01-$day; done
+Monday 18 January, 17:00. The office has 399 trades
+  15 rows,  1,193 bytes  raw/office_trades/2027-01-18/1/after_2027-01-15_14-17-00.csv
+ 399 rows,  2,802 bytes  raw/office_numbers/2027-01-18/1/numbers.csv
+58 files, all as they came
+after_2027-01-15_14-17-00.csv: as agreed, 15 lines
+numbers.csv: as agreed, 399 lines
+2027-01-18: 2 answers, 10 new trades, 0 changed, 0 gone
+days touched: 2027-01-18
+Tuesday 19 January, 17:00. The office has 408 trades
+  15 rows,  1,180 bytes  raw/office_trades/2027-01-19/1/after_2027-01-18_14-29-32.csv
+ 408 rows,  2,865 bytes  raw/office_numbers/2027-01-19/1/numbers.csv
+60 files, all as they came
+after_2027-01-18_14-29-32.csv: as agreed, 15 lines
+numbers.csv: as agreed, 408 lines
+2027-01-19: 2 answers, 9 new trades, 1 changed, 0 gone
+days touched: 2027-01-18 2027-01-19
+Wednesday 20 January, 17:00. The office has 419 trades
+  18 rows,  1,391 bytes  raw/office_trades/2027-01-20/1/after_2027-01-19_13-59-13.csv
+ 419 rows,  2,942 bytes  raw/office_numbers/2027-01-20/1/numbers.csv
+62 files, all as they came
+after_2027-01-19_13-59-13.csv: as agreed, 18 lines
+numbers.csv: as agreed, 419 lines
+2027-01-20: 2 answers, 11 new trades, 0 changed, 0 gone
+days touched: 2027-01-20
+Thursday 21 January, 17:00. The office has 427 trades
+  12 rows,    957 bytes  raw/office_trades/2027-01-21/1/after_2027-01-20_14-10-13.csv
+ 427 rows,  2,998 bytes  raw/office_numbers/2027-01-21/1/numbers.csv
+64 files, all as they came
+after_2027-01-20_14-10-13.csv: as agreed, 12 lines
+numbers.csv: as agreed, 427 lines
+2027-01-21: 2 answers, 8 new trades, 0 changed, 0 gone
+days touched: 2027-01-21
+
+(.venv) $ (cd ~/office && python office.py until "2027-01-22 17:00") && bash ask_office.sh
+Friday 22 January, 17:00. The office has 436 trades
+  11 rows,    884 bytes  raw/office_trades/2027-01-22/1/after_2027-01-21_14-31-57.csv
+ 436 rows,  3,061 bytes  raw/office_numbers/2027-01-22/1/numbers.csv
+
+(.venv) $ python src/take_in.py everything
+ 436 rows, 32,204 bytes  raw/office_trades/2027-01-22/2/everything.csv
+
+(.venv) $ bash night.sh 2027-01-22
+67 files, all as they came
+after_2027-01-21_14-31-57.csv: as agreed, 11 lines
+numbers.csv: as agreed, 436 lines
+everything.csv: as agreed, 436 lines
+2027-01-22: 3 answers, 9 new trades, 0 changed, 0 gone
+days touched: 2027-01-22
+
+(.venv) $ cp work/markets.duckdb work/by_night.duckdb
+
+(.venv) $ bash make_db.sh | tail -n 1
+made work/markets.duckdb
+
+(.venv) $ python src/same.py work/by_night.duckdb work/markets.duckdb
+26 tables, and every row is the same
+
+(.venv) $ duckdb work/markets.duckdb -c "SELECT day, count(*) AS trades, sum(naira) AS naira FROM fact_trades WHERE day >= '2027-01-18' GROUP BY day ORDER BY day"
+┌────────────┬────────┬───────────────┐
+│    day     │ trades │     naira     │
+│    date    │ int64  │ decimal(38,2) │
+├────────────┼────────┼───────────────┤
+│ 2027-01-18 │     10 │    4898307.80 │
+│ 2027-01-19 │      9 │    1802391.20 │
+│ 2027-01-20 │     11 │    1828625.00 │
+│ 2027-01-21 │      8 │    3266076.00 │
+│ 2027-01-22 │      9 │    2816001.80 │
+└────────────┴────────┴───────────────┘
+
+(.venv) $ duckdb -line work/markets.duckdb -c "SELECT comment FROM duckdb_tables() WHERE table_name = 'fact_holdings'"
+comment = One row for each client, share and end of a month. Never add it up over months.
+
+(.venv) $ python -m pytest -q
+........................................................................ [ 36%]
+........................................................................ [ 72%]
+......................................................                   [100%]
+198 passed in 233.46s (0:03:53)
+
+(.venv) $ git add .gitignore README.md dbt_project.yml profiles.yml models macros src docs tests raw requirements-dev.txt make_db.sh night.sh
+
+(.venv) $ git commit -q -m "Let each table say what it needs, and let dbt find the order"
+
+(.venv) $ git switch main
+Switched to branch 'main'
+
+(.venv) $ git merge -q tables-as-code
+
+(.venv) $ git branch -d tables-as-code
+Deleted branch tables-as-code (was c6dd659).
+
+(.venv) $ git log --oneline -1
+c6dd659 (HEAD -> main) Let each table say what it needs, and let dbt find the order
+
