@@ -1,0 +1,8 @@
+what we look at,weight,plain Python,pandas,Polars,DuckDB,why
+size of the data,1,3,3,3,3,"One month of one branch, a few hundred rows. Everything can hold that"
+what our people know,3,1,3,0,3,"Bola asks in SQL every day, and has used pandas for three years"
+questions we have already,1,0,3,0,1,"Most of the notebooks are in pandas"
+speed,0,0,1,3,2,"Nobody waits for a few hundred rows"
+memory,0,3,0,2,2,"Nor is there anything to fill it with"
+other tools take it,2,1,3,2,2,"Bola draws charts. The library that draws them takes a pandas table as it is"
+how we can test it,1,3,2,2,2,"As in the other table"

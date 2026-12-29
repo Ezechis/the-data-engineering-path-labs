@@ -1,0 +1,11 @@
+# What the two readers of section 37.7 should look at, and how strict they should be.
+[tool.mypy]
+strict = true
+files = ["worth.py"]
+
+[tool.ruff]
+line-length = 130
+
+[tool.ruff.lint]
+# E and F are slips. B is a list of traps that many people have fallen into. I keeps the imports in order.
+select = ["E", "F", "B", "I"]

@@ -1,0 +1,6 @@
+# What Lab 38 needs. It has an environment of its own, because Dagster brings many libraries with it.
+dagster==1.13.35
+dagster-webserver==1.13.35
+pytest==9.1.1
+# The rules of the world's clocks. Windows has none of its own that Python can read.
+tzdata==2026.6

@@ -1,0 +1,11 @@
+# What you need in order to work on the program. This stays on the workbench.
+-r requirements.txt
+pytest==9.1.1
+duckdb==2.0.1
+duckdb-cli==2.0.1
+# It makes the tables in models/, in the order that they need, and checks them.
+dbt-core==1.12.8
+dbt-duckdb==1.12.0
+# Two readers that never get tired. pyproject.toml says what they look at.
+mypy==2.5.0
+ruff==0.17.8

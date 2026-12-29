@@ -1,0 +1,8 @@
+# minute  hour  day  month  weekday   command
+45        17    *    *      1-5       python steps.py prices
+50        17    *    *      1-5       python steps.py holdings
+55        17    *    *      1-5       python steps.py check
+0         18    *    *      1-5       python steps.py values
+15        18    *    *      1-5       python steps.py letters
+30        18    *    *      1-5       python steps.py report
+0         19    *    *      5         python steps.py second_copy

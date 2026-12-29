@@ -1,0 +1,144 @@
+==== Lab 38, Part C. The evening, by itself ====
+
+$ LAB=~/the-data-engineering-path-labs/labs/ch38
+
+$ cd ~/naija-markets
+
+$ source .venv/bin/activate
+
+(.venv) $ git switch -c by-itself
+Switched to a new branch 'by-itself'
+
+(.venv) $ mkdir -p flow/home
+
+(.venv) $ cp $LAB/project/{evening,diary,test_evening}.py $LAB/project/{foreman.sh,closed.csv} flow/
+
+(.venv) $ cp $LAB/project/dagster.yaml flow/home/
+
+(.venv) $ cp $LAB/project/{requirements-dagster.txt,pyproject.toml,README.md} .
+
+(.venv) $ cp $LAB/project/evening.md docs/
+
+(.venv) $ printf '\n# The foreman: an environment of its own, and its diary\n.venv-dagster/\nflow/home/*\n!flow/home/dagster.yaml\n' >> .gitignore
+
+(.venv) $ python3 -m venv .venv-dagster
+
+(.venv) $ .venv-dagster/bin/python -m pip install -q -r requirements-dagster.txt
+
+(.venv) $ bash flow/foreman.sh test
+.........                                                                [100%]
+9 passed in 18.73s
+
+(.venv) $ cp $LAB/project/saved.csv ~/office/data/
+
+(.venv) $ for day in 25 26 27 28 29; do python $LAB/../ch37/exchange.py 2027-01-$day 1 ~/exchange/2027-01-$day.csv; done
+265,000 lines in /home/ada/exchange/2027-01-25.csv
+265,000 lines in /home/ada/exchange/2027-01-26.csv
+265,000 lines in /home/ada/exchange/2027-01-27.csv
+265,000 lines in /home/ada/exchange/2027-01-28.csv
+265,000 lines in /home/ada/exchange/2027-01-29.csv
+
+(.venv) $ touch ~/exchange/2027-01-25.csv.done
+
+(.venv) $ (cd ~/office && python office.py until "2027-01-25 17:00")
+Monday 25 January, 17:00. The office has 445 trades
+
+(.venv) $ bash flow/foreman.sh diary
+2027-01-25  success
+  answers   done       445 rows,  3,124 bytes  raw/office_numbers/2027-01-25/1/numbers.csv
+  market    done      2027-01-25: 34,450 deals in 5 shares, put aside: nothing, kept as raw/market_days/2027-01-25/1/totals.csv
+  database  done      days touched: 2027-01-25
+  our_part  done      2027-01-25   5,695.9 million naira   ours   6.97   0.061%
+
+(.venv) $ (cd ~/office && python office.py until "2027-01-26 17:00")
+Tuesday 26 January, 17:00. The office has 455 trades
+
+(.venv) $ bash flow/foreman.sh diary | tail -n 4
+2027-01-26  started
+  answers   done       455 rows,  3,194 bytes  raw/office_numbers/2027-01-26/1/numbers.csv
+  market    later     2027-01-26.csv is not complete yet
+  database  done      days touched: 2027-01-26
+
+(.venv) $ touch ~/exchange/2027-01-26.csv.done
+
+(.venv) $ bash flow/foreman.sh diary | tail -n 5
+2027-01-26  success
+  answers   done       455 rows,  3,194 bytes  raw/office_numbers/2027-01-26/1/numbers.csv
+  market    done      2027-01-26: 34,420 deals in 5 shares, put aside: nothing, kept as raw/market_days/2027-01-26/1/totals.csv
+  database  done      days touched: 2027-01-26
+  our_part  done      2027-01-26   5,676.9 million naira   ours   5.46   0.048%
+
+(.venv) $ touch ~/exchange/2027-01-{27,28,29}.csv.done
+
+(.venv) $ (cd ~/office && python office.py until "2027-01-29 17:00")
+Friday 29 January, 17:00. The office has 483 trades
+
+(.venv) $ bash flow/foreman.sh diary | tail -n 15
+2027-01-27  success
+  answers   done       483 rows,  3,390 bytes  raw/office_numbers/2027-01-29/1/numbers.csv
+  market    done      2027-01-27: 34,429 deals in 5 shares, put aside: nothing, kept as raw/market_days/2027-01-27/1/totals.csv
+  database  done      days touched: nothing
+  our_part  done      2027-01-27   5,461.5 million naira   ours   0.00   0.000%
+2027-01-28  success
+  answers   done       483 rows,  3,390 bytes  raw/office_numbers/2027-01-29/1/numbers.csv
+  market    done      2027-01-28: 34,416 deals in 5 shares, put aside: nothing, kept as raw/market_days/2027-01-28/1/totals.csv
+  database  done      days touched: nothing
+  our_part  done      2027-01-28   5,278.3 million naira   ours   0.00   0.000%
+2027-01-29  success
+  answers   done      483 rows, 35,674 bytes  raw/office_trades/2027-01-29/3/everything.csv
+  market    done      2027-01-29: 34,428 deals in 5 shares, put aside: nothing, kept as raw/market_days/2027-01-29/1/totals.csv
+  database  done      days touched: 2027-01-27 2027-01-28 2027-01-29
+  our_part  done      2027-01-29   5,748.3 million naira   ours   4.19   0.036%
+
+(.venv) $ python src/market.py ours
+2027-01-18   5,710.5 million naira   ours   4.90   0.043%
+2027-01-19   5,690.5 million naira   ours   1.80   0.016%
+2027-01-20   5,479.5 million naira   ours   1.83   0.017%
+2027-01-21   5,277.5 million naira   ours   3.27   0.031%
+2027-01-22   5,762.7 million naira   ours   2.82   0.024%
+2027-01-25   5,695.9 million naira   ours   6.97   0.061%
+2027-01-26   5,676.9 million naira   ours   5.46   0.048%
+2027-01-27   5,461.5 million naira   ours   2.56   0.023%
+2027-01-28   5,278.3 million naira   ours   2.36   0.022%
+2027-01-29   5,748.3 million naira   ours   4.19   0.036%
+
+(.venv) $ mypy && ruff check
+Success: no issues found in 34 source files
+All checks passed!
+
+(.venv) $ python -m pytest -q
+........................................................................ [ 35%]
+........................................................................ [ 70%]
+.............................................................            [100%]
+205 passed in 238.26s (0:03:58)
+
+(.venv) $ git status --short
+ M .gitignore
+ M README.md
+ M docs/runs.csv
+ M pyproject.toml
+ M raw/arrived.csv
+?? docs/evening.md
+?? flow/
+?? requirements-dagster.txt
+
+(.venv) $ git add .gitignore README.md docs flow pyproject.toml raw requirements-dagster.txt
+
+(.venv) $ git commit -q -m "Let the evening run by itself, and wait for what is not there yet"
+
+(.venv) $ git switch main
+Switched to branch 'main'
+
+(.venv) $ git merge -q by-itself
+
+(.venv) $ git branch -d by-itself
+Deleted branch by-itself (was 27039a0).
+
+(.venv) $ git log --oneline -1
+27039a0 (HEAD -> main) Let the evening run by itself, and wait for what is not there yet
+
+==== Lab 38, section 38.3. The room in which a clock begins a program ====
+
+$ env -i /bin/sh -c "python steps.py prices"
+/bin/sh: 1: python: not found
+

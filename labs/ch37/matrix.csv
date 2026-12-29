@@ -1,0 +1,8 @@
+what we look at,weight,plain Python,pandas,Polars,DuckDB,why
+size of the data,3,3,0,3,3,"The year is 4.3 GB. pandas wants it all in memory at once. The others can take it piece by piece"
+what our people know,3,2,1,0,3,"Everybody here asks in SQL. Two of us have used pandas, and nobody has used Polars"
+questions we have already,2,0,0,1,3,"The tables in models/ are written in SQL. DuckDB takes them as they stand"
+speed,2,0,1,3,2,"Measured with ten days of the list"
+memory,2,3,0,2,2,"Measured with ten days of the list"
+other tools take it,1,1,3,2,2,"Charts and statistics often begin with a pandas table. dbt and the star begin with DuckDB"
+how we can test it,1,3,2,2,2,"A plain function is tested with a list of three rows. The others need a small table"

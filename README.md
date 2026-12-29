@@ -95,13 +95,21 @@ Each folder has a `README.md`. Begin with that one. From Lab 6 on, it says what 
 | 35. Idempotent Pipelines | [`labs/ch35`](labs/ch35) | Write a job that may run twice | As Lab 12 |
 | 36. Transformation as Code | [`labs/ch36`](labs/ch36) | Let each table say what it needs, with dbt | As Lab 12, and 100 MB of downloads |
 
+### Part 8. Running Unattended
+
+| Chapter | Folder | What you will do | What you need |
+| --- | --- | --- | --- |
+| 37. Python for Pipelines | [`labs/ch37`](labs/ch37) | Read a list that is larger than the memory | As Lab 12, 110 MB of downloads, and 1 GB of room |
+| 38. Orchestration | [`labs/ch38`](labs/ch38) | Build a foreman for an evening, and then take Dagster | Python, 45 MB of downloads, and an environment of its own |
+| 39. Engineering Discipline | [`labs/ch39`](labs/ch39) | Put a gate in front of what everybody uses | As Lab 12, Git, and the libraries of Lab 37 |
+
 The labs for later chapters are added as those chapters are finished.
 
 ### The project
 
 | For | Folder | What it does |
 | --- | --- | --- |
-| Everybody who has skipped a lab, or wants to begin a step again | [`labs/project`](labs/project) | Gives you the project as it stood at the end of any lab from 7 to 36 |
+| Everybody who has skipped a lab, or wants to begin a step again | [`labs/project`](labs/project) | Gives you the project as it stood at the end of any lab from 7 to 39 |
 
 You can do every lab without the one before it. If you want to go on with the project after a gap, the folder `labs/project` closes the gap for you.
 
@@ -113,7 +121,7 @@ The labs from Chapter 6 on were run on Ubuntu 24.04 and on Ubuntu 26.04. From Ch
 
 Most of it is not. The people, companies, trades, prices and price lists are synthetic, which means invented for the book. These things are real:
 
-- **The public holidays of 2026**, in `labs/ch31` to `labs/ch33`, as the Federal Government declared them.
+- **The public holidays of 2026**, in `labs/ch31` to `labs/ch33` and `labs/ch38`, as the Federal Government declared them.
 - **Exchange rates.** They come from the Central Bank of Nigeria's website. `labs/ch03` has six rows, `labs/ch12` two days, `labs/ch14` three months and `labs/ch16` eight days. In your project you fetch the bank's own list.
 - **Inflation.** The National Bureau of Statistics works it out, and the Central Bank lists it. `labs/ch23` has 47 months of it.
 - **One statement** by the Central Bank, in `labs/ch03`.

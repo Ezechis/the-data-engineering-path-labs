@@ -1,0 +1,16 @@
+# What the labs of Parts 4 and 5 need. One environment serves Labs 23 to 29.
+duckdb==2.0.1
+duckdb-cli==2.0.1
+pytest==9.1.1
+# The rules of the world's clocks. Windows has none of its own that Python can read. (Lab 24.)
+tzdata==2026.6
+# Checks a document against rules in a file. (Lab 25.)
+jsonschema==4.26.0
+# Reads and writes Avro. (Lab 25, second reading.)
+fastavro==1.14.0
+# Tables in Python, in two ways. (Lab 37.)
+pandas==3.1.2
+polars==2.2.0
+# Two readers that find slips without running anything: one looks at types, the other at traps. (Lab 37.)
+mypy==2.5.0
+ruff==0.17.8

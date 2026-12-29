@@ -33,7 +33,7 @@ git branch -D tables
 
 ## Catch up
 
-You have skipped a lab, or several. You can get the project as it stood at the end of any lab from 7 to 36, and go on from there. It is Ada's project, exactly as it was recorded for the book, with every commit.
+You have skipped a lab, or several. You can get the project as it stood at the end of any lab from 7 to 39, and go on from there. It is Ada's project, exactly as it was recorded for the book, with every commit.
 
 If you have a project already, give it another name first. Nothing in it is lost:
 
@@ -50,10 +50,13 @@ bash ~/the-data-engineering-path-labs/labs/project/start_after.sh 14
 It takes a few minutes, and does what you would have done by hand:
 
 1. It copies the programs and pages, with their history, out of `naija-markets.bundle`. A **bundle** is a whole Git repository in one file.
-2. It fills `raw/` and `work/`. The invented files come from the labs. For the two real lists it asks the Central Bank of Nigeria, once. The longer one is about 8 MB. If the bank does not answer, you get a short saved list, and it tells you so. From Lab 34 on, it also makes the office in `~/office`, if there is none, and asks it every evening up to the Friday of that lab. If you have an office already, only its clock is set.
-3. It makes an environment, and installs what the project needs. From Lab 36 on, that includes dbt, some 100 MB, and it takes ten minutes or more.
+2. It fills `raw/` and `work/`. The invented files come from the labs. For the two real lists it asks the Central Bank of Nigeria, once. The longer one is about 8 MB. If the bank does not answer, you get a short saved list, and it tells you so. From Lab 34 on, it also makes the office in `~/office`, if there is none, and asks it every evening up to the Friday of that lab. If you have an office already, only its clock is set. From Lab 37 on, it makes the exchange's lists in `~/exchange` as well, some 85 MB for a week.
+3. It makes an environment, and installs what the project needs. From Lab 36 on, that includes dbt, some 100 MB, and it takes ten minutes or more. From Lab 38 on, the foreman gets an environment of its own, another 45 MB.
 4. It makes the database.
-5. It runs the tests. The last line must say that all of them passed.
+5. It runs the tests, and they must all pass.
+6. After Lab 39, it makes the shared copy with its gate in `~/shared`, if there is none.
+
+The foreman's diary is not copied. So when you begin it for the first time, it does the evenings from 25 January on once more. That takes some minutes, and does no harm.
 
 It never writes into a project that is there already. If you want the project somewhere else, name the folder at the end: `bash start_after.sh 14 ~/trial`.
 

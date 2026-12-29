@@ -12,3 +12,14 @@ labs/*/my_output.txt
 postgres.env
 labs/ch36/target/
 labs/ch36/logs/
+.mypy_cache/
+.ruff_cache/
+labs/ch37/*.csv
+!labs/ch37/matrix*.csv
+labs/ch38/in/
+labs/ch38/clock.txt
+labs/ch38/diary.csv
+labs/ch38/post.csv
+labs/ch39/ada/
+labs/ch39/night/
+labs/ch39/shared.git/

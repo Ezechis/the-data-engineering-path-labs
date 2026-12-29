@@ -1,0 +1,5 @@
+# What gives the orders of the evening. It lives in an environment of its own, .venv-dagster.
+# Its libraries and those of dbt need not agree about anything.
+dagster==1.13.35
+dagster-webserver==1.13.35
+pytest==9.1.1

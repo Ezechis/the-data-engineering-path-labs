@@ -1,0 +1,116 @@
+==== Lab 39, Part C. One command, a gate, and a version with a name ====
+
+$ LAB=~/the-data-engineering-path-labs/labs/ch39
+
+$ cd ~/naija-markets
+
+$ source .venv/bin/activate
+
+(.venv) $ git switch -c a-gate
+Switched to a new branch 'a-gate'
+
+(.venv) $ mkdir -p .github/workflows
+
+(.venv) $ cp $LAB/project/{check,gate}.sh .
+
+(.venv) $ cp $LAB/project/{review,release}.md docs/
+
+(.venv) $ cp $LAB/project/checks.yml .github/workflows/
+
+(.venv) $ cp $LAB/project/README.md .
+
+(.venv) $ git add .github README.md check.sh docs gate.sh
+
+(.venv) $ git commit -q -m "Ask the same four questions of every change"
+
+(.venv) $ bash check.sh
+yes   Is it free of known traps?             (Ruff)
+yes   Do the pieces fit together?            (mypy)
+yes   Would the evening begin as planned?    (the tests in flow/)
+yes   Are the answers right?                 (the tests in tests/)
+
+(.venv) $ mkdir -p ~/shared
+
+(.venv) $ git init -q --bare -b main ~/shared/naija-markets.git
+
+(.venv) $ git remote add shared ~/shared/naija-markets.git
+
+(.venv) $ git push -q shared main
+
+(.venv) $ cp check.sh ~/shared/naija-markets.git/hooks/
+
+(.venv) $ cp gate.sh ~/shared/naija-markets.git/hooks/pre-receive
+
+(.venv) $ chmod +x ~/shared/naija-markets.git/hooks/pre-receive
+
+(.venv) $ git switch -c quicker
+Switched to a new branch 'quicker'
+
+(In nano, in flow/evening.py: deps=[database, market] becomes deps=[market])
+
+(.venv) $ git diff
+diff --git a/flow/evening.py b/flow/evening.py
+index 0858f41..863bc66 100644
+--- a/flow/evening.py
++++ b/flow/evening.py
+@@ -77,7 +77,7 @@ def market(context: dg.AssetExecutionContext) -> None:
+     begin(context, "python", "src/market.py", "take", str(place))
+
+
+-@dg.asset(partitions_def=EVENINGS, deps=[database, market])
++@dg.asset(partitions_def=EVENINGS, deps=[market])
+ def our_part(context: dg.AssetExecutionContext) -> None:
+     """How much of the market was ours? This needs both."""
+     begin(context, "python", "src/market.py", "ours")
+
+(.venv) $ git commit -q -a -m "Our part need not wait for the database"
+
+(.venv) $ git push shared quicker:main
+Enumerating objects: 21, done.
+Counting objects: 100% (21/21), done.
+Delta compression using up to 4 threads
+Compressing objects: 100% (13/13), done.
+Writing objects: 100% (15/15), 4.70 KiB | 1.17 MiB/s, done.
+Total 15 (delta 6), reused 0 (delta 0), pack-reused 0
+remote: yes   Is it free of known traps?             (Ruff)
+remote: yes   Do the pieces fit together?            (mypy)
+remote: NO    Would the evening begin as planned?    (the tests in flow/)
+remote:       flow/test_evening.py:68: AssertionError: assert {AssetKey(['market'])} == {AssetKey(['d...y(['market'])}
+remote: This does not get into main.
+To /home/ada/shared/naija-markets.git
+ ! [remote rejected] quicker -> main (pre-receive hook declined)
+error: failed to push some refs to '/home/ada/shared/naija-markets.git'
+
+(.venv) $ git switch main
+Switched to branch 'main'
+
+(.venv) $ git branch -D quicker
+Deleted branch quicker (was a89227b).
+
+(.venv) $ git merge -q a-gate
+
+(.venv) $ git push shared main
+Enumerating objects: 15, done.
+Counting objects: 100% (15/15), done.
+Delta compression using up to 4 threads
+Compressing objects: 100% (9/9), done.
+Writing objects: 100% (11/11), 4.38 KiB | 320.00 KiB/s, done.
+Total 11 (delta 3), reused 0 (delta 0), pack-reused 0
+remote: yes   Is it free of known traps?             (Ruff)
+remote: yes   Do the pieces fit together?            (mypy)
+remote: yes   Would the evening begin as planned?    (the tests in flow/)
+remote: yes   Are the answers right?                 (the tests in tests/)
+To /home/ada/shared/naija-markets.git
+   27039a0..6ae02d0  main -> main
+
+(.venv) $ git branch -d a-gate
+Deleted branch a-gate (was 6ae02d0).
+
+(.venv) $ git tag 2027-02-01
+
+(.venv) $ git push -q shared 2027-02-01
+
+(.venv) $ git --no-pager log --oneline -2 --decorate
+6ae02d0 (HEAD -> main, tag: 2027-02-01, shared/main) Ask the same four questions of every change
+27039a0 Let the evening run by itself, and wait for what is not there yet
+

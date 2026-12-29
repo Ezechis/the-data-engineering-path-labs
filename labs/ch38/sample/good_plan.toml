@@ -1,0 +1,38 @@
+# The plan of one evening. Each step says what it needs before it, and nobody writes down the order.
+
+[prices]
+run = "python steps.py prices"
+wait_until = "21:00"                    # if the list is not there by then, a person has to ask
+
+[holdings]
+run = "python steps.py holdings"
+
+[check]
+run = "python steps.py check"
+after = ["prices"]
+
+[values]
+run = "python steps.py values"
+after = ["check", "holdings"]
+
+[market]
+run = "python steps.py market"
+after = ["check"]
+
+[letters]
+run = "python steps.py letters"
+after = ["values"]
+only_until = "22:00"                    # nobody wants a letter about last week
+
+[report]
+run = "python steps.py report"
+after = ["values"]
+
+[second_copy]
+run = "python steps.py second_copy"
+after = ["check", "holdings"]
+only_on = "Friday"
+
+[close]
+run = "python steps.py close"
+after = ["letters", "report", "second_copy", "market"]

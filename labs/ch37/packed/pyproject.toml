@@ -1,0 +1,14 @@
+# Everything that pip has to know, so that it can install this folder. (Second reading B.)
+[build-system]
+requires = ["setuptools>=80"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "exchange-tools"
+version = "0.1.0"
+description = "What was dealt on the exchange, one line at a time"
+requires-python = ">=3.11"
+dependencies = []
+
+[project.scripts]
+exchange-days = "exchange_tools.belt:main"

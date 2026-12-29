@@ -1,0 +1,9 @@
+# No data in Git
+*.csv
+!data/trades.csv
+
+# What the tools remember
+__pycache__/
+.pytest_cache/
+.mypy_cache/
+.ruff_cache/

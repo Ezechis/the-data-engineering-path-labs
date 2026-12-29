@@ -1,0 +1,8 @@
+# One evening at a time, the oldest first. Two at once would write into the same files.
+concurrency:
+  runs:
+    max_concurrent_runs: 1
+
+# Dagster would like to tell its makers how it is used. This office tells nobody anything.
+telemetry:
+  enabled: false

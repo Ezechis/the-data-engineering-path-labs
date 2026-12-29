@@ -1,0 +1,304 @@
+==== 37.1 Killed ====
+
+$ bash begin.sh
+530,000 lines in orders.csv
+34113198 bytes in orders.csv, and 1000 lines in sample.csv
+
+$ python all_at_once.py sample.csv
+2026-01-12  ALPHACEM        29 deals       20,138 shares      8,408,652.46 naira
+2026-01-12  BETAOIL         29 deals       37,019 shares      3,576,846.17 naira
+2026-01-12  CHIBANK         24 deals       66,854 shares      4,199,560.12 naira
+2026-01-12  DELTAFOODS      14 deals      140,972 shares      1,774,375.51 naira
+2026-01-12  GREENAGRO       36 deals      546,456 shares      2,779,611.41 naira
+
+$ python room.py 100 all_at_once.py orders.csv
+MemoryError: the room is full
+
+$ head -n 3 orders.csv
+line_no,moment,what,symbol,quantity,price_ngn,country
+000000001,2026-01-12 10:00:00.000,placed,ALPHACEM,11,413.37,NG
+000000002,2026-01-12 10:00:00.058,placed,CHIBANK,4791,62.95,NG
+
+==== 37.3 One line at a time ====
+
+$ python slowly.py lane
+bag 1: taken off the lorry
+bag 2: taken off the lorry
+bag 3: taken off the lorry
+bag 4: taken off the lorry
+Everybody stands ready.
+bag 1: 50 kg, good
+bag 1: on the shelf
+bag 2: 49 kg, good
+bag 2: on the shelf
+bag 3: 12 kg, put aside
+bag 4: 50 kg, good
+bag 4: on the shelf
+
+$ python slowly.py chain
+Everybody stands ready.
+bag 1: taken off the lorry
+bag 1: 50 kg, good
+bag 1: on the shelf
+bag 2: taken off the lorry
+bag 2: 49 kg, good
+bag 2: on the shelf
+bag 3: taken off the lorry
+bag 3: 12 kg, put aside
+bag 4: taken off the lorry
+bag 4: 50 kg, good
+bag 4: on the shelf
+
+$ python by_hand.py
+I have called two_bags()
+    I take down the first one
+next: bag 1
+    I go on from where I was
+next: bag 2
+    the lorry is empty
+next: nothing more
+
+$ python room.py 25 belt.py orders.csv
+2026-01-12  ALPHACEM     4,814 deals    3,149,375 shares  1,315,002,294.52 naira
+2026-01-12  BETAOIL      7,245 deals    8,723,367 shares    843,219,026.71 naira
+2026-01-12  CHIBANK      9,306 deals   25,573,616 shares  1,606,227,865.61 naira
+2026-01-12  DELTAFOODS   6,533 deals   58,975,883 shares    742,035,536.47 naira
+2026-01-12  GREENAGRO    6,541 deals   97,399,861 shares    495,064,424.59 naira
+2026-01-13  ALPHACEM     4,830 deals    2,672,622 shares  1,110,309,165.62 naira
+2026-01-13  BETAOIL      7,263 deals    9,769,820 shares    961,036,537.11 naira
+2026-01-13  CHIBANK      9,321 deals   23,373,921 shares  1,460,767,665.33 naira
+2026-01-13  DELTAFOODS   6,524 deals   84,714,576 shares  1,060,495,783.11 naira
+2026-01-13  GREENAGRO    6,541 deals   78,488,797 shares    396,980,905.17 naira
+put aside: 3 lines, 000104210, 000287310, 000419011
+(it never held 25 MB)
+
+$ sed -n -e 104211p -e 287311p -e 419012p orders.csv
+000104210,2026-01-12 11:42:14.567,deal,GREENAGRO,"",5.08,NG
+000287310,2026-01-13 10:21:53.284,deal,GREENAGRO,-854,5.09,NG
+000419011,2026-01-13 12:31:06.249,deal,CHIBANK,3446,"61,15",NG
+
+$ python again.py
+deals:  132
+shares: 0
+
+==== 37.4 What has to be remembered ====
+
+$ python room.py 50 repeated.py remember orders.csv
+MemoryError: the room is full
+
+$ python room.py 25 repeated.py neighbour orders.csv
+0 lines came twice
+(it never held 25 MB)
+
+==== 37.5 Doors that close by themselves ====
+
+$ python careless.py 2>&1 | tail -n 1
+ValueError: invalid literal for int() with base 10: ''
+
+$ wc -l < deals.csv
+13540
+
+$ rm deals.csv
+
+$ python deals.py orders.csv deals.csv
+68,918 deals in deals.csv, and 3 lines put aside: 000104210, 000287310, 000419011
+
+$ sed "s/if len(odd) > most_odd/if len(odd) > 0/" deals.py > strict.py
+
+$ python strict.py orders.csv strict.csv
+REFUSED: odd lines so far: 1, the last one 000104210. Look at this list first
+
+$ ls strict.csv*
+ls: cannot access 'strict.csv*': No such file or directory
+
+==== 37.6 By the lorry-load ====
+
+$ python fill.py each 200
+each: 200 rows with 1,082,232 shares, in 200 trips
+
+$ python fill.py together 2000
+together: 2,000 rows with 11,079,885 shares, in 2,000 trips
+
+$ python fill.py loads
+loads: 68,918 rows with 392,841,838 shares, in 138 trips
+
+$ python fill.py file
+file: 68,918 rows with 392,841,838 shares, in 1 trip
+
+==== 37.7 A reader that never gets tired ====
+
+$ python worth.py CHIBANK 1000
+62,300.00 naira
+
+$ python worth.py CHIBNK 1000 2>&1 | tail -n 1
+TypeError: unsupported operand type(s) for *: 'NoneType' and 'int'
+
+$ mypy
+worth.py:32: error: Unsupported operand types for * ("None" and "int")  [operator]
+worth.py:32: note: Left operand is of type "Decimal | None"
+Found 1 error in 1 file (checked 1 source file)
+
+$ ruff check --output-format concise
+worth.py:6:8: F401 [*] `csv` imported but unused
+worth.py:23:47: B006 Do not use mutable data structures for parameter defaults
+Found 2 errors.
+[*] 1 fixable with `--fix` (1 unsafe fix available with `--fix --unsafe-fixes`).
+
+$ python -c "from worth import write_down; write_down('line 3'); print(write_down('line 9'))"
+['line 3', 'line 9']
+
+==== 37.8 Three tools, and two answers ====
+
+$ python with_pandas.py
+         count        sum
+country                  
+NG       58296  331990351
+GB        5179   30001260
+US        2557   14268008
+ZA        1168    6829326
+GH         554    3300836
+KE         412    2147578
+together: 68,166 deals
+
+$ python with_polars.py
+shape: (7, 3)
+┌─────────┬───────┬───────────┐
+│ country ┆ count ┆ sum       │
+│ ---     ┆ ---   ┆ ---       │
+│ str     ┆ u32   ┆ i64       │
+╞═════════╪═══════╪═══════════╡
+│ NG      ┆ 58296 ┆ 331990351 │
+│ GB      ┆ 5179  ┆ 30001260  │
+│ US      ┆ 2557  ┆ 14268008  │
+│ ZA      ┆ 1168  ┆ 6829326   │
+│ NA      ┆ 752   ┆ 4304479   │
+│ GH      ┆ 554   ┆ 3300836   │
+│ KE      ┆ 412   ┆ 2147578   │
+└─────────┴───────┴───────────┘
+together: 68,918 deals
+
+$ duckdb < with_duckdb.sql
+┌─────────┬───────┬───────────┐
+│ country │ count │    sum    │
+│ varchar │ int64 │  int128   │
+├─────────┼───────┼───────────┤
+│ NG      │ 58296 │ 331990351 │
+│ GB      │  5179 │  30001260 │
+│ US      │  2557 │  14268008 │
+│ ZA      │  1168 │   6829326 │
+│ NA      │   752 │   4304479 │
+│ GH      │   554 │   3300836 │
+│ KE      │   412 │   2147578 │
+└─────────┴───────┴───────────┘
+┌──────────┐
+│ together │
+│  int64   │
+├──────────┤
+│    68918 │
+└──────────┘
+
+$ sed 's/read_csv("deals.csv")/read_csv("deals.csv", keep_default_na=False)/' with_pandas.py > with_all.py
+
+$ python with_all.py
+         count        sum
+country                  
+NG       58296  331990351
+GB        5179   30001260
+US        2557   14268008
+ZA        1168    6829326
+NA         752    4304479
+GH         554    3300836
+KE         412    2147578
+together: 68,918 deals
+
+$ python matrix.py matrix.csv
+DuckDB         36
+plain Python   25
+Polars         25
+pandas         10
+
+DuckDB wins. What would have to change?
+  No single weight from 0 to 9 does it.
+
+$ python matrix.py matrix_bola.csv
+pandas         23
+DuckDB         19
+plain Python   11
+Polars          9
+
+pandas wins. What would have to change?
+  speed: with a weight of 5 and not 0, DuckDB
+  memory: with a weight of 3 and not 0, DuckDB
+
+==== 37.9 Proving it ====
+
+$ python race.py orders.csv
+belt    40 groups, 530,000 lines
+pandas  40 groups, 530,000 lines
+Polars  40 groups, 530,000 lines
+DuckDB  40 groups, 530,000 lines
+all four say the same
+
+$ python exchange.py 2026-01-12 4 four_days.csv
+1,060,000 lines in four_days.csv
+
+$ python room.py 25 belt.py four_days.csv | tail -n 2
+put aside: 3 lines, 000104210, 000287310, 000419011
+(it never held 25 MB)
+
+$ python -m pytest -q
+..............                                                           [100%]
+14 passed
+
+==== Three questions of your own ====
+
+$ python biggest.py orders.csv
+ALPHACEM    line 000052607 on 2026-01-12    1,301 shares     548,579.66 naira
+BETAOIL     line 000480810 on 2026-01-13    2,698 shares     267,695.56 naira
+CHIBANK     line 000194707 on 2026-01-12    5,495 shares     348,163.20 naira
+DELTAFOODS  line 000276471 on 2026-01-13   26,001 shares     328,392.63 naira
+GREENAGRO   line 000176167 on 2026-01-12   30,001 shares     153,905.13 naira
+
+==== Your own piece ====
+
+$ python yours.py sample/first_try.py
+first_try.py: NOT YET. It has taken 100,000 rows, and has not given one. This belt has no end to wait for
+
+$ python yours.py sample/no_repeats.py
+no_repeats.py: it lets each number through once, it remembers one of them, and it need not wait for the end
+
+==== Break it on purpose, 1 ====
+
+$ sed 's/checked(rows(path), odd)/list(checked(rows(path), odd))/' belt.py > piled_up.py
+
+$ python piled_up.py sample.csv
+2026-01-12  ALPHACEM        29 deals       20,138 shares      8,408,652.46 naira
+2026-01-12  BETAOIL         29 deals       37,019 shares      3,576,846.17 naira
+2026-01-12  CHIBANK         24 deals       66,854 shares      4,199,560.12 naira
+2026-01-12  DELTAFOODS      14 deals      140,972 shares      1,774,375.51 naira
+2026-01-12  GREENAGRO       36 deals      546,456 shares      2,779,611.41 naira
+
+$ python room.py 25 piled_up.py orders.csv
+MemoryError: the room is full
+
+==== Break it on purpose, 2 ====
+
+$ python save.py
+saved
+
+$ ls saved.csv
+ls: cannot access 'saved.csv': No such file or directory
+
+$ sed 's/^save(\(.*\))$/for number in save(\1): last = number/' save.py > pulled.py
+
+$ python pulled.py
+saved
+
+$ wc -l < saved.csv
+68918
+
+==== Second reading A. Where does the time go? ====
+
+$ python early.py orders.csv > early.txt; python belt.py orders.csv > late.txt; diff early.txt late.txt && echo "the same answer"
+the same answer
+

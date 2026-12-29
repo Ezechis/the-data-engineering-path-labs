@@ -4,7 +4,7 @@
 #     bash start_after.sh 14                  the project after Lab 14, in ~/naija-markets
 #     bash start_after.sh 14 ~/other-folder   the same, somewhere else
 #
-# It never touches a project that is there already. The labs are 7 to 36.
+# It never touches a project that is there already. The labs are 7 to 39.
 set -euo pipefail
 
 here=$(cd "$(dirname "$0")" && pwd)
@@ -12,7 +12,7 @@ labs=$(dirname "$here")
 lab=${1:-}
 home=${2:-$HOME/naija-markets}
 
-if ! [[ "$lab" =~ ^[0-9]+$ ]] || [ "$lab" -lt 7 ] || [ "$lab" -gt 36 ]; then
+if ! [[ "$lab" =~ ^[0-9]+$ ]] || [ "$lab" -lt 7 ] || [ "$lab" -gt 39 ]; then
     echo "Which lab? For example: bash start_after.sh 14" >&2
     exit 2
 fi
@@ -87,11 +87,23 @@ if [ "$lab" -ge 25 ]; then
         step "The office in ~/office, evening by evening"
         [ -e ~/office/office.py ] || { mkdir -p ~/office; cp -r "$labs"/ch34/{office.py,data} ~/office/; }
         clock() { (cd ~/office && python office.py until "2027-01-$1 17:00"); }
+        case $lab in 34) last=8 ;; 35) last=15 ;; 36 | 37) last=22 ;; *) last=29 ;; esac
+        if [ "$lab" -ge 38 ]; then cp "$labs/ch38/project/saved.csv" ~/office/data/; fi
         clock 04 && python src/take_in.py everything
-        for day in 05 06 07 08 11 12 13 14 15 18 19 20 21 22; do
-            if [ "$day" -gt $((8 + 7 * (lab - 34))) ]; then break; fi
+        for day in 05 06 07 08 11 12 13 14 15 18 19 20 21 22 25 26 27 28 29; do
+            if [ "$((10#$day))" -gt $last ]; then break; fi
             clock $day && bash ask_office.sh > /dev/null
-            case $day in 08 | 15 | 22) python src/take_in.py everything ;; esac    # Friday
+            case $day in 08 | 15 | 22 | 29) python src/take_in.py everything ;; esac    # Friday
+        done
+    fi
+    if [ "$lab" -ge 37 ]; then
+        step "The exchange's lists in ~/exchange, one for each day"
+        mkdir -p ~/exchange
+        for day in 18 19 20 21 22 25 26 27 28 29; do
+            if [ $day -gt $last ]; then break; fi
+            [ -e ~/exchange/2027-01-$day.csv ] || python "$labs/ch37/exchange.py" 2027-01-$day 1 ~/exchange/2027-01-$day.csv > /dev/null
+            python src/market.py take ~/exchange/2027-01-$day.csv > /dev/null
+            if [ $day -ge 25 ]; then touch ~/exchange/2027-01-$day.csv.done; fi
         done
     fi
     list cbn_history "src/fetch_list.py cbn_history" "$labs/ch14/project/saved/cbn_history.json"
@@ -109,9 +121,33 @@ elif [ "$lab" -ge 13 ]; then
 fi
 if [ "$lab" -ge 28 ]; then python src/share.py; fi
 
+if [ "$lab" -ge 38 ]; then
+    step "An environment for the foreman (this takes a few minutes)"
+    "$python" -m venv .venv-dagster
+    tools=.venv-dagster/bin
+    [ -d $tools ] || tools=.venv-dagster/Scripts
+    $tools/python -m pip install -q --disable-pip-version-check -r requirements-dagster.txt
+fi
+
 if [ "$lab" -ge 9 ]; then
     step "The tests"
     python -m pytest -q
+fi
+if [ "$lab" -ge 38 ]; then bash flow/foreman.sh test; fi
+if [ "$lab" -ge 39 ]; then
+    step "The shared copy, with its gate"
+    shared=~/shared/naija-markets.git
+    if [ -e $shared ]; then
+        echo "   $shared is there already, and nothing in it was changed"
+    else
+        mkdir -p ~/shared
+        git init -q --bare -b main $shared
+        git remote add shared $shared
+        git push -q shared main 2027-02-01
+        cp check.sh $shared/hooks/
+        cp gate.sh $shared/hooks/pre-receive
+        chmod +x $shared/hooks/pre-receive
+    fi
 fi
 echo "Done: $home"
 if [ "$lab" -ge 10 ]; then echo "Your settings are never in Git. If a chapter asks for them:  cp .env.example .env"; fi

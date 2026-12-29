@@ -323,33 +323,36 @@ fact_holdings   420 rows, one for each day, client_key, security_key
 fact_steps      300 rows, one for each trade_id
 fact_visits      32 rows, one for each day, branch_key, client_key
 
-SELECT days_taken, count(*) AS trades
+SELECT day_traded >= DATE '2026-06-01' AS new_rule, days_taken, count(*) AS trades
 FROM fact_steps
-GROUP BY days_taken
-ORDER BY days_taken;
-┌────────────┬────────┐
-│ days_taken │ trades │
-│   int64    │ int64  │
-├────────────┼────────┤
-│          2 │    295 │
-│          3 │      2 │
-│          4 │      1 │
-│          5 │      1 │
-│       NULL │      1 │
-└────────────┴────────┘
+GROUP BY new_rule, days_taken
+ORDER BY new_rule, days_taken;
+┌──────────┬────────────┬────────┐
+│ new_rule │ days_taken │ trades │
+│ boolean  │   int64    │ int64  │
+├──────────┼────────────┼────────┤
+│ false    │          2 │    112 │
+│ false    │          3 │      1 │
+│ true     │          1 │    183 │
+│ true     │          2 │      1 │
+│ true     │          3 │      1 │
+│ true     │          4 │      1 │
+│ true     │       NULL │      1 │
+└──────────┴────────────┴────────┘
 
 SELECT trade_id, day_traded, day_noted, day_settled, days_taken, naira
 FROM fact_steps
-WHERE days_taken > 2 OR days_taken IS NULL
+WHERE days_taken > CASE WHEN day_traded < DATE '2026-06-01' THEN 2 ELSE 1 END
+   OR days_taken IS NULL
 ORDER BY trade_id;
 ┌──────────┬────────────┬────────────┬─────────────┬────────────┬───────────────┐
 │ trade_id │ day_traded │ day_noted  │ day_settled │ days_taken │     naira     │
 │ varchar  │    date    │    date    │    date     │   int64    │ decimal(18,2) │
 ├──────────┼────────────┼────────────┼─────────────┼────────────┼───────────────┤
 │ T-1062   │ 2026-03-27 │ 2026-03-30 │ 2026-04-01  │          3 │    2974800.00 │
-│ T-1144   │ 2026-07-10 │ 2026-07-13 │ 2026-07-17  │          5 │     117708.00 │
-│ T-1202   │ 2026-09-21 │ 2026-09-22 │ 2026-09-24  │          3 │     158015.00 │
-│ T-1267   │ 2026-11-16 │ 2026-11-17 │ 2026-11-20  │          4 │     121743.00 │
+│ T-1144   │ 2026-07-10 │ 2026-07-13 │ 2026-07-16  │          4 │     117708.00 │
+│ T-1202   │ 2026-09-21 │ 2026-09-22 │ 2026-09-23  │          2 │     158015.00 │
+│ T-1267   │ 2026-11-16 │ 2026-11-17 │ 2026-11-19  │          3 │     121743.00 │
 │ T-1300   │ 2026-12-23 │ NULL       │ NULL        │       NULL │    2930732.00 │
 └──────────┴────────────┴────────────┴─────────────┴────────────┴───────────────┘
 
@@ -382,10 +385,9 @@ ORDER BY traded.month;
 │ March     │ April      │      3 │
 │ April     │ May        │      2 │
 │ May       │ June       │      1 │
-│ June      │ July       │      4 │
-│ July      │ August     │      3 │
+│ June      │ July       │      1 │
 │ August    │ September  │      3 │
 │ October   │ November   │      2 │
-│ November  │ December   │      3 │
+│ November  │ December   │      2 │
 └───────────┴────────────┴────────┘
 

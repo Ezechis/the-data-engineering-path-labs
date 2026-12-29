@@ -1,0 +1,22 @@
+# What the two readers look at: python -m mypy, and ruff check. (Chapter 37 of the book.)
+[tool.mypy]
+files = ["src"]
+
+# Written before we had this reader, and not clean yet. Whoever changes one of them takes its name off this list.
+# Nobody puts a name on it.
+[[tool.mypy.overrides]]
+module = ["agree", "check_answers", "fetcher.download", "history", "night", "play", "promises", "publish", "ratesparser.summary",
+          "same", "share", "take_in", "tally"]
+ignore_errors = true
+
+[tool.ruff]
+include = ["src/**/*.py", "tests/*.py"]
+
+[tool.ruff.lint]
+# F are slips, such as a name that nobody uses. B is a list of traps.
+select = ["F", "B"]
+
+# The same promise: this list only gets shorter.
+[tool.ruff.lint.per-file-ignores]
+"src/{land,check_answers,client_history}.py" = ["B905"]
+"tests/test_models.py" = ["F401"]

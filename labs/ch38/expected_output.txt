@@ -1,0 +1,549 @@
+==== 38.1 To the kobo ====
+
+$ bash begin.sh
+Monday 25 January, 17:45
+
+$ cat crontab.txt
+# minute  hour  day  month  weekday   command
+45        17    *    *      1-5       python steps.py prices
+50        17    *    *      1-5       python steps.py holdings
+55        17    *    *      1-5       python steps.py check
+0         18    *    *      1-5       python steps.py values
+15        18    *    *      1-5       python steps.py letters
+30        18    *    *      1-5       python steps.py report
+0         19    *    *      5         python steps.py second_copy
+
+$ python cron.py crontab.txt 2027-01-25 2027-01-29
+Monday 25 January
+  17:45  python steps.py prices
+         5 prices
+  17:50  python steps.py holdings
+         5 clients
+  17:55  python steps.py check
+         every price can be true
+  18:00  python steps.py values
+         5 accounts, ₦31,219,826.40
+  18:15  python steps.py letters
+         5 letters
+  18:30  python steps.py report
+         the page for the head of sales
+Tuesday 26 January
+  17:45  python steps.py prices
+         the exchange says: too many visitors, come back later
+  17:50  python steps.py holdings
+         5 clients
+  17:55  python steps.py check
+         every price can be true
+  18:00  python steps.py values
+         5 accounts, ₦31,604,185.10
+  18:15  python steps.py letters
+         5 letters
+  18:30  python steps.py report
+         the page for the head of sales
+Wednesday 27 January
+  17:45  python steps.py prices
+         5 prices
+  17:50  python steps.py holdings
+         5 clients
+  17:55  the light goes
+  20:40  the light comes back
+Thursday 28 January
+  17:45  python steps.py prices
+         closing-2027-01-28.csv is not there yet
+  17:50  python steps.py holdings
+         5 clients
+  17:55  python steps.py check
+         every price can be true
+  18:00  python steps.py values
+         5 accounts, ₦31,536,635.70
+  18:15  python steps.py letters
+         5 letters
+  18:30  python steps.py report
+         the page for the head of sales
+Friday 29 January
+  17:45  python steps.py prices
+         5 prices
+  17:50  python steps.py holdings
+         5 clients
+  17:55  python steps.py check
+         CHIBANK went from 76.03 to 7.82 in one day. That cannot be
+  18:00  python steps.py values
+         5 accounts, ₦22,202,802.40
+  18:15  python steps.py letters
+         5 letters
+  18:30  python steps.py report
+         the page for the head of sales
+  19:00  python steps.py second_copy
+         4 files are in two places
+
+$ python letters.py 0060214
+evening          sent    the letter says   it should have said
+Monday           18:20  ₦    272,510.00   ₦    272,510.00
+Tuesday          18:20  ₦    272,510.00   ₦    266,805.00   <-
+Wednesday        no letter                ₦    266,105.00   <-
+Thursday         18:20  ₦    266,105.00   ₦    268,240.00   <-
+Friday           18:20  ₦     27,370.00   ₦    273,560.00   <-
+
+==== 38.4 A plan ====
+
+$ bash begin.sh
+Monday 25 January, 17:45
+
+$ python foreman.py --plan
+prices       after  (nothing)
+holdings     after  (nothing)
+check        after  prices
+values       after  check, holdings
+letters      after  values
+report       after  values
+second_copy  after  check, holdings
+close        after  letters, report, second_copy
+
+$ python foreman.py
+Monday 25 January
+  17:48  prices       done      5 prices
+  17:50  holdings     done      5 clients
+  17:51  check        done      every price can be true
+  17:59  values       done      5 accounts, ₦31,219,826.40
+  18:04  letters      done      5 letters
+  18:06  report       done      the page for the head of sales
+  18:06  second_copy  left out  only on a Friday
+  18:06  close        done      the evening is complete
+
+$ head -n 7 diary.csv
+moment,evening,step,what,words
+2027-01-25 17:45,2027-01-25,prices,begun,
+2027-01-25 17:48,2027-01-25,prices,done,5 prices
+2027-01-25 17:48,2027-01-25,holdings,begun,
+2027-01-25 17:50,2027-01-25,holdings,done,5 clients
+2027-01-25 17:50,2027-01-25,check,begun,
+2027-01-25 17:51,2027-01-25,check,done,every price can be true
+
+==== 38.5 Is it there yet? ====
+
+$ python town.py "2027-01-28 18:45"; python door.py
+Thursday 28 January, 18:45
+closing-2027-01-26.csv         6 lines
+closing-2027-01-26.csv.done    0 lines
+closing-2027-01-27.csv         6 lines
+closing-2027-01-27.csv.done    0 lines
+
+$ python town.py "2027-01-28 19:00"; python door.py
+Thursday 28 January, 19:00
+closing-2027-01-27.csv         6 lines
+closing-2027-01-27.csv.done    0 lines
+closing-2027-01-28.csv         3 lines
+
+$ python door.py closing-2027-01-28.csv
+symbol,close
+ALPHACEM,491.34
+BETAOIL,89.67
+
+$ python town.py "2027-01-28 19:10"; python door.py
+Thursday 28 January, 19:10
+closing-2027-01-27.csv         6 lines
+closing-2027-01-27.csv.done    0 lines
+closing-2027-01-28.csv         6 lines
+closing-2027-01-28.csv.done    0 lines
+
+$ python town.py "2027-01-28 17:45"; python foreman.py 2027-01-28
+Thursday 28 January, 17:45
+Thursday 28 January
+  17:45  prices       later     closing-2027-01-28.csv is not there yet
+  17:47  holdings     done      5 clients
+  18:00  prices       later     closing-2027-01-28.csv is not there yet
+  18:15  prices       later     closing-2027-01-28.csv is not there yet
+  18:30  prices       later     closing-2027-01-28.csv is not there yet
+  18:45  prices       later     closing-2027-01-28.csv is not there yet
+  19:00  prices       later     closing-2027-01-28.csv is there, and not complete
+  19:18  prices       done      5 prices
+  19:19  check        done      every price can be true
+  19:27  values       done      5 accounts, ₦31,564,481.80
+  19:32  letters      done      5 letters
+  19:34  report       done      the page for the head of sales
+  19:34  second_copy  left out  only on a Friday
+  19:34  close        done      the evening is complete
+
+==== 38.6 Again, or not? ====
+
+$ python town.py "2027-01-26 17:45"; python foreman.py 2027-01-26
+Tuesday 26 January, 17:45
+Tuesday 26 January
+  17:45  prices       busy      the exchange says: too many visitors, come back later (in 5 minutes)
+  17:47  holdings     done      5 clients
+  17:50  prices       busy      the exchange says: too many visitors, come back later (in 10 minutes)
+  18:00  prices       busy      the exchange says: too many visitors, come back later (in 20 minutes)
+  18:23  prices       done      5 prices
+  18:24  check        done      every price can be true
+  18:32  values       done      5 accounts, ₦31,603,618.10
+  18:37  letters      done      5 letters
+  18:39  report       done      the page for the head of sales
+  18:39  second_copy  left out  only on a Friday
+  18:39  close        done      the evening is complete
+
+$ python town.py "2027-01-29 17:45"; python foreman.py 2027-01-29; echo "exit code $?"
+Friday 29 January, 17:45
+Friday 29 January
+  17:48  prices       done      5 prices
+  17:50  holdings     done      5 clients
+  17:51  check        stopped   CHIBANK went from 76.64 to 7.82 in one day. That cannot be
+         values       not begun
+         letters      not begun
+         report       not begun
+         second_copy  not begun
+         close        not begun
+exit code 1
+
+$ python town.py "2027-01-29 20:35"; python foreman.py 2027-01-29; echo "exit code $?"
+Friday 29 January, 20:35
+Friday 29 January
+  17:51  check        stopped   CHIBANK went from 76.64 to 7.82 in one day. That cannot be
+         values       not begun
+         letters      not begun
+         report       not begun
+         second_copy  not begun
+         close        not begun
+exit code 1
+
+$ python foreman.py 2027-01-29 --again prices; echo "exit code $?"
+Friday 29 January
+  20:35  prices       again
+  20:35  check        again
+  20:38  prices       done      5 prices
+  20:39  check        done      every price can be true
+  20:47  values       done      5 accounts, ₦32,219,218.40
+  20:52  letters      done      5 letters
+  20:54  report       done      the page for the head of sales
+  21:04  second_copy  done      5 files are in two places
+  21:04  close        done      the evening is complete
+exit code 0
+
+==== 38.7 On which days? ====
+
+$ cat holidays.csv
+holiday,announced,name
+2024-03-29,2024-03-27,Good Friday
+2024-04-01,2024-03-27,Easter Monday
+2024-04-09,2024-04-07,Eid-el-Fitr
+2024-04-10,2024-04-07,Eid-el-Fitr
+2024-04-11,2024-04-09,Eid-el-Fitr (added)
+
+$ python days.py 2024-04-08 2024-04-12
+              Monday to Friday   list copied on 2 April   list read that evening
+Mon 08 April  begins               begins               begins
+Tue 09 April  begins               begins               stays at home        Eid-el-Fitr
+Wed 10 April  begins               begins               stays at home        Eid-el-Fitr
+Thu 11 April  begins               begins               stays at home        Eid-el-Fitr (added)
+Fri 12 April  begins               begins               begins
+
+==== 38.8 The evening that never was ====
+
+$ python town.py "2027-01-27 17:45"; python foreman.py 2027-01-27; echo "exit code $?"
+Wednesday 27 January, 17:45
+Wednesday 27 January
+  17:48  prices       done      5 prices
+  17:50  holdings     done      5 clients
+  17:51  check        done      every price can be true
+exit code 137
+
+$ tail -n 2 diary.csv
+2027-01-27 17:51,2027-01-27,check,done,every price can be true
+2027-01-27 17:51,2027-01-27,values,begun,
+
+$ python town.py "2027-01-27 20:40"; python foreman.py 2027-01-27
+Wednesday 27 January, 20:40
+Wednesday 27 January
+  20:48  values       done      5 accounts, ₦31,701,903.70
+  20:53  letters      done      5 letters
+  20:55  report       done      the page for the head of sales
+  20:55  second_copy  left out  only on a Friday
+  20:55  close        done      the evening is complete
+
+$ bash begin.sh; python town.py "2027-01-28 09:00"; python foreman.py
+Monday 25 January, 17:45
+Thursday 28 January, 09:00
+Monday 25 January
+  09:03  prices       done      5 prices
+  09:05  holdings     done      5 clients
+  09:06  check        done      every price can be true
+  09:14  values       done      5 accounts, ₦31,219,826.40
+  09:14  letters      left out  only until 22:00 of its evening
+  09:16  report       done      the page for the head of sales
+  09:16  second_copy  left out  only on a Friday
+  09:16  close        done      the evening is complete
+Tuesday 26 January
+  09:19  prices       done      5 prices
+  09:21  holdings     done      5 clients
+  09:22  check        done      every price can be true
+  09:30  values       done      5 accounts, ₦31,603,618.10
+  09:30  letters      left out  only until 22:00 of its evening
+  09:32  report       done      the page for the head of sales
+  09:32  second_copy  left out  only on a Friday
+  09:32  close        done      the evening is complete
+Wednesday 27 January
+  09:35  prices       done      5 prices
+  09:37  holdings     done      5 clients
+  09:38  check        done      every price can be true
+  09:46  values       done      5 accounts, ₦31,701,903.70
+  09:46  letters      left out  only until 22:00 of its evening
+  09:48  report       done      the page for the head of sales
+  09:48  second_copy  left out  only on a Friday
+  09:48  close        done      the evening is complete
+
+$ ls post.csv
+ls: cannot access 'post.csv': No such file or directory
+
+==== 38.9 The same plan in Dagster ====
+
+$ bash begin.sh; python in_dagster.py 2027-01-25
+Monday 25 January, 17:45
+  holdings     done
+  prices       done
+  check        done
+  values       done
+  letters      done
+  report       done
+  close        done
+
+$ python town.py "2027-01-26 17:45"; python in_dagster.py 2027-01-26
+Tuesday 26 January, 17:45
+  holdings     done
+  prices       once more
+  prices       once more
+  prices       once more
+  prices       once more
+  prices       once more
+  prices       once more
+  prices       once more
+  prices       done
+  check        done
+  values       done
+  letters      done
+  report       done
+  close        done
+
+$ python town.py "2027-01-29 17:45"; python in_dagster.py 2027-01-29; echo "exit code $?"
+Friday 29 January, 17:45
+  holdings     done
+  prices       done
+  check        stopped
+exit code 1
+
+==== 38.10 Proving it ====
+
+$ bash begin.sh
+Monday 25 January, 17:45
+
+$ cat crontab_foreman.txt
+# minute  hour  day  month  weekday   command
+45        17    *    *      1-5       python foreman.py
+@reboot                               python foreman.py
+
+$ python cron.py crontab_foreman.txt 2027-01-25 2027-01-29
+Monday 25 January
+  17:45  python foreman.py
+         Monday 25 January
+           17:48  prices       done      5 prices
+           17:50  holdings     done      5 clients
+           17:51  check        done      every price can be true
+           17:59  values       done      5 accounts, ₦31,219,826.40
+           18:04  letters      done      5 letters
+           18:06  report       done      the page for the head of sales
+           18:06  second_copy  left out  only on a Friday
+           18:06  close        done      the evening is complete
+Tuesday 26 January
+  17:45  python foreman.py
+         Tuesday 26 January
+           17:45  prices       busy      the exchange says: too many visitors, come back later (in 5 minutes)
+           17:47  holdings     done      5 clients
+           17:50  prices       busy      the exchange says: too many visitors, come back later (in 10 minutes)
+           18:00  prices       busy      the exchange says: too many visitors, come back later (in 20 minutes)
+           18:23  prices       done      5 prices
+           18:24  check        done      every price can be true
+           18:32  values       done      5 accounts, ₦31,603,618.10
+           18:37  letters      done      5 letters
+           18:39  report       done      the page for the head of sales
+           18:39  second_copy  left out  only on a Friday
+           18:39  close        done      the evening is complete
+Wednesday 27 January
+  17:45  python foreman.py
+         Wednesday 27 January
+           17:48  prices       done      5 prices
+           17:50  holdings     done      5 clients
+           17:51  check        done      every price can be true
+  17:56  the light goes
+  20:40  the light comes back
+  20:40  python foreman.py
+         Wednesday 27 January
+           20:48  values       done      5 accounts, ₦31,701,903.70
+           20:53  letters      done      5 letters
+           20:55  report       done      the page for the head of sales
+           20:55  second_copy  left out  only on a Friday
+           20:55  close        done      the evening is complete
+Thursday 28 January
+  17:45  python foreman.py
+         Thursday 28 January
+           17:45  prices       later     closing-2027-01-28.csv is not there yet
+           17:47  holdings     done      5 clients
+           18:00  prices       later     closing-2027-01-28.csv is not there yet
+           18:15  prices       later     closing-2027-01-28.csv is not there yet
+           18:30  prices       later     closing-2027-01-28.csv is not there yet
+           18:45  prices       later     closing-2027-01-28.csv is not there yet
+           19:00  prices       later     closing-2027-01-28.csv is there, and not complete
+           19:18  prices       done      5 prices
+           19:19  check        done      every price can be true
+           19:27  values       done      5 accounts, ₦31,564,481.80
+           19:32  letters      done      5 letters
+           19:34  report       done      the page for the head of sales
+           19:34  second_copy  left out  only on a Friday
+           19:34  close        done      the evening is complete
+Friday 29 January
+  17:45  python foreman.py
+         Friday 29 January
+           17:48  prices       done      5 prices
+           17:50  holdings     done      5 clients
+           17:51  check        stopped   CHIBANK went from 76.64 to 7.82 in one day. That cannot be
+                  values       not begun
+                  letters      not begun
+                  report       not begun
+                  second_copy  not begun
+                  close        not begun
+
+$ python letters.py 0060214
+evening          sent    the letter says   it should have said
+Monday           18:04  ₦    272,510.00   ₦    272,510.00
+Tuesday          18:37  ₦    266,805.00   ₦    266,805.00
+Wednesday        20:53  ₦    266,105.00   ₦    266,105.00
+Thursday         19:32  ₦    268,240.00   ₦    268,240.00
+Friday           no letter                ₦    273,560.00   <-
+
+$ python -m pytest -q
+..........................                                               [100%]
+26 passed
+
+==== Three questions of your own ====
+
+$ bash begin.sh; cp plan.toml plan_old.toml
+Monday 25 January, 17:45
+
+$ sed 's/21:00/19:00/' plan_old.toml > plan.toml
+
+$ python town.py "2027-01-28 17:45"; python foreman.py 2027-01-28; echo "exit code $?"
+Thursday 28 January, 17:45
+Thursday 28 January
+  17:45  prices       later     closing-2027-01-28.csv is not there yet
+  17:47  holdings     done      5 clients
+  18:00  prices       later     closing-2027-01-28.csv is not there yet
+  18:15  prices       later     closing-2027-01-28.csv is not there yet
+  18:30  prices       later     closing-2027-01-28.csv is not there yet
+  18:45  prices       later     closing-2027-01-28.csv is not there yet
+  19:00  prices       stopped   closing-2027-01-28.csv is there, and not complete
+         check        not begun
+         values       not begun
+         letters      not begun
+         report       not begun
+         second_copy  not begun
+         close        not begun
+exit code 1
+
+$ python town.py "2027-01-28 19:15"; python foreman.py 2027-01-28 --again prices
+Thursday 28 January, 19:15
+Thursday 28 January
+  19:15  prices       again
+  19:18  prices       done      5 prices
+  19:19  check        done      every price can be true
+  19:27  values       done      5 accounts, ₦31,564,481.80
+  19:32  letters      done      5 letters
+  19:34  report       done      the page for the head of sales
+  19:34  second_copy  left out  only on a Friday
+  19:34  close        done      the evening is complete
+
+$ bash begin.sh; cp week.csv week_old.csv
+Monday 25 January, 17:45
+
+$ echo "2027-01-25,dark,18:02,18:30" >> week.csv
+
+$ python foreman.py; echo "exit code $?"
+Monday 25 January
+  17:48  prices       done      5 prices
+  17:50  holdings     done      5 clients
+  17:51  check        done      every price can be true
+  17:59  values       done      5 accounts, ₦31,219,826.40
+exit code 137
+
+$ python town.py "2027-01-25 18:30"; python foreman.py
+Monday 25 January, 18:30
+Monday 25 January
+  18:33  letters      done      3 letters
+  18:35  report       done      the page for the head of sales
+  18:35  second_copy  left out  only on a Friday
+  18:35  close        done      the evening is complete
+
+$ cut -d, -f 1,4 post.csv
+sent_at,client
+2027-01-25 18:00,Adaeze Obi
+2027-01-25 18:01,Kola Bello
+2027-01-25 18:31,Halima Yusuf
+2027-01-25 18:32,Ibrahim Sani
+2027-01-25 18:33,Ifeoma Udo
+
+==== Your own piece ====
+
+$ python yours.py sample/first_try.toml
+NOT YET: the page about the market did not work, and so five letters did not go
+
+$ python yours.py sample/good_plan.toml
+GOOD: the market has its page, and nobody's letter waits for it
+
+==== Break it on purpose 1. A plan that goes round in a circle ====
+
+$ bash begin.sh; cp plan.toml plan_old.toml
+Monday 25 January, 17:45
+
+$ sed 's/"prices"/"letters"/' plan_old.toml > plan.toml
+
+$ python foreman.py
+REFUSED: these steps wait for each other: check, values, letters, report, second_copy, close
+
+==== Break it on purpose 2. Left out is not done ====
+
+$ bash begin.sh; sed 's/, "left out")  /,)/' foreman.py > strict_foreman.py
+Monday 25 January, 17:45
+
+$ grep "^SETTLED" strict_foreman.py
+SETTLED = ("done",)                            # what comes after may begin
+
+$ python strict_foreman.py; echo "exit code $?"
+Monday 25 January
+  17:48  prices       done      5 prices
+  17:50  holdings     done      5 clients
+  17:51  check        done      every price can be true
+  17:59  values       done      5 accounts, ₦31,219,826.40
+  18:04  letters      done      5 letters
+  18:06  report       done      the page for the head of sales
+  18:06  second_copy  left out  only on a Friday
+         close        not begun
+exit code 1
+
+==== Second reading A. Begun by something that happens ====
+
+$ bash begin.sh; python when_it_comes.py 2027-01-28
+Monday 25 January, 17:45
+18:45  nothing begins: the list is not complete yet
+19:00  nothing begins: the list is not complete yet
+19:15  begins “evening of 2027-01-28”
+19:20  nothing begins: “evening of 2027-01-28” was begun already
+
+==== Second reading B. Which day does it mean? ====
+
+$ python which_day.py
+2024-04-15   from Mon 15 April, 00:00   to Tue 16 April, 00:00
+2024-04-16   from Tue 16 April, 00:00   to Wed 17 April, 00:00
+2024-04-17   from Wed 17 April, 00:00   to Thu 18 April, 00:00
+2024-04-18   from Thu 18 April, 00:00   to Fri 19 April, 00:00
+2024-04-19   from Fri 19 April, 00:00   to Mon 22 April, 00:00
+2024-04-22   from Mon 22 April, 00:00   to Tue 23 April, 00:00
+
+$ bash begin.sh
+Monday 25 January, 17:45
+

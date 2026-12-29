@@ -1,13 +1,14 @@
--- Step 1: how many working days did the settlement take?
-SELECT days_taken, count(*) AS trades
+-- Step 1: how many working days did the settlement take, by the old rule and by the new one?
+SELECT day_traded >= DATE '2026-06-01' AS new_rule, days_taken, count(*) AS trades
 FROM fact_steps
-GROUP BY days_taken
-ORDER BY days_taken;
+GROUP BY new_rule, days_taken
+ORDER BY new_rule, days_taken;
 
 -- Step 2: which ones were late, and which are open?
 SELECT trade_id, day_traded, day_noted, day_settled, days_taken, naira
 FROM fact_steps
-WHERE days_taken > 2 OR days_taken IS NULL
+WHERE days_taken > CASE WHEN day_traded < DATE '2026-06-01' THEN 2 ELSE 1 END
+   OR days_taken IS NULL
 ORDER BY trade_id;
 
 -- Step 3: who came to a branch, and never traded?

@@ -1,0 +1,4 @@
+# What Lab 39 needs. It is in the environment of Lab 37 already.
+pytest==9.1.1
+mypy==2.5.0
+ruff==0.17.8
