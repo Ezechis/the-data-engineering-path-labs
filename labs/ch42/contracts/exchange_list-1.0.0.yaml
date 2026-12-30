@@ -1,0 +1,51 @@
+apiVersion: v3.2.0
+kind: DataContract
+id: exchange-list
+name: The list of the evening
+version: 1.0.0
+status: active
+description:
+  purpose: What was dealt on the exchange on one day, added up for each company.
+  limitations: Not for the time during the day. It is made once, when trading has ended.
+team:
+  name: The exchange, market data
+  members:
+    - username: Mrs Ladipo
+      role: answers the telephone, 0800 to 1900
+schema:
+  - name: exchange_list
+    logicalType: object
+    properties:
+      - name: day
+        logicalType: date
+        required: true
+        description: The day on which it was dealt. The same in every line.
+      - name: symbol
+        logicalType: string
+        required: true
+        description: The short name of the company.
+      - name: close
+        logicalType: number
+        required: true
+        description: The last price of the day, in naira. Without a deal, the price of the day before.
+      - name: deals
+        logicalType: integer
+        required: true
+        description: How many times it was dealt. A nought is written as a nought.
+    quality:
+      - metric: rowCount
+        mustBe: 6
+        description: One line for each company, whether it was dealt or not.
+      - metric: duplicateValues
+        mustBe: 0
+        arguments: {properties: [symbol]}
+slaProperties:
+  - property: timeOfAvailability
+    value: "18:00+01:00"
+    description: From then on, on every trading day, the sign is there. The sign is an empty file beside the list.
+customProperties:
+  - property: changes
+    value: >
+      Whatever an old program can live with (another column, for example) is told 7 days before.
+      Whatever it cannot live with gets a new first number, is told 90 days before, and for that
+      time the list has the old and the new side by side.

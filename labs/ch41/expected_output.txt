@@ -1,0 +1,423 @@
+==== 41.1 Is Kano closed? ====
+
+$ bash begin.sh
+31 working days, 1,638 trades, 1,873 letters. It is Monday, 15 February 2027, 09:20
+
+$ duckdb month.duckdb < sample/total.sql
+┌────────────┬────────┬───────┬───────┬───────┬─────────┐
+│    day     │ trades │ lagos │ abuja │ kano  │ onitsha │
+│    date    │ int64  │ int64 │ int64 │ int64 │  int64  │
+├────────────┼────────┼───────┼───────┼───────┼─────────┤
+│ 2027-02-01 │     56 │    26 │    13 │     9 │       8 │
+│ 2027-02-02 │     52 │    22 │    15 │     9 │       6 │
+│ 2027-02-03 │     51 │    28 │    11 │     5 │       7 │
+│ 2027-02-04 │     52 │    35 │    13 │     0 │       4 │
+│ 2027-02-05 │     61 │    40 │    15 │     0 │       6 │
+│ 2027-02-08 │     48 │    35 │     9 │     0 │       4 │
+│ 2027-02-09 │     59 │    35 │     3 │     0 │      21 │
+│ 2027-02-10 │     60 │    39 │    15 │     0 │       6 │
+│ 2027-02-11 │     52 │    33 │    12 │     0 │       7 │
+│ 2027-02-12 │     49 │    28 │    17 │     0 │       4 │
+└────────────┴────────┴───────┴───────┴───────┴─────────┘
+  10 rows                                     6 columns
+
+$ duckdb month.duckdb < old_watch.sql
+┌──────────────┬──────────┐
+│    about     │ messages │
+│   varchar    │  int64   │
+├──────────────┼──────────┤
+│ a branch     │        1 │
+│ disk         │       30 │
+│ fewer trades │       62 │
+│ letters      │      313 │
+│ slower       │       22 │
+│ NULL         │      428 │
+└──────────────┴──────────┘
+
+$ duckdb month.duckdb -c "FROM messages WHERE about = 'a branch'"
+┌─────────────────────┬──────────┬─────────────────────────┐
+│       moment        │  about   │          words          │
+│      timestamp      │ varchar  │         varchar         │
+├─────────────────────┼──────────┼─────────────────────────┤
+│ 2027-02-04 17:00:00 │ a branch │ WARN branch=KAN lines=0 │
+└─────────────────────┴──────────┴─────────────────────────┘
+
+$ duckdb month.duckdb -c "SELECT count(*) + 1 AS its_number FROM messages WHERE moment < '2027-02-04 17:00'"
+┌────────────┐
+│ its_number │
+│   int64    │
+├────────────┤
+│         16 │
+└────────────┘
+
+==== 41.3 What is worth looking at ====
+
+$ duckdb month.duckdb -c "FROM runs WHERE evening = '2027-02-12'"
+┌────────────┬──────────┬─────────────────────┬─────────────────────┬───────┬─────────┐
+│  evening   │   step   │      began_at       │      ended_at       │ lines │ result  │
+│    date    │ varchar  │      timestamp      │      timestamp      │ int64 │ varchar │
+├────────────┼──────────┼─────────────────────┼─────────────────────┼───────┼─────────┤
+│ 2027-02-12 │ take in  │ 2027-02-12 17:00:00 │ 2027-02-12 17:04:04 │    49 │ good    │
+│ 2027-02-12 │ exchange │ 2027-02-12 17:04:04 │ 2027-02-12 18:13:28 │     0 │ good    │
+│ 2027-02-12 │ tables   │ 2027-02-12 18:13:28 │ 2027-02-12 19:00:40 │    49 │ good    │
+│ 2027-02-12 │ check    │ 2027-02-12 19:00:40 │ 2027-02-12 19:04:18 │     0 │ good    │
+│ 2027-02-12 │ page     │ 2027-02-12 19:04:18 │ 2027-02-12 19:09:47 │     0 │ good    │
+└────────────┴──────────┴─────────────────────┴─────────────────────┴───────┴─────────┘
+
+==== 41.4 Nothing has come ====
+
+$ duckdb month.duckdb < sample/how_patient.sql
+┌────────────┬──────────────┬─────────────────────┐
+│ ring_after │ false_alarms │    kano_heard_at    │
+│   int32    │    int64     │      timestamp      │
+├────────────┼──────────────┼─────────────────────┤
+│          1 │          283 │ 2027-02-04 08:30:00 │
+│          2 │          130 │ 2027-02-04 09:00:00 │
+│          4 │           33 │ 2027-02-04 10:00:00 │
+│          6 │           16 │ 2027-02-04 11:00:00 │
+│          9 │            2 │ 2027-02-04 12:30:00 │
+│         13 │            0 │ 2027-02-04 14:30:00 │
+│         20 │            0 │ 2027-02-05 10:00:00 │
+└────────────┴──────────────┴─────────────────────┘
+
+$ duckdb month.duckdb < sample/how_quiet.sql
+┌─────────┬────────┬─────────┬─────────┐
+│ branch  │ trades │ usually │ at_most │
+│ varchar │ int64  │ double  │  int64  │
+├─────────┼────────┼─────────┼─────────┤
+│ LAG     │    528 │     0.0 │       5 │
+│ ABJ     │    252 │     1.0 │       6 │
+│ KAN     │    192 │     1.0 │       9 │
+│ ONI     │    121 │     2.0 │      11 │
+└─────────┴────────┴─────────┴─────────┘
+
+$ python watch.py look "2027-02-04 14:30"
+Thu 4 Feb, 14:30. Tell somebody now: KAN
+    A branch is quiet for longer than it ever is.
+    nothing since Wed 3 Feb, 15:02. That is 14 half hours, and it has never been more than 9.
+    Who minds: its clients. They get no letter, and nobody has their trades.
+    What to do: pages/quiet.md
+
+Thu 4 Feb, 14:30. Tell in the morning: letters
+    The letters are leaving more slowly than they are written.
+    31 are waiting, and the oldest since Wed 3 Feb, 18:40.
+    Who minds: clients who wait for a letter, and ask at the front desk.
+    What to do: pages/behind.md
+
+5 questions, 2 with an answer
+
+==== 41.5 Behind ====
+
+$ duckdb month.duckdb < sample/queue.sql
+┌────────────┬─────────┬───────┬─────────┐
+│  evening   │ written │ sent  │ waiting │
+│    date    │  int64  │ int64 │  int64  │
+├────────────┼─────────┼───────┼─────────┤
+│ 2027-01-25 │      62 │    60 │      11 │
+│ 2027-01-26 │      59 │    60 │      10 │
+│ 2027-01-27 │      62 │    60 │      12 │
+│ 2027-01-28 │      62 │    60 │      14 │
+│ 2027-01-29 │      63 │    60 │      17 │
+│ 2027-02-01 │      67 │    60 │      24 │
+│ 2027-02-02 │      64 │    60 │      28 │
+│ 2027-02-03 │      63 │    60 │      31 │
+│ 2027-02-04 │      65 │    60 │      36 │
+│ 2027-02-05 │      74 │    60 │      50 │
+│ 2027-02-08 │      62 │    60 │      52 │
+│ 2027-02-09 │      73 │    60 │      65 │
+│ 2027-02-10 │      75 │    60 │      80 │
+│ 2027-02-11 │      67 │    60 │      87 │
+│ 2027-02-12 │      65 │    60 │      92 │
+└────────────┴─────────┴───────┴─────────┘
+  15 rows                      4 columns
+
+==== 41.6 Uneven ====
+
+$ python watch.py look "2027-02-09 16:00"
+Tue 9 Feb, 16:00. Tell somebody now: KAN
+    A branch is quiet for longer than it ever is.
+    nothing since Wed 3 Feb, 15:02. That is 65 half hours, and it has never been more than 9.
+    Who minds: its clients. They get no letter, and nobody has their trades.
+    What to do: pages/quiet.md
+
+Tue 9 Feb, 16:00. Tell in the morning: letters
+    The letters are leaving more slowly than they are written.
+    52 are waiting, and the oldest since Mon 8 Feb, 18:40.
+    Who minds: clients who wait for a letter, and ask at the front desk.
+    What to do: pages/behind.md
+
+Tue 9 Feb, 16:00. Tell in the morning: ONI
+    A branch has far more of the day than it usually has.
+    21 of 58 trades today. That is 36 per cent, and usually it is 11.
+    Who minds: whoever is paid by branch, at the end of the month.
+    What to do: pages/uneven.md
+
+5 questions, 3 with an answer
+
+==== 41.7 Later than promised ====
+
+$ duckdb month.duckdb < sample/evenings.sql
+┌────────────┬────────────┬──────────────┬─────────┬──────────┐
+│  evening   │ page_there │ longest_step │ minutes │ all_good │
+│    date    │  varchar   │   varchar    │ double  │ boolean  │
+├────────────┼────────────┼──────────────┼─────────┼──────────┤
+│ 2027-02-01 │ 19:02      │ exchange     │    72.0 │ true     │
+│ 2027-02-02 │ 19:02      │ exchange     │    72.0 │ true     │
+│ 2027-02-03 │ 19:02      │ exchange     │    70.0 │ true     │
+│ 2027-02-04 │ 19:02      │ exchange     │    68.0 │ true     │
+│ 2027-02-05 │ 18:56      │ exchange     │    62.0 │ true     │
+│ 2027-02-08 │ 19:05      │ exchange     │    69.0 │ true     │
+│ 2027-02-09 │ 19:05      │ exchange     │    69.0 │ true     │
+│ 2027-02-10 │ 19:05      │ exchange     │    68.0 │ true     │
+│ 2027-02-11 │ 22:27      │ tables       │   252.0 │ true     │
+│ 2027-02-12 │ 19:09      │ exchange     │    69.0 │ true     │
+└────────────┴────────────┴──────────────┴─────────┴──────────┘
+  10 rows                                           5 columns
+
+$ python watch.py look "2027-02-11 19:30"
+Thu 11 Feb, 19:30. Tell somebody now: KAN
+    A branch is quiet for longer than it ever is.
+    nothing since Wed 3 Feb, 15:02. That is 97 half hours, and it has never been more than 9.
+    Who minds: its clients. They get no letter, and nobody has their trades.
+    What to do: pages/quiet.md
+
+Thu 11 Feb, 19:30. Tell in the morning: letters
+    The letters are leaving more slowly than they are written.
+    87 are waiting, and the oldest since Wed 10 Feb, 18:40.
+    Who minds: clients who wait for a letter, and ask at the front desk.
+    What to do: pages/behind.md
+
+Thu 11 Feb, 19:30. Tell somebody now: the page
+    The page of the evening is there by 19:30.
+    not there. The step "tables" began at 18:06, and has not ended.
+    Who minds: everybody who reads it at home, and Emeka first.
+    What to do: pages/late.md
+
+5 questions, 3 with an answer
+
+$ duckdb month.duckdb < sample/growing.sql
+┌────────────┬──────────────────┬────────────────┬──────────────────────┐
+│  week_of   │ exchange_minutes │ tables_minutes │ page_on_the_last_day │
+│    date    │      double      │     double     │       varchar        │
+├────────────┼──────────────────┼────────────────┼──────────────────────┤
+│ 2027-01-04 │             66.0 │           15.0 │ 18:39                │
+│ 2027-01-11 │             64.0 │           21.0 │ 18:42                │
+│ 2027-01-18 │             67.0 │           27.0 │ 18:45                │
+│ 2027-01-25 │             69.0 │           33.0 │ 18:59                │
+│ 2027-02-01 │             69.0 │           39.0 │ 18:56                │
+│ 2027-02-08 │             69.0 │           44.0 │ 19:09                │
+└────────────┴──────────────────┴────────────────┴──────────────────────┘
+
+==== 41.8 One message that mattered ====
+
+$ duckdb month.duckdb < sample/less.sql
+┌────────────────────────────────────────────┬───────┐
+│                  messages                  │ many  │
+│                  varchar                   │ int64 │
+├────────────────────────────────────────────┼───────┤
+│ as they were sent                          │   428 │
+│ without the two rules that ask for nothing │   344 │
+│ only when a trouble is new                 │     7 │
+│ a trouble is over only after a whole day   │     4 │
+└────────────────────────────────────────────┴───────┘
+
+==== 41.9 What a message has to say ====
+
+$ cat pages/quiet.md
+# A branch is quiet
+
+**What it means.** No trade has come from this branch for much longer than it is ever quiet.
+Only the hours in which the branches are open are counted.
+
+**What it does not mean.** It does not say that the branch is closed, or that the line is dead.
+Nobody knows yet.
+
+**Now**
+
+1. Phone the branch. Ask one question: "Are you typing in trades?"
+2. *Yes, we are.* Then the line is dead, or they stand somewhere else here. Look for them under
+   the other branches first. If they are not there, phone whoever looks after the line.
+   Tell the front desk that letters to clients of this branch are late.
+3. *No, nobody has come.* Write that beside the trouble, and look again tomorrow.
+
+**Do not** type the trades in here in Lagos. They come by themselves when the line is back,
+and then they are here twice.
+
+**Afterwards.** The trades that come late belong to days that are over. Make those evenings again.
+
+==== 41.10 Who watches the watch? ====
+
+$ python watch.py play --dies "2027-02-08 10:00" | grep -v "^    "
+Thu 4 Feb, 14:30. Tell somebody now: KAN
+
+132 looks found something 245 times. That is 3 troubles: 1 told at once, and 2 for the page in the morning
+
+$ python alive.py "2027-02-08 12:00"; echo "exit code $?"
+the watch is awake. Its last look was on Monday, 8 February, at 10:00
+exit code 0
+
+$ python alive.py "2027-02-15 09:20"; echo "exit code $?"
+NOBODY IS WATCHING. The last look was on Monday, 8 February, at 10:00
+exit code 1
+
+==== 41.12 Proving it ====
+
+$ python watch.py play
+Thu 4 Feb, 14:30. Tell somebody now: KAN
+    A branch is quiet for longer than it ever is.
+    nothing since Wed 3 Feb, 15:02. That is 14 half hours, and it has never been more than 9.
+    Who minds: its clients. They get no letter, and nobody has their trades.
+    What to do: pages/quiet.md
+
+Tue 9 Feb, 15:30. Tell somebody now: ABJ
+    A branch is quiet for longer than it ever is.
+    nothing since Tue 9 Feb, 10:29. That is 10 half hours, and it has never been more than 6.
+    Who minds: its clients. They get no letter, and nobody has their trades.
+    What to do: pages/quiet.md
+
+Thu 11 Feb, 19:30. Tell somebody now: the page
+    The page of the evening is there by 19:30.
+    not there. The step "tables" began at 18:06, and has not ended.
+    Who minds: everybody who reads it at home, and Emeka first.
+    What to do: pages/late.md
+
+333 looks found something 686 times. That is 7 troubles: 3 told at once, and 4 for the page in the morning
+
+$ python alive.py "2027-02-15 09:20"
+the watch is awake. Its last look was on Monday, 15 February, at 09:00
+
+$ python watch.py morning "2027-02-10 08:00"
+The page of Wednesday, 10 February. 4 troubles open.
+  letters, since Wed 3 Feb, 19:30. The letters are leaving more slowly than they are written.
+      pages/behind.md
+  KAN, since Thu 4 Feb, 14:30. A branch is quiet for longer than it ever is.
+      pages/quiet.md
+  ONI, since Tue 9 Feb, 12:00. A branch has far more of the day than it usually has.
+      pages/uneven.md
+  ABJ, since Tue 9 Feb, 15:30. A branch is quiet for longer than it ever is.
+      pages/quiet.md
+
+$ python watch.py morning "2027-02-04 08:00"
+The page of Thursday, 4 February. 1 trouble open.
+  letters, since Wed 3 Feb, 19:30. The letters are leaving more slowly than they are written.
+      pages/behind.md
+
+$ python -m pytest -q
+.............                                                            [100%]
+13 passed
+
+==== Three questions of your own ====
+
+$ python watch.py look "2027-02-05 16:00" --checks answers/first
+1 question, 0 with an answer
+
+$ python watch.py look "2027-02-05 16:00" --checks answers/second
+Fri 5 Feb, 16:00. Tell in the morning: KAN
+    A branch has far less of the day than it usually has.
+    0 of 61 trades today. Usually it has 17 per cent.
+    Who minds: its clients.
+    What to do: pages/uneven.md
+
+1 question, 1 with an answer
+
+$ sed "s/^QUIET = timedelta(days=1) /QUIET = timedelta(hours=1) /" watch.py > forgetful.py
+
+$ python forgetful.py play | grep -v "^    "
+Thu 4 Feb, 14:30. Tell somebody now: KAN
+
+Fri 5 Feb, 08:00. Tell somebody now: KAN
+
+Sat 6 Feb, 08:00. Tell somebody now: KAN
+
+Sun 7 Feb, 08:00. Tell somebody now: KAN
+
+Mon 8 Feb, 08:00. Tell somebody now: KAN
+
+Tue 9 Feb, 08:00. Tell somebody now: KAN
+
+Tue 9 Feb, 15:30. Tell somebody now: ABJ
+
+Wed 10 Feb, 08:00. Tell somebody now: KAN
+
+Thu 11 Feb, 08:00. Tell somebody now: KAN
+
+Thu 11 Feb, 19:30. Tell somebody now: the page
+
+Fri 12 Feb, 08:00. Tell somebody now: KAN
+
+Sat 13 Feb, 08:00. Tell somebody now: KAN
+
+Sun 14 Feb, 08:00. Tell somebody now: KAN
+
+Mon 15 Feb, 08:00. Tell somebody now: KAN
+
+333 looks found something 686 times. That is 32 troubles: 14 told at once, and 18 for the page in the morning
+
+==== Your own piece ====
+
+$ python yours.py sample/first_try
+good  the first lines say what, whom to tell, who minds, and which page
+look  page.md has 0 numbered steps, and somebody who is half asleep needs three or more
+good  it is silent ten minutes after the last one
+good  it rings when nothing has come for five times the longest pause
+look  in the past it would have rung 12 times in 12, and each time the thing came by itself
+Something is still missing.
+
+$ python yours.py sample/light
+good  the first lines say what, whom to tell, who minds, and which page
+good  page.md has 4 numbered steps
+good  it is silent ten minutes after the last one
+good  it rings when nothing has come for five times the longest pause
+good  in the past it would have rung 0 times in 12, and each time the thing came by itself
+Now give the page to somebody else, and watch them follow it.
+
+==== Break it on purpose ====
+
+$ cp checks/1_quiet.sql kept.sql
+
+$ cp sample/with_nights.sql checks/1_quiet.sql
+
+$ python watch.py play | grep "Tell"
+Wed 3 Feb, 20:00. Tell somebody now: ABJ
+Wed 3 Feb, 20:30. Tell somebody now: KAN
+Wed 3 Feb, 20:30. Tell somebody now: ONI
+Wed 3 Feb, 21:00. Tell somebody now: LAG
+Thu 11 Feb, 19:30. Tell somebody now: the page
+
+$ cp kept.sql checks/1_quiet.sql
+
+$ mv pages/late.md pages/when_the_page_is_late.md
+
+$ python -m pytest -q --tb=no
+...........F.                                                            [100%]
+=========================== short test summary info ============================
+FAILED tests/test_watch.py::test_every_question_has_a_page_and_every_page_a_question
+1 failed, 12 passed
+
+$ mv pages/when_the_page_is_late.md pages/late.md
+
+==== Second reading ====
+
+$ duckdb month.duckdb < sample/budget.sql
+┌────────────┬─────────┬────────────┬───────────┐
+│  evening   │  late   │ late_in_20 │ left_over │
+│    date    │ boolean │   int64    │   int64   │
+├────────────┼─────────┼────────────┼───────────┤
+│ 2027-02-12 │ false   │          1 │         0 │
+│ 2027-02-11 │ true    │          1 │         0 │
+│ 2027-02-10 │ false   │          0 │         1 │
+│ 2027-02-09 │ false   │          0 │         1 │
+└────────────┴─────────┴────────────┴───────────┘
+
+$ duckdb month.duckdb < sample/one_evening.sql
+┌──────────┬─────────┬─────────┬──────────────────────────────────┐
+│   step   │  began  │  ended  │             picture              │
+│ varchar  │ varchar │ varchar │             varchar              │
+├──────────┼─────────┼─────────┼──────────────────────────────────┤
+│ take in  │ 17:00   │ 17:04   │ #                                │
+│ exchange │ 17:04   │ 18:13   │  #################               │
+│ tables   │ 18:13   │ 19:00   │                   ############   │
+│ check    │ 19:00   │ 19:04   │                               #  │
+│ page     │ 19:04   │ 19:09   │                                # │
+└──────────┴─────────┴─────────┴──────────────────────────────────┘
+

@@ -1,0 +1,11 @@
+{
+  "what": "The files in share/, for whoever reads them. docs/who-reads.csv says who that is",
+  "agreed": "with Hadiza Sule in Kano and Mr Adeniyi in the treasury, on 26 February 2027",
+  "how_it_changes": "A new column may come at any time. If a column goes, or gets another name or another meaning, the old and the new one are in the file side by side until nobody reads the old one",
+  "files": {
+    "rates": ["rate_date", "currency", "central"],
+    "prices": ["day", "symbol", "close", "volume"],
+    "inflation": ["month", "basket", "compared_with", "percent"],
+    "branch_months": ["month", "branch", "trades", "naira", "commission_ngn"]
+  }
+}

@@ -1,0 +1,8 @@
+# What this lab needs. The first three are in the environment of Lab 23 already.
+duckdb==2.0.1
+duckdb-cli==2.0.1
+pytest==9.1.1
+# Takes a piece of SQL apart, without running it.
+sqlglot==30.41.0
+# Reads the files in which the contracts and the labels are written.
+PyYAML==6.0.5

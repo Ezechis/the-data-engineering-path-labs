@@ -1,0 +1,130 @@
+==== Lab 42, Part C. Whose is it? ====
+
+$ LAB=~/the-data-engineering-path-labs/labs/ch42
+
+$ cd ~/naija-markets
+
+$ source .venv/bin/activate
+
+(.venv) $ git switch -c whose
+Switched to a new branch 'whose'
+
+(.venv) $ cp $LAB/project/{whose,market,share}.py src/
+
+(.venv) $ cp $LAB/project/test_{whose,market,share}.py tests/
+
+(.venv) $ mkdir contracts
+
+(.venv) $ cp $LAB/project/{exchange_list,for_others}.json contracts/
+
+(.venv) $ cp $LAB/project/{who-answers,who-reads}.csv $LAB/project/{market,layout}.md docs/
+
+(.venv) $ cp $LAB/project/{README.md,requirements-dev.txt} .
+
+(.venv) $ python -m pip install -q -r requirements-dev.txt
+
+(.venv) $ python src/whose.py whom rate_once.central
+If it gets another NAME, these stop at once:
+    share/rates.parquet           src/share.py
+    reports/dollar_beside_prices.sql
+    reports/dollar_five.sql
+    checks/odd_rates.sql
+If it gets another MEANING, all of these go on, and may be wrong:
+    share/rates.parquet
+These people get something of it:
+    Mr Adeniyi, treasury: the last five rates of the dollar, every Friday at eight
+These programs have both names in them. Look for yourself:
+    sql/history.sql
+
+(.venv) $ python src/whose.py page
+docs/catalogue.md: 35 tables, 185 columns
+
+(.venv) $ sed -n '/^## `trades`/,/^- Columns/p' docs/catalogue.md
+## `trades`
+
+One row is a trade that was done. **Mr Ekanem, back office** answers for it.
+
+- Goes into: `trade_report`, `trades_in_dollars`, `dim_day`, `fact_holdings`, `fact_trades`
+- Asked by: `reports/dollars_by_day.sql`, `reports/trades_beside_close.sql`, `reports/trades_in_dollars.sql`, `checks/days_without_rate.sql`
+- Columns: `trade_id` VARCHAR, `trade_date` DATE, `client_no` VARCHAR, `symbol` VARCHAR, `side` VARCHAR, `quantity` INTEGER, `price_ngn` DECIMAL(10,2)
+
+(.venv) $ sed '1s/price_ngn/price/' ~/exchange/2027-02-01.csv > work/another_name.csv
+
+(.venv) $ python src/market.py take work/another_name.csv
+REFUSED: another_name.csv has no column price_ngn. It was agreed with Mrs Ladipo at the exchange, on 26 February 2027
+
+(.venv) $ python src/market.py take ~/exchange/2027-02-01.csv
+2027-02-01: 34,412 deals in 5 shares, put aside: nothing, the same as raw/market_days/2027-02-01/2/totals.csv
+
+(.venv) $ sed -i 's/currency, central FROM/currency, central AS naira FROM/' src/share.py
+
+(.venv) $ python src/share.py
+REFUSED: rates.parquet would have no column central. contracts/for_others.json says who relies on it
+
+(.venv) $ sed -i 's/central AS naira FROM/central FROM/' src/share.py
+
+(.venv) $ python src/share.py
+rates.parquet          62,840 rows   183,234 bytes
+prices.parquet            118 rows     1,531 bytes
+inflation.parquet       2,296 rows     8,559 bytes
+branch_months.parquet      68 rows     2,080 bytes
+
+(.venv) $ sed -i 's/^public_holidays,.*/public_holidays,"Mrs Akpan, front desk"/' docs/who-answers.csv
+
+(.venv) $ python -m pytest -q --tb=line tests/test_whose.py | grep "python src"
+E   AssertionError: python src/whose.py page
+/home/ada/naija-markets/tests/test_whose.py:19: AssertionError: python src/whose.py page
+
+(.venv) $ python src/whose.py page
+docs/catalogue.md: 35 tables, 185 columns
+
+(.venv) $ python -m pytest -q --tb=line tests/test_whose.py | tail -n 3
+........                                                                 [100%]
+8 passed in 20.05s
+
+(.venv) $ git status --short
+ M README.md
+ M docs/layout.md
+ M docs/market.md
+ M requirements-dev.txt
+ M src/market.py
+ M src/share.py
+ M tests/test_market.py
+ M tests/test_share.py
+?? contracts/
+?? docs/catalogue.md
+?? docs/who-answers.csv
+?? docs/who-reads.csv
+?? src/whose.py
+?? tests/test_whose.py
+
+(.venv) $ git add README.md contracts docs requirements-dev.txt src tests
+
+(.venv) $ git commit -q -m "Say whose every table is, and who reads it"
+
+(.venv) $ git push shared whose:main
+Enumerating objects: 33, done.
+Counting objects: 100% (33/33), done.
+Delta compression using up to 4 threads
+Compressing objects: 100% (21/21), done.
+Writing objects: 100% (21/21), 12.35 KiB | 632.00 KiB/s, done.
+Total 21 (delta 12), reused 0 (delta 0), pack-reused 0
+remote: yes   Is it free of known traps?             (Ruff)
+remote: yes   Do the pieces fit together?            (mypy)
+remote: yes   Would the evening begin as planned?    (the tests in flow/)
+remote: yes   Are the answers right?                 (the tests in tests/)
+To /home/ada/shared/naija-markets.git
+   ba5d860..60abf2c  whose -> main
+
+(.venv) $ git switch main
+Switched to branch 'main'
+
+(.venv) $ git merge -q whose
+
+(.venv) $ git branch -d whose
+Deleted branch whose (was 60abf2c).
+
+(.venv) $ git --no-pager log --oneline -2 --decorate
+60abf2c (HEAD -> main, shared/main) Say whose every table is, and who reads it
+ba5d860 Ring when it matters, and say it once
+

@@ -1,0 +1,137 @@
+==== Lab 40, Part C. Look first ====
+
+$ LAB=~/the-data-engineering-path-labs/labs/ch40
+
+$ cd ~/naija-markets
+
+$ source .venv/bin/activate
+
+(.venv) $ git switch -c look-first
+Switched to a new branch 'look-first'
+
+(.venv) $ mkdir -p checks/evening
+
+(.venv) $ cp $LAB/project/evening/*.sql checks/evening/
+
+(.venv) $ cp $LAB/project/{look,market}.py src/
+
+(.venv) $ cp $LAB/project/{evening,test_evening}.py flow/
+
+(.venv) $ cp $LAB/project/{test_look,test_market}.py tests/
+
+(.venv) $ cp $LAB/project/{looking,evening,market}.md $LAB/project/put-aside.csv docs/
+
+(.venv) $ cp $LAB/project/README.md .
+
+(.venv) $ python src/look.py all
+7 questions about 10 evenings, to be held back: none
+
+(.venv) $ python src/market.py take ~/exchange/2027-01-20.csv
+2027-01-20: 34,464 deals in 5 shares, put aside: 070840014, the same as raw/market_days/2027-01-20/1/totals.csv
+
+(.venv) $ python src/look.py all
+2027-01-28  say so     7_somebody_has_asked: line 070840014 of 2027-01-20 has been aside for 8 days
+2027-01-29  say so     7_somebody_has_asked: line 070840014 of 2027-01-20 has been aside for 9 days
+7 questions about 10 evenings, to be held back: none
+
+(.venv) $ grep "^070840014" ~/exchange/2027-01-20.csv
+070840014,2027-01-20 11:23:24.538,placed,DELTAFOODS,4O0,15.72,NG
+
+(.venv) $ echo '2027-01-20,070840014,Ada,"400, says the exchange. It was an order, and not a deal"' >> docs/put-aside.csv
+
+(.venv) $ python src/look.py all
+7 questions about 10 evenings, to be held back: none
+
+(.venv) $ cp $LAB/project/saved.csv ~/office/data/
+
+(.venv) $ (cd ~/office && python office.py until "2027-02-01 17:00")
+Monday 01 February, 17:00. The office has 493 trades
+
+(.venv) $ python $LAB/../ch37/exchange.py 2027-02-01 1 ~/exchange/2027-02-01.csv
+265,000 lines in /home/ada/exchange/2027-02-01.csv
+
+(.venv) $ head -n 120001 ~/exchange/2027-02-01.csv > work/half.csv
+
+(.venv) $ bash ask_office.sh
+  16 rows,  1,265 bytes  raw/office_trades/2027-02-01/1/after_2027-01-29_13-59-59.csv
+ 493 rows,  3,460 bytes  raw/office_numbers/2027-02-01/1/numbers.csv
+
+(.venv) $ bash night.sh 2027-02-01
+88 files, all as they came
+after_2027-01-29_13-59-59.csv: as agreed, 16 lines
+numbers.csv: as agreed, 493 lines
+2027-02-01: 2 answers, 10 new trades, 0 changed, 0 gone
+days touched: 2027-02-01
+
+(.venv) $ python src/market.py take work/half.csv
+2027-02-01: 15,507 deals in 5 shares, put aside: nothing, kept as raw/market_days/2027-02-01/1/totals.csv
+
+(.venv) $ python src/look.py 2027-02-01; echo "exit code $?"
+2027-02-01  hold back  2_as_long_as_usual: 15507 deals, and the middle of the last 10 lists is 34454
+7 questions about 1 evening, to be held back: 2027-02-01
+exit code 1
+
+(.venv) $ python src/market.py take ~/exchange/2027-02-01.csv
+2027-02-01: 34,412 deals in 5 shares, put aside: nothing, kept as raw/market_days/2027-02-01/2/totals.csv
+
+(.venv) $ python src/look.py 2027-02-01; echo "exit code $?"
+7 questions about 1 evening, to be held back: none
+exit code 0
+
+(.venv) $ python src/market.py ours | tail -n 1
+2027-02-01   5,699.8 million naira   ours   2.00   0.018%
+
+(.venv) $ bash flow/foreman.sh test
+.........                                                                [100%]
+9 passed in 19.51s
+
+(.venv) $ git status --short
+ M README.md
+ M docs/evening.md
+ M docs/market.md
+ M docs/runs.csv
+ M flow/evening.py
+ M flow/test_evening.py
+ M raw/arrived.csv
+ M src/market.py
+ M tests/test_market.py
+?? checks/evening/
+?? docs/looking.md
+?? docs/put-aside.csv
+?? src/look.py
+?? tests/test_look.py
+
+(.venv) $ git add README.md checks docs flow raw src tests
+
+(.venv) $ git commit -q -m "Look at an evening before anybody uses it"
+
+(.venv) $ git push shared look-first:main
+Enumerating objects: 45, done.
+Counting objects: 100% (45/45), done.
+Delta compression using up to 4 threads
+Compressing objects: 100% (28/28), done.
+Writing objects: 100% (29/29), 10.07 KiB | 1.01 MiB/s, done.
+Total 29 (delta 15), reused 0 (delta 0), pack-reused 0
+remote: yes   Is it free of known traps?             (Ruff)
+remote: yes   Do the pieces fit together?            (mypy)
+remote: yes   Would the evening begin as planned?    (the tests in flow/)
+remote: yes   Are the answers right?                 (the tests in tests/)
+To /home/ada/shared/naija-markets.git
+   6ae02d0..e67d199  look-first -> main
+
+(.venv) $ git switch main
+Switched to branch 'main'
+
+(.venv) $ git merge -q look-first
+
+(.venv) $ git branch -d look-first
+Deleted branch look-first (was e67d199).
+
+(.venv) $ git tag 2027-02-03
+
+(.venv) $ git push -q shared 2027-02-03
+
+(.venv) $ git --no-pager log --oneline -2 --decorate
+e67d199 (HEAD -> main, tag: 2027-02-03, shared/main) Look at an evening before anybody uses it
+6ae02d0 (tag: 2027-02-01) Ask the same four questions of every change
+

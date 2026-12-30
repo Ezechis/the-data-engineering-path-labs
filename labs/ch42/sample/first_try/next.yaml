@@ -1,0 +1,44 @@
+apiVersion: v3.2.0
+kind: DataContract
+id: savings-club
+name: Who has paid in this month
+version: 1.1.0
+status: proposed
+team:
+  name: The savings club of the street
+  members:
+    - username: Mr Danladi
+      role: writes it, and answers the telephone in the evening
+    - username: me
+      role: reads it, and pays out
+schema:
+  - name: paid
+    logicalType: object
+    properties:
+      - name: member
+        logicalType: string
+        required: true
+        description: The first name, as it stands in the book of the club.
+      - name: paid_on
+        logicalType: date
+        description: The day on which the money was in the box. Blank if nothing came.
+      - name: amount
+        logicalType: number
+        required: true
+        description: What was paid in this month. A nought if nothing came.
+      - name: how
+        logicalType: string
+        description: In the box, or by transfer.
+    quality:
+      - metric: rowCount
+        mustBe: 5
+      - metric: duplicateValues
+        mustBe: 0
+        arguments: {properties: [member]}
+slaProperties:
+  - property: timeOfAvailability
+    value: "20:00+01:00"
+    description: On the last evening of the month.
+customProperties:
+  - property: changes
+    value: We talk about it on the Sunday before. Whatever goes away stays for one more month beside the new one.

@@ -1,0 +1,367 @@
+==== 42.1 A better name ====
+
+$ bash begin.sh
+made 7 tables: dollar, prices, trades_valued, sectors_held, branch_days, client_letters, evening_page
+
+$ diff tables/dollar.sql better_name/dollar.sql
+2c2
+< SELECT day, central AS rate
+---
+> SELECT day, central AS naira_per_dollar
+
+$ cp better_name/*.sql tables/
+
+$ python build.py
+made 7 tables: dollar, prices, trades_valued, sectors_held, branch_days, client_letters, evening_page
+gone: dollar.rate. new: dollar.naira_per_dollar. other numbers: nothing
+
+$ duckdb firm.duckdb < drawer/friday.sql
+Binder Error: Referenced column "rate" not found in FROM clause!
+Candidate bindings: "naira_per_dollar", "day"
+
+LINE 1: SELECT day, rate FROM dollar ORDER BY day DESC LIMIT 5;
+                    ^^^^
+
+==== 42.3 Three kinds of label ====
+
+$ bash begin.sh
+made 7 tables: dollar, prices, trades_valued, sectors_held, branch_days, client_letters, evening_page
+
+$ duckdb firm.duckdb -c "DESCRIBE dollar"
+┌──────────────┐
+│    dollar    │
+│              │
+│ day  date    │
+│ rate decimal │
+└──────────────┘
+
+$ duckdb firm.duckdb -c "SELECT count(*) AS rows, max(day) AS newest FROM dollar"
+┌───────┬────────────┐
+│ rows  │   newest   │
+│ int64 │    date    │
+├───────┼────────────┤
+│     9 │ 2027-02-25 │
+└───────┴────────────┘
+
+==== 42.4 What is this table made of? ====
+
+$ python lineage.py tables
+dollar          is made of dollar_rates
+prices          is made of exchange_list
+trades_valued   is made of dollar, trades
+sectors_held    is made of companies, holdings, prices
+branch_days     is made of trades_valued
+client_letters  is made of clients, trades_valued
+evening_page    is made of branch_days, sectors_held
+
+==== 42.5 Which column goes where ====
+
+$ python lineage.py from evening_page.dollars
+evening_page.dollars
+    branch_days.dollars
+        trades_valued.dollars
+            dollar.rate
+                dollar_rates.central
+            trades.price_ngn
+            trades.quantity
+
+$ python lineage.py into dollar.rate
+dollar.rate
+    trades_valued.dollars
+        branch_days.dollars
+            evening_page.dollars
+
+==== 42.6 What the recipe does not say ====
+
+$ python lineage.py into dollar_rates.currency
+dollar_rates.currency
+
+$ python lineage.py rows dollar_rates.currency
+dollar_rates.currency decides about the rows of: dollar
+
+$ tail -n 3 asked.csv
+2027-02-24 18:42:00,the page,"SELECT day, turnover, dollars FROM evening_page ORDER BY day DESC LIMIT 1"
+2027-02-25 10:15:00,emeka,"SELECT symbol, close FROM prices WHERE day >= current_date - 5"
+2027-02-25 18:42:00,the page,"SELECT day, turnover, dollars FROM evening_page ORDER BY day DESC LIMIT 1"
+
+$ python lineage.py asked dollar.rate
+r.adeniyi: 3 times, last on Friday, 19 February, at 08:00
+
+$ python lineage.py whom dollar.rate
+If it gets another NAME, this stops at once:
+    trades_valued   the evening, Ada
+    a question by   r.adeniyi
+If it gets another MEANING, this goes on, and is wrong:
+    trades_valued   the evening, Ada
+    branch_days     the evening, Ada
+    evening_page    the head of trading, Emeka
+    a question by   r.adeniyi
+    a question by   the page
+
+==== 42.7 One book for every table ====
+
+$ python catalogue.py page dollar
+dollar: One dollar in naira, on each day.
+  belongs to   the evening, Ada
+  made of      dollar_rates
+  goes into    trades_valued
+  asked by     r.adeniyi (3)
+  agreements   contracts/dollar-1.0.0.yaml
+  rows         9, the newest of Thursday, 25 February
+  day          DATE
+  rate         DECIMAL(12,4)  Naira for one dollar, by the central bank. It is not what a bureau de change gives you.
+
+$ python catalogue.py find dollar
+dollar_rates: The rates of the central bank, one line for each currency and day.
+dollar: One dollar in naira, on each day.
+dollar.rate: Naira for one dollar, by the central bank. It is not what a bureau de change gives you.
+trades_valued.dollars
+branch_days.dollars
+evening_page.dollars
+
+$ python catalogue.py gaps
+every table has a label, and every label has a table
+
+==== 42.8 An agreement with two signatures ====
+
+$ python contract.py check contracts/exchange_list-1.0.0.yaml deliveries/*.csv; echo "exit code $?"
+2027-02-22.csv  as agreed
+2027-02-23.csv
+    new       high. The contract does not have it
+2027-02-24.csv
+    DOUBTFUL  close is blank in 1 of the lines
+2027-02-25.csv
+    LATE      the sign was there at 18:24, and 18:00 was agreed
+2027-02-26.csv
+    BROKEN    close is missing
+    new       closing_price. The contract does not have it
+exit code 1
+
+==== 42.9 May this be changed? ====
+
+$ python contract.py compare contracts/exchange_list-1.0.0.yaml contracts/exchange_list-draft.yaml
+breaks  close is gone
+breaks  it comes at 18:30, and not at 18:00
+fits    closing_price is new
+fits    high is new
+It calls itself 1.1.0. It has to be 2.0.0
+
+$ python contract.py compare contracts/exchange_list-1.0.0.yaml contracts/exchange_list-1.1.0.yaml
+fits    closing_price is new
+fits    high is new
+It calls itself 1.1.0. That is right
+
+$ python contract.py compare contracts/exchange_list-1.1.0.yaml contracts/exchange_list-2.0.0.yaml
+breaks  close is gone
+It calls itself 2.0.0. That is right
+
+==== 42.10 You are somebody's exchange ====
+
+$ cp better_name/*.sql tables/
+
+$ python build.py --agreed; echo "exit code $?"
+BROKEN    rate is missing
+          This was agreed with r.adeniyi (reads it, treasury, second floor)
+          in contracts/dollar-1.0.0.yaml
+The old tables stay as they are.
+exit code 1
+
+$ cp both_names/dollar.sql tables/
+
+$ python build.py --agreed
+made 7 tables: dollar, prices, trades_valued, sectors_held, branch_days, client_letters, evening_page
+gone: nothing. new: dollar.naira_per_dollar. other numbers: nothing
+
+$ duckdb firm.duckdb < drawer/friday.sql
+┌────────────┬───────────────┐
+│    day     │     rate      │
+│    date    │ decimal(12,4) │
+├────────────┼───────────────┤
+│ 2027-02-25 │     1383.2700 │
+│ 2027-02-24 │     1387.9500 │
+│ 2027-02-23 │     1393.3800 │
+│ 2027-02-22 │     1398.2900 │
+│ 2027-02-19 │     1398.1800 │
+└────────────┴───────────────┘
+
+$ python lineage.py asked dollar.rate --in asked_in_march.csv
+r.adeniyi: 2 times, last on Friday, 12 March, at 08:00
+
+$ python lineage.py asked dollar.rate --in asked_in_march.csv --since 2027-03-19
+nobody
+
+$ python lineage.py asked dollar.naira_per_dollar --in asked_in_march.csv
+r.adeniyi: 2 times, last on Friday, 26 March, at 08:00
+
+==== 42.11 Proving it ====
+
+$ bash begin.sh
+made 7 tables: dollar, prices, trades_valued, sectors_held, branch_days, client_letters, evening_page
+
+$ python prove.py names
+53 columns got another name, one after the other. 54 times, a table or a question stopped.
+The recipes had named 54 of them beforehand, and 0 that did not stop.
+
+$ python prove.py values
+53 columns got something else into them, one after the other. 221 times, another column came out different.
+The recipes had named 221 of them beforehand, and 40 that stayed as they were.
+
+$ python lineage.py whom exchange_list.close
+If it gets another NAME, this stops at once:
+    prices          the evening, Ada
+If it gets another MEANING, this goes on, and is wrong:
+    prices          the evening, Ada
+    sectors_held    back office, Mr Ekanem
+    evening_page    the head of trading, Emeka
+    a question by   emeka
+
+$ python -m pytest -q
+....................                                                     [100%]
+20 passed
+
+==== Three questions of your own ====
+
+$ python lineage.py into clients.name
+clients.name
+    client_letters.name
+
+$ python lineage.py asked client_letters.name
+front.desk: 8 times, last on Wednesday, 24 February, at 09:05
+
+$ python contract.py compare contracts/exchange_list-1.0.0.yaml answers/exchange_list.yaml
+breaks  rowCount is no longer promised to be 6
+It calls itself 1.0.1. It has to be 2.0.0
+
+$ python lineage.py whom clients.city
+If it gets another NAME, this stops at once:
+    nobody that we know of
+If it gets another MEANING, this goes on, and is wrong:
+    nobody that we know of
+
+$ cp answers/with_euro.sql tables/dollar.sql
+
+$ python build.py --agreed
+DOUBTFUL  duplicateValues is 9, and 0 was agreed
+          This was agreed with r.adeniyi (reads it, treasury, second floor)
+          in contracts/dollar-1.0.0.yaml
+The old tables stay as they are.
+
+$ bash begin.sh
+made 7 tables: dollar, prices, trades_valued, sectors_held, branch_days, client_letters, evening_page
+
+==== Your own piece ====
+
+$ python yours.py sample/first_try
+look  1 person is named, and an agreement needs two: who sends it, and who reads it
+look  3 columns, and nobody has said what this is: member
+good  it says when it has to be there
+look  it does not say how it may be changed
+good  good.csv is as agreed
+look  bad.csv gets through
+look  the next one calls itself 1.1.0, and it has to be 2.0.0, because: breaks  naira is gone
+Something is still missing.
+
+$ python yours.py sample/savings_club
+good  2 people are named
+good  3 columns, each with a sentence
+good  it says when it has to be there
+good  it says how it may be changed
+good  good.csv is as agreed
+good  bad.csv is caught: BROKEN    naira is no number in 1 of the lines
+good  the next one is 1.1.0, and that is right
+Now show it to the other one. It takes two to make an agreement.
+
+==== Break it on purpose ====
+
+$ cp better_name/*.sql tables/
+
+$ python build.py
+made 7 tables: dollar, prices, trades_valued, sectors_held, branch_days, client_letters, evening_page
+gone: dollar.rate. new: dollar.naira_per_dollar. other numbers: nothing
+
+$ python catalogue.py gaps; echo "exit code $?"
+there is a label for dollar.rate, and no such column
+exit code 1
+
+$ bash begin.sh
+made 7 tables: dollar, prices, trades_valued, sectors_held, branch_days, client_letters, evening_page
+
+$ cp answers/hidden.py .
+
+$ python hidden.py
+1995315.0000
+
+$ python lineage.py whom branch_days.turnover
+If it gets another NAME, this stops at once:
+    evening_page    the head of trading, Emeka
+    a question by   hadiza.s
+If it gets another MEANING, this goes on, and is wrong:
+    evening_page    the head of trading, Emeka
+    a question by   hadiza.s
+    a question by   the page
+
+$ duckdb -c "COPY (SELECT day, symbol, close * 100 AS close, deals FROM 'deliveries/2027-02-22.csv') TO 'deliveries/kobo.csv'"
+
+$ head -n 3 deliveries/kobo.csv
+day,symbol,close,deals
+2027-02-22,ALPHACEM,49572.0,236
+2027-02-22,BETAOIL,10043.0,86
+
+$ python contract.py check contracts/exchange_list-1.0.0.yaml deliveries/kobo.csv
+kobo.csv  as agreed
+
+==== Second reading ====
+
+$ python lineage.py event dollar
+{
+  "eventType": "COMPLETE",
+  "eventTime": "2027-02-26T18:41:07+01:00",
+  "producer": "https://example.com/labs/ch42/lineage.py",
+  "schemaURL": "https://openlineage.io/spec/2-0-2/OpenLineage.json",
+  "run": {"runId": "0c9a42d1-6f1e-4b57-9d5e-2a6b1f4c8e42"},
+  "job": {"namespace": "the-firm", "name": "build.dollar"},
+  "inputs": [{"namespace": "the-firm", "name": "dollar_rates"}],
+  "outputs": [
+    {
+      "namespace": "the-firm",
+      "name": "dollar",
+      "facets": {
+        "columnLineage": {
+          "_producer": "https://example.com/labs/ch42/lineage.py",
+          "_schemaURL": "https://openlineage.io/spec/facets/1-2-0/ColumnLineageDatasetFacet.json",
+          "fields": {
+            "day": {
+              "inputFields": [
+                {
+                  "namespace": "the-firm",
+                  "name": "dollar_rates",
+                  "field": "day",
+                  "transformations": [{"type": "DIRECT"}]
+                }
+              ]
+            },
+            "rate": {
+              "inputFields": [
+                {
+                  "namespace": "the-firm",
+                  "name": "dollar_rates",
+                  "field": "central",
+                  "transformations": [{"type": "DIRECT"}]
+                }
+              ]
+            }
+          },
+          "dataset": [
+            {
+              "namespace": "the-firm",
+              "name": "dollar_rates",
+              "field": "currency",
+              "transformations": [{"type": "INDIRECT"}]
+            }
+          ]
+        }
+      }
+    }
+  ]
+}
+

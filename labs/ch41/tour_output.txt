@@ -1,0 +1,147 @@
+==== Lab 41, Part C. Ring when it matters ====
+
+$ LAB=~/the-data-engineering-path-labs/labs/ch41
+
+$ cd ~/naija-markets
+
+$ source .venv/bin/activate
+
+(.venv) $ git switch -c ring
+Switched to a new branch 'ring'
+
+(.venv) $ mkdir -p checks/watch docs/what-happened
+
+(.venv) $ cp $LAB/project/watch/*.sql checks/watch/
+
+(.venv) $ cp $LAB/project/watch.py src/
+
+(.venv) $ cp $LAB/project/test_watch.py tests/
+
+(.venv) $ cp $LAB/project/{when-it-rings,evening,what-we-ask}.md docs/
+
+(.venv) $ cp $LAB/project/README.md .
+
+(.venv) $ python -m pytest -q tests/test_watch.py tests/test_promises.py
+..............                                                           [100%]
+14 passed in 33.22s
+
+(.venv) $ (cd ~/office && python office.py until "2027-02-15 17:00")
+Monday 15 February, 17:00. The office has 574 trades
+
+(.venv) $ python src/watch.py 2027-02-15
+Tell somebody now: the evening
+    The evening is made by half past seven.
+    the last one that was made is Monday, 1 February.
+    Who minds: everybody who reads our tables in the morning.
+    What to do: docs/when-it-rings.md, "The evening is not made"
+Monday, 15 February: 1 of 3 questions asked, 1 trouble open
+
+(.venv) $ bash ask_office.sh
+  86 rows,  6,383 bytes  raw/office_trades/2027-02-15/1/after_2027-02-01_14-19-11.csv
+ 574 rows,  4,027 bytes  raw/office_numbers/2027-02-15/1/numbers.csv
+
+(.venv) $ bash night.sh 2027-02-15
+92 files, all as they came
+after_2027-02-01_14-19-11.csv: as agreed, 86 lines
+numbers.csv: as agreed, 574 lines
+2027-02-15: 2 answers, 81 new trades, 0 changed, 0 gone
+days touched: 2027-02-02 2027-02-03 2027-02-04 2027-02-05 2027-02-08 2027-02-09 2027-02-10 2027-02-11 2027-02-12 2027-02-15
+
+(.venv) $ for day in 10 11 12; do python src/watch.py 2027-02-$day --try | tail -n 1; done
+Wednesday, 10 February: 3 of 3 questions asked, 1 trouble open
+Thursday, 11 February: 3 of 3 questions asked, 1 trouble open
+Friday, 12 February: 3 of 3 questions asked, 2 troubles open
+
+(.venv) $ python src/watch.py 2027-02-15
+Tell somebody now: Kano
+    A branch is quiet for longer than it ever is.
+    nothing since Wednesday, 3 February. That is 8 working days, and in the four weeks before it was never more than 4.
+    Who minds: its clients. They get no letter, and nobody has their trades.
+    What to do: docs/when-it-rings.md, "A branch is quiet"
+Tell in the morning: the dollar
+    The rates of a day are in by the evening.
+    the newest rate is of Thursday, 24 December 2026. That is 53 days, and 5 are allowed.
+    Who minds: whoever reads a report in dollars. Its last days are missing.
+    What to do: docs/when-it-rings.md, "The rates are old"
+Over: the evening, since 2027-02-15
+Monday, 15 February: 3 of 3 questions asked, 2 troubles open
+
+(.venv) $ python src/watch.py 2027-02-15
+Still open: Kano, since 2027-02-15
+Still open: the dollar, since 2027-02-15
+Monday, 15 February: 3 of 3 questions asked, 2 troubles open
+
+(.venv) $ (cd ~/office && python office.py until "2027-02-16 17:00")
+Tuesday 16 February, 17:00. The office has 600 trades
+
+(.venv) $ bash ask_office.sh
+  31 rows,  2,384 bytes  raw/office_trades/2027-02-16/1/after_2027-02-15_13-58-30.csv
+ 600 rows,  4,209 bytes  raw/office_numbers/2027-02-16/1/numbers.csv
+
+(.venv) $ bash night.sh 2027-02-16
+94 files, all as they came
+after_2027-02-15_13-58-30.csv: as agreed, 31 lines
+numbers.csv: as agreed, 600 lines
+2027-02-16: 2 answers, 26 new trades, 0 changed, 0 gone
+days touched: 2027-02-04 2027-02-05 2027-02-08 2027-02-09 2027-02-10 2027-02-12 2027-02-15 2027-02-16
+
+(.venv) $ tail -n 2 docs/runs.csv
+2027-02-15,2026-12-29 19:18:24,2,81,0,0,2027-02-02 2027-02-03 2027-02-04 2027-02-05 2027-02-08 2027-02-09 2027-02-10 2027-02-11 2027-02-12 2027-02-15,574,205051904.60
+2027-02-16,2026-12-29 22:17:25,2,26,0,0,2027-02-04 2027-02-05 2027-02-08 2027-02-09 2027-02-10 2027-02-12 2027-02-15 2027-02-16,600,222809217.50
+
+(.venv) $ python src/watch.py 2027-02-16
+Over: Kano, since 2027-02-15
+Still open: the dollar, since 2027-02-15
+Tuesday, 16 February: 3 of 3 questions asked, 1 trouble open
+
+(.venv) $ cat docs/troubles.csv
+check,name,tell,since,over
+1_the_evening,the evening,now,2027-02-15,2027-02-15
+2_a_quiet_branch,Kano,now,2027-02-15,2027-02-16
+3_old_rates,the dollar,in the morning,2027-02-15,
+
+(.venv) $ cp $LAB/accounts/2027-02-04-kano.md docs/what-happened/
+
+(.venv) $ git status --short
+ M README.md
+ M docs/evening.md
+ M docs/runs.csv
+ M docs/what-we-ask.md
+ M raw/arrived.csv
+?? checks/watch/
+?? docs/troubles.csv
+?? docs/what-happened/
+?? docs/when-it-rings.md
+?? src/watch.py
+?? tests/test_watch.py
+
+(.venv) $ git add README.md checks docs raw src tests
+
+(.venv) $ git commit -q -m "Ring when it matters, and say it once"
+
+(.venv) $ git push shared ring:main
+Enumerating objects: 33, done.
+Counting objects: 100% (33/33), done.
+Delta compression using up to 4 threads
+Compressing objects: 100% (20/20), done.
+Writing objects: 100% (22/22), 11.19 KiB | 1.12 MiB/s, done.
+Total 22 (delta 10), reused 0 (delta 0), pack-reused 0
+remote: yes   Is it free of known traps?             (Ruff)
+remote: yes   Do the pieces fit together?            (mypy)
+remote: yes   Would the evening begin as planned?    (the tests in flow/)
+remote: yes   Are the answers right?                 (the tests in tests/)
+To /home/ada/shared/naija-markets.git
+   e67d199..ba5d860  ring -> main
+
+(.venv) $ git switch main
+Switched to branch 'main'
+
+(.venv) $ git merge -q ring
+
+(.venv) $ git branch -d ring
+Deleted branch ring (was ba5d860).
+
+(.venv) $ git --no-pager log --oneline -2 --decorate
+ba5d860 (HEAD -> main, shared/main) Ring when it matters, and say it once
+e67d199 (tag: 2027-02-03) Look at an evening before anybody uses it
+

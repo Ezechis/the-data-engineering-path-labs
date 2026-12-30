@@ -1,0 +1,36 @@
+table,who
+answers_in,Ada Okafor
+branches,Ada Okafor
+client_history,"Mrs Akpan, front desk"
+clients,"Mrs Akpan, front desk"
+contract_notes,"Mr Ekanem, back office"
+currency_name,Ada Okafor
+days_in_dollars,Ada Okafor
+dim_branch,Ada Okafor
+dim_client,Ada Okafor
+dim_day,Ada Okafor
+dim_security,Ada Okafor
+fact_holdings,Ada Okafor
+fact_trades,Ada Okafor
+fx_rate,Ada Okafor
+inflation,Ada Okafor
+inflation_series,Ada Okafor
+month_ends,"Mr Ekanem, back office"
+opening_holdings,"Mr Ekanem, back office"
+orders,"Mrs Akpan, front desk"
+orders_lagos,Ada Okafor
+prices,Ada Okafor
+public_holidays,"Mr Ekanem, back office"
+published,Ada Okafor
+rate_once,Ada Okafor
+securities,Ada Okafor
+share/branch_months.parquet,Ada Okafor
+share/inflation.parquet,Ada Okafor
+share/prices.parquet,Ada Okafor
+share/rates.parquet,Ada Okafor
+slips,"Mrs Akpan, front desk"
+trade_branch,"Mr Ekanem, back office"
+trade_report,Ada Okafor
+trades,"Mr Ekanem, back office"
+trades_in_dollars,Ada Okafor
+wide_trades,Ada Okafor

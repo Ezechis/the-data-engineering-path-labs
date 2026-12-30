@@ -1,0 +1,403 @@
+==== 40.1 A day on which nothing happened ====
+
+$ bash begin.sh
+63 lists, from 2026-11-02 to 2027-02-02
+┌────────────────┬───────┬───────────┐
+│ rows_that_came │ lists │ open_days │
+│     int64      │ int64 │   int64   │
+├────────────────┼───────┼───────────┤
+│           1249 │    63 │        65 │
+└────────────────┴───────┴───────────┘
+
+$ head -n 6 lists/2027-02-02.csv
+symbol,before,close,shares,deals,naira
+ALPHACEM,495.16,495.16,0,0,0.00
+BETAOIL,90.33,90.33,0,0,0.00
+CHIBANK,78.40,78.40,0,0,0.00
+DELTAFOODS,15.74,15.74,0,0,0.00
+EKOINSURE,1.28,1.28,0,0,0.00
+
+$ grep 2027-02-02 ours.csv
+2027-02-02,BETAOIL,SELL,18100,89.65
+2027-02-02,CHIBANK,BUY,40000,77.14
+2027-02-02,DELTAFOODS,SELL,29300,15.74
+
+$ head -n 6 lists/2027-02-01.csv
+symbol,before,close,shares,deals,naira
+ALPHACEM,492.12,495.16,218922,114,107391869.52
+BETAOIL,88.22,90.33,1474532,47,131606383.44
+CHIBANK,78.16,78.40,663166,267,51859878.90
+DELTAFOODS,15.45,15.74,1271608,160,19980888.04
+EKOINSURE,1.28,1.28,0,0,0.00
+
+==== 40.4 A question whose answer should be empty ====
+
+$ python look.py 2026-11-11
+8 checks, 1 day: something on 0 of them
+
+$ python look.py 2026-11-12
+2026-11-12  put aside  03_nobody_is_there_twice  HARBOURPORT has 2 rows
+8 checks, 1 day: something on 1 of them
+
+$ python look.py all checks/02_everybody_is_there.sql
+2026-11-26  say so     02_everybody_is_there     IROKOTIMBER is not in the list, and 10 more
+2027-01-14  say so     02_everybody_is_there     FALCONREIT is not in the list
+1 check, 65 days: something on 2 of them
+
+$ python look.py all checks/04_nothing_is_blank.sql
+2026-12-17  put aside  04_nothing_is_blank       ALPHACEM a column is blank, and 19 more
+1 check, 65 days: something on 1 of them
+
+$ head -n 2 lists/2026-12-17.csv
+symbol,before,close,shares,deals,turnover
+ALPHACEM,511.26,498.28,1024300,138,514223867.34
+
+==== 40.5 A check is right when its list is right ====
+
+$ python look.py all checks/01_a_list_came.sql
+2026-12-28  hold back  01_a_list_came            no list
+2027-01-06  hold back  01_a_list_came            no list
+1 check, 65 days: something on 2 of them
+
+$ echo "2026-12-28,Boxing Day" >> holidays.csv
+
+$ duckdb lists.duckdb < load.sql
+┌────────────────┬───────┬───────────┐
+│ rows_that_came │ lists │ open_days │
+│     int64      │ int64 │   int64   │
+├────────────────┼───────┼───────────┤
+│           1249 │    63 │        64 │
+└────────────────┴───────┴───────────┘
+
+$ python look.py all checks/01_a_list_came.sql
+2027-01-06  hold back  01_a_list_came            no list
+1 check, 64 days: something on 1 of them
+
+==== 40.6 Unusual is not wrong ====
+
+$ python look.py all unusual/far_from_usual.sql
+2026-11-27  say so     far_from_usual            HARBOURPORT moved by -2.6 per cent
+2026-12-04  say so     far_from_usual            JOSPLASTICS moved by -2.6 per cent, and 2 more
+2026-12-08  say so     far_from_usual            EKOINSURE moved by 3.2 per cent, and 2 more
+2026-12-09  say so     far_from_usual            EKOINSURE moved by -3.8 per cent, and 1 more
+2026-12-10  say so     far_from_usual            OWERRIPAPER moved by 3.5 per cent
+2026-12-18  say so     far_from_usual            MAKURDISOY moved by -3.4 per cent
+2026-12-21  say so     far_from_usual            RIVERSBREW moved by 4.8 per cent
+2026-12-22  say so     far_from_usual            HARBOURPORT moved by 3.1 per cent
+2026-12-29  say so     far_from_usual            QUAIRON moved by -1.8 per cent
+2026-12-30  say so     far_from_usual            RIVERSBREW moved by -4.2 per cent
+2027-01-11  say so     far_from_usual            NIGERFERRY moved by 2.9 per cent
+2027-01-12  say so     far_from_usual            KANOMILLS moved by -3.9 per cent
+2027-01-18  say so     far_from_usual            QUAIRON moved by 9.5 per cent
+2027-01-19  say so     far_from_usual            FALCONREIT moved by 3.6 per cent
+2027-02-01  say so     far_from_usual            SOKOTOSALT moved by 5.9 per cent
+1 check, 64 days: something on 15 of them
+
+$ python look.py all checks/05_ten_per_cent_at_most.sql
+2026-12-08  put aside  05_ten_per_cent_at_most   GARDENAGRO 24.00 became 2400.00
+1 check, 64 days: something on 1 of them
+
+==== 40.7 Ask somebody else ====
+
+$ python look.py all checks/06_the_list_adds_up.sql
+2026-11-26  hold back  06_the_list_adds_up       961 deals, and the exchange says 991
+2027-01-14  hold back  06_the_list_adds_up       1097 deals, and the exchange says 1108
+2027-02-02  hold back  06_the_list_adds_up       0 deals, and the exchange says 1230
+1 check, 64 days: something on 3 of them
+
+$ python look.py all checks/07_as_we_paid.sql
+2027-01-21  put aside  07_as_we_paid             CHIBANK closed at 79.62, and we dealt at 77.46
+1 check, 64 days: something on 1 of them
+
+$ python look.py all checks/08_as_it_was_yesterday.sql
+2026-11-13  say so     08_as_it_was_yesterday    HARBOURPORT closed at 32.06 in the last list, and today's says 32.70
+2026-12-09  say so     08_as_it_was_yesterday    GARDENAGRO closed at 2400.00 in the last list, and today's says 24.00
+2027-01-07  say so     08_as_it_was_yesterday    ALPHACEM closed at 485.23 in the last list, and today's says 487.73, and 6 more
+2027-01-22  say so     08_as_it_was_yesterday    CHIBANK closed at 79.62 in the last list, and today's says 77.62
+1 check, 64 days: something on 4 of them
+
+==== 40.8 Put it aside, and do not throw it away ====
+
+$ python let_in.py all
+  1  did not come
+  4  held back
+ 56  let in
+  3  let in, not all
+
+$ duckdb lists.duckdb -c "SELECT day, outcome, came, let_in, aside, why FROM evenings WHERE outcome <> 'let in' ORDER BY day"
+┌────────────┬─────────────────┬───────┬────────┬───────┬────────────────────────────────────────┐
+│    day     │     outcome     │ came  │ let_in │ aside │                  why                   │
+│    date    │     varchar     │ int32 │ int32  │ int32 │                varchar                 │
+├────────────┼─────────────────┼───────┼────────┼───────┼────────────────────────────────────────┤
+│ 2026-11-12 │ let in, not all │    21 │     19 │     2 │ HARBOURPORT                            │
+│ 2026-11-26 │ held back       │     9 │      0 │     0 │ 961 deals, and the exchange says 991   │
+│ 2026-12-08 │ let in, not all │    20 │     19 │     1 │ GARDENAGRO                             │
+│ 2026-12-17 │ held back       │    20 │      0 │     0 │ 20 rows are doubtful                   │
+│ 2027-01-06 │ did not come    │     0 │      0 │     0 │                                        │
+│ 2027-01-14 │ held back       │    19 │      0 │     0 │ 1097 deals, and the exchange says 1108 │
+│ 2027-01-21 │ let in, not all │    20 │     19 │     1 │ CHIBANK                                │
+│ 2027-02-02 │ held back       │    20 │      0 │     0 │ 0 deals, and the exchange says 1230    │
+└────────────┴─────────────────┴───────┴────────┴───────┴────────────────────────────────────────┘
+
+$ duckdb lists.duckdb -c "SELECT * EXCLUDE (shares, settled), DATE '2027-02-03' - day AS days_here FROM aside ORDER BY ALL"
+┌────────────┬─────────────┬───────────────┬────────────────────────────────────────┬───────────┐
+│    day     │   symbol    │     close     │                  why                   │ days_here │
+│    date    │   varchar   │ decimal(12,2) │                varchar                 │   int64   │
+├────────────┼─────────────┼───────────────┼────────────────────────────────────────┼───────────┤
+│ 2026-11-12 │ HARBOURPORT │         32.06 │ has 2 rows                             │        83 │
+│ 2026-11-12 │ HARBOURPORT │         32.70 │ has 2 rows                             │        83 │
+│ 2026-12-08 │ GARDENAGRO  │       2400.00 │ 24.00 became 2400.00                   │        57 │
+│ 2027-01-21 │ CHIBANK     │         79.62 │ closed at 79.62, and we dealt at 77.46 │        13 │
+└────────────┴─────────────┴───────────────┴────────────────────────────────────────┴───────────┘
+
+$ echo '2026-12-08,GARDENAGRO,24.00,Ada,"a point slipped, says the exchange"' >> decisions.csv
+
+$ python let_in.py 2026-12-08
+  1  let in
+
+$ duckdb lists.duckdb -c "FROM prices WHERE symbol = 'GARDENAGRO' AND day = '2026-12-08'" -c "SELECT day, symbol, close, settled FROM aside WHERE symbol = 'GARDENAGRO'"
+┌────────────┬────────────┬───────────────┬────────┐
+│    day     │   symbol   │     close     │ shares │
+│    date    │  varchar   │ decimal(12,2) │ int64  │
+├────────────┼────────────┼───────────────┼────────┤
+│ 2026-12-08 │ GARDENAGRO │         24.00 │      0 │
+└────────────┴────────────┴───────────────┴────────┘
+┌────────────┬────────────┬───────────────┬────────────────────────────────────┐
+│    day     │   symbol   │     close     │              settled               │
+│    date    │  varchar   │ decimal(12,2) │              varchar               │
+├────────────┼────────────┼───────────────┼────────────────────────────────────┤
+│ 2026-12-08 │ GARDENAGRO │       2400.00 │ a point slipped, says the exchange │
+└────────────┴────────────┴───────────────┴────────────────────────────────────┘
+
+==== 40.9 Before, and after ====
+
+$ python before_after.py
+who looks:                     nobody          before          after           both
+nothing is wrong               a good page     a good page     a good page     a good page
+one company has two prices     A WRONG PRICE   stopped before  A WRONG PRICE   stopped before
+one company is in two sectors  WRONG MONEY     WRONG MONEY     stopped after   stopped after
+
+==== 40.10 Proving it ====
+
+$ duckdb lists.duckdb < account.sql
+┌─────────────────┬──────────┬────────┬────────┬────────┬───────────┬────────┬─────────┐
+│     outcome     │ evenings │  came  │ let_in │ aside  │ held_back │  lost  │ by_hand │
+│     varchar     │  int64   │ int128 │ int128 │ int128 │  int128   │ int128 │ int128  │
+├─────────────────┼──────────┼────────┼────────┼────────┼───────────┼────────┼─────────┤
+│ did not come    │        1 │      0 │      0 │      0 │         0 │      0 │       0 │
+│ held back       │        4 │     68 │      0 │      0 │        68 │      0 │       0 │
+│ let in          │       57 │   1140 │   1139 │      1 │         0 │      0 │       1 │
+│ let in, not all │        2 │     41 │     38 │      3 │         0 │      0 │       0 │
+│ all evenings    │       64 │   1249 │   1177 │      4 │        68 │      0 │       1 │
+└─────────────────┴──────────┴────────┴────────┴────────┴───────────┴────────┴─────────┘
+
+$ cat asked.csv >> decisions.csv
+
+$ cp sent_again/*.csv lists/
+
+$ duckdb lists.duckdb < load.sql
+┌────────────────┬───────┬───────────┐
+│ rows_that_came │ lists │ open_days │
+│     int64      │ int64 │   int64   │
+├────────────────┼───────┼───────────┤
+│           1280 │    64 │        64 │
+└────────────────┴───────┴───────────┘
+
+$ python let_in.py all
+ 64  let in
+
+$ duckdb lists.duckdb < account.sql
+┌──────────────┬──────────┬────────┬────────┬────────┬───────────┬────────┬─────────┐
+│   outcome    │ evenings │  came  │ let_in │ aside  │ held_back │  lost  │ by_hand │
+│   varchar    │  int64   │ int128 │ int128 │ int128 │  int128   │ int128 │ int128  │
+├──────────────┼──────────┼────────┼────────┼────────┼───────────┼────────┼─────────┤
+│ let in       │       64 │   1280 │   1276 │      4 │         0 │      0 │       4 │
+│ all evenings │       64 │   1280 │   1276 │      4 │         0 │      0 │       4 │
+└──────────────┴──────────┴────────┴────────┴────────┴───────────┴────────┴─────────┘
+
+$ duckdb lists.duckdb -c "COPY (FROM prices ORDER BY ALL) TO 'once.csv'"
+
+$ python let_in.py all
+ 64  let in
+
+$ duckdb lists.duckdb -c "COPY (FROM prices ORDER BY ALL) TO 'twice.csv'"
+
+$ cmp once.csv twice.csv && echo "the same prices"
+the same prices
+
+$ python -m pytest -q
+.............                                                            [100%]
+13 passed
+
+==== Three questions of your own ====
+
+$ bash begin.sh | head -n 1
+63 lists, from 2026-11-02 to 2027-02-02
+
+$ python look.py all answers/the_money_fits.sql | tail -n 1
+1 check, 65 days: something on 14 of them
+
+$ sed 's/0\.03/0.02/' answers/the_money_fits.sql > nearer.sql
+
+$ python look.py all nearer.sql | tail -n 1
+1 check, 65 days: something on 41 of them
+
+$ python look.py 2027-01-21 answers/the_money_fits.sql
+1 check, 1 day: something on 0 of them
+
+$ python look.py 2027-01-21 nearer.sql
+2027-01-21  say so     nearer                    CHIBANK dealt at 77.54 on average, and closed at 79.62
+1 check, 1 day: something on 1 of them
+
+$ sed "s/^MOST_ASIDE = 2 /MOST_ASIDE = 0 /" let_in.py > strict.py
+
+$ python strict.py all
+  2  did not come
+  7  held back
+ 56  let in
+
+$ sed "s/^MOST_ASIDE = 2 /MOST_ASIDE = 20 /" let_in.py > patient.py
+
+$ python patient.py all
+  2  did not come
+  3  held back
+ 56  let in
+  4  let in, not all
+
+$ duckdb lists.duckdb -c "SELECT day, outcome, came, let_in, aside FROM evenings WHERE outcome = 'let in, not all' ORDER BY day"
+┌────────────┬─────────────────┬───────┬────────┬───────┐
+│    day     │     outcome     │ came  │ let_in │ aside │
+│    date    │     varchar     │ int32 │ int32  │ int32 │
+├────────────┼─────────────────┼───────┼────────┼───────┤
+│ 2026-11-12 │ let in, not all │    21 │     19 │     2 │
+│ 2026-12-08 │ let in, not all │    20 │     19 │     1 │
+│ 2026-12-17 │ let in, not all │    20 │      0 │    20 │
+│ 2027-01-21 │ let in, not all │    20 │     19 │     1 │
+└────────────┴─────────────────┴───────┴────────┴───────┘
+
+$ python look.py all answers/we_were_there.sql
+2027-02-02  hold back  we_were_there             BETAOIL we dealt in it, and the list says that nobody did, and 2 more
+1 check, 65 days: something on 1 of them
+
+$ duckdb lists.duckdb -c "SELECT count(DISTINCT day) AS days_with_a_trade_of_ours, count(*) AS trades FROM ours"
+┌───────────────────────────┬────────┐
+│ days_with_a_trade_of_ours │ trades │
+│           int64           │ int64  │
+├───────────────────────────┼────────┤
+│                        60 │    124 │
+└───────────────────────────┴────────┘
+
+==== Your own piece ====
+
+$ python yours.py sample/first_try
+first_try: NOT YET. Half of the rows are gone, and none of your checks rings.
+
+$ python yours.py sample/cash_book
+cash_book: quiet on a good file, and each kind of accident is noticed.
+
+==== Break it on purpose, 1 ====
+
+$ sed 's/deals/naira/g' checks/06_the_list_adds_up.sql > asleep.sql
+
+$ python look.py all asleep.sql
+2026-11-26  hold back  asleep                    1234991862.38 naira, and the exchange says 1236643272.06
+2027-01-14  hold back  asleep                    380477280.28 naira, and the exchange says 382053550.37
+2027-02-02  hold back  asleep                    0.00 naira, and the exchange says 395365170.98
+1 check, 65 days: something on 3 of them
+
+$ duckdb lists.duckdb -c "SELECT sum(naira) AS sum_of_the_list, sum(naira) <> 1000 AS is_it_different FROM came WHERE day = '2026-12-17'"
+┌─────────────────┬─────────────────┐
+│ sum_of_the_list │ is_it_different │
+│  decimal(38,2)  │     boolean     │
+├─────────────────┼─────────────────┤
+│            NULL │ NULL            │
+└─────────────────┴─────────────────┘
+
+==== Break it on purpose, 2 ====
+
+$ sed -i 's/if not: say so/if not: hold back/' checks/08_as_it_was_yesterday.sql
+
+$ python let_in.py all
+  2  did not come
+  8  held back
+ 52  let in
+  3  let in, not all
+
+$ duckdb lists.duckdb -c "SELECT day, why FROM evenings WHERE outcome = 'held back' ORDER BY day"
+┌────────────┬────────────────────────────────────────────────────────────┐
+│    day     │                            why                             │
+│    date    │                          varchar                           │
+├────────────┼────────────────────────────────────────────────────────────┤
+│ 2026-11-13 │ closed at 32.06 in the last list, and today's says 32.70   │
+│ 2026-11-26 │ 961 deals, and the exchange says 991                       │
+│ 2026-12-09 │ closed at 2400.00 in the last list, and today's says 24.00 │
+│ 2026-12-17 │ 20 rows are doubtful                                       │
+│ 2027-01-07 │ closed at 485.23 in the last list, and today's says 487.73 │
+│ 2027-01-14 │ 1097 deals, and the exchange says 1108                     │
+│ 2027-01-22 │ closed at 79.62 in the last list, and today's says 77.62   │
+│ 2027-02-02 │ 0 deals, and the exchange says 1230                        │
+└────────────┴────────────────────────────────────────────────────────────┘
+
+$ sed -i 's/if not: hold back/if not: say so/' checks/08_as_it_was_yesterday.sql
+
+==== Second reading A. One person, twice ====
+
+$ python people.py few
+┌─────────┬─────────┬───────────────┬───────────────┬────────┬────────────┐
+│   one   │  other  │     name      │  other_name   │ points │  verdict   │
+│ varchar │ varchar │    varchar    │    varchar    │ int32  │  varchar   │
+├─────────┼─────────┼───────────────┼───────────────┼────────┼────────────┤
+│ 0031544 │ 0070012 │ Halima Yusuf  │ YUSUF, Halima │     10 │ one person │
+│ 0013350 │ 0052216 │ Kola Bello    │ Kola Bello    │      3 │ strangers  │
+│ 0031544 │ 0070388 │ Halima Yusuf  │ Halimat Yusuf │      3 │ strangers  │
+│ 0070012 │ 0070388 │ YUSUF, Halima │ Halimat Yusuf │      3 │ strangers  │
+│ 0013350 │ 0031544 │ Kola Bello    │ Halima Yusuf  │      0 │ strangers  │
+│ 0013350 │ 0070012 │ Kola Bello    │ YUSUF, Halima │      0 │ strangers  │
+│ 0013350 │ 0070388 │ Kola Bello    │ Halimat Yusuf │      0 │ strangers  │
+│ 0031544 │ 0052216 │ Halima Yusuf  │ Kola Bello    │      0 │ strangers  │
+│ 0052216 │ 0070012 │ Kola Bello    │ YUSUF, Halima │      0 │ strangers  │
+│ 0052216 │ 0070388 │ Kola Bello    │ Halimat Yusuf │      0 │ strangers  │
+└─────────┴─────────┴───────────────┴───────────────┴────────┴────────────┘
+  10 rows                                                       6 columns
+
+
+$ python people.py many 2> /dev/null
+4,999,950,000 pairs of clients
+      227,849 that share a telephone or a birthday
+          391 one person: 391 of them are really one person
+        1,124 somebody looks: 164 of them are really one person
+      226,334 strangers: 0 of them are really one person
+           45 were one person, and were never compared
+
+==== Second reading B. Is a check any good? ====
+
+$ python let_in.py all
+  2  did not come
+  4  held back
+ 56  let in
+  3  let in, not all
+
+$ python any_good.py rang
+                            rang on  wrong that day  wrong the day before
+01_a_list_came                    2               1                     0
+02_everybody_is_there             2               2                     0
+03_nobody_is_there_twice          1               1                     0
+04_nothing_is_blank               1               1                     0
+05_ten_per_cent_at_most           1               1                     0
+06_the_list_adds_up               3               3                     0
+07_as_we_paid                     1               1                     0
+08_as_it_was_yesterday            4               0                     4
+far_from_usual                   15               1                     3
+8 days were wrong, and 8 of them were noticed on the same day
+
+$ python any_good.py small
+wrong by        noticed
+  0.5 per cent    0 of 60
+    1 per cent    0 of 60
+    2 per cent    2 of 60
+    3 per cent    4 of 60
+    5 per cent    8 of 60
+    8 per cent    8 of 60
+   11 per cent   46 of 60
+  100 per cent   60 of 60
+

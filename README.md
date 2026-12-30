@@ -103,13 +103,21 @@ Each folder has a `README.md`. Begin with that one. From Lab 6 on, it says what 
 | 38. Orchestration | [`labs/ch38`](labs/ch38) | Build a foreman for an evening, and then take Dagster | Python, 45 MB of downloads, and an environment of its own |
 | 39. Engineering Discipline | [`labs/ch39`](labs/ch39) | Put a gate in front of what everybody uses | As Lab 12, Git, and the libraries of Lab 37 |
 
+### Part 9. Knowing When Data Is Wrong
+
+| Chapter | Folder | What you will do | What you need |
+| --- | --- | --- | --- |
+| 40. Data Quality | [`labs/ch40`](labs/ch40) | Look at a list before anybody uses it, and put aside what is wrong | As Lab 12 |
+| 41. Seeing the Pipeline | [`labs/ch41`](labs/ch41) | Ring when it matters, and only then | As Lab 12 |
+| 42. Metadata, Lineage and Contracts | [`labs/ch42`](labs/ch42) | Find everybody who hangs on a column before you change it | As Lab 12, and two small libraries |
+
 The labs for later chapters are added as those chapters are finished.
 
 ### The project
 
 | For | Folder | What it does |
 | --- | --- | --- |
-| Everybody who has skipped a lab, or wants to begin a step again | [`labs/project`](labs/project) | Gives you the project as it stood at the end of any lab from 7 to 39 |
+| Everybody who has skipped a lab, or wants to begin a step again | [`labs/project`](labs/project) | Gives you the project as it stood at the end of any lab from 7 to 42 |
 
 You can do every lab without the one before it. If you want to go on with the project after a gap, the folder `labs/project` closes the gap for you.
 

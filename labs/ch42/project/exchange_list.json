@@ -1,0 +1,14 @@
+{
+  "what": "Every order and every deal of one day on the whole exchange. One line is one event. Invented",
+  "agreed": "with Mrs Ladipo at the exchange, on 26 February 2027",
+  "ready": "On every trading day by 18:00. A second file beside the list, whose name ends in .done, says that it is complete",
+  "how_it_changes": "A new column may come at any time. If a column goes, or gets another name or another meaning, the old and the new one are in the list side by side for 90 days, and we are told on the first of them",
+  "columns": {
+    "line_no": {"type": "BIGINT"},
+    "moment": {"type": "TIMESTAMP"},
+    "what": {"type": "VARCHAR", "looks_like": "deal|placed|cancelled"},
+    "symbol": {"type": "VARCHAR", "looks_like": "[A-Z]{3,12}"},
+    "quantity": {"type": "INTEGER"},
+    "price_ngn": {"type": "DECIMAL(10,2)"}
+  }
+}

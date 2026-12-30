@@ -1,0 +1,34 @@
+apiVersion: v3.2.0
+kind: DataContract
+id: dollar
+name: One dollar in naira, on each day
+version: 1.0.0
+status: active
+description:
+  purpose: The treasury tells three clients abroad on Fridays what their money is worth.
+team:
+  name: The evening
+  members:
+    - username: Ada
+      role: makes it
+    - username: r.adeniyi
+      role: reads it, treasury, second floor
+schema:
+  - name: dollar
+    logicalType: object
+    properties:
+      - name: day
+        logicalType: date
+        required: true
+        description: One line for each day on which the central bank gave a rate.
+      - name: rate
+        logicalType: number
+        required: true
+        description: Naira for one dollar, by the central bank.
+    quality:
+      - metric: duplicateValues
+        mustBe: 0
+        arguments: {properties: [day]}
+customProperties:
+  - property: changes
+    value: A new name stands beside the old one for a month. Then somebody looks whether the old one is still asked for.

@@ -1,0 +1,54 @@
+# What a person has to write. Everything else comes from the database, or from the SQL.
+# "belongs to" is somebody whom you can telephone. A column gets a line only where its name does not say it all.
+
+exchange_list:
+  says: What was dealt on the exchange, one line for each company and day.
+  belongs to: the exchange, Mrs Ladipo
+  columns:
+    close: The last price of the day, in naira. Without a deal, the price of the day before.
+dollar_rates:
+  says: The rates of the central bank, one line for each currency and day.
+  belongs to: the central bank
+  columns:
+    central: Naira for one unit of the currency. The middle between buying and selling.
+trades:
+  says: What our clients have bought and sold, one line for each trade.
+  belongs to: the four branches
+clients:
+  says: Our clients, one line for each.
+  belongs to: front desk, Mrs Akpan
+  columns:
+    name: Personal. Only for the front desk and for the letters.
+companies:
+  says: The companies on the exchange, and their sectors.
+  belongs to: back office, Mr Ekanem
+holdings:
+  says: What each client owns, one line for each share.
+  belongs to: back office, Mr Ekanem
+prices:
+  says: What each share cost at the end of a day.
+  belongs to: the evening, Ada
+dollar:
+  says: One dollar in naira, on each day.
+  belongs to: the evening, Ada
+  columns:
+    rate: Naira for one dollar, by the central bank. It is not what a bureau de change gives you.
+trades_valued:
+  says: Each trade of ours, and what it was worth.
+  belongs to: the evening, Ada
+  columns:
+    naira: How many, times our price. Without commission.
+branch_days:
+  says: What each branch did on each day.
+  belongs to: the evening, Ada
+client_letters:
+  says: What goes into the letter to a client.
+  belongs to: front desk, Mrs Akpan
+  columns:
+    name: Personal. Only for the front desk and for the letters.
+sectors_held:
+  says: What our clients own, by sector.
+  belongs to: back office, Mr Ekanem
+evening_page:
+  says: The page of the evening, for forty-one readers.
+  belongs to: the head of trading, Emeka
