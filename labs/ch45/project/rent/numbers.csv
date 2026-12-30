@@ -1,0 +1,11 @@
+name,value,unit,where_from
+evenings in a month,22,evenings,"Counted in the calendar"
+minutes for an evening,5,minutes,"Stopped with a watch on 16 February 2027"
+hours that we look after it,6,hours,"A guess. Write them down for a month, and put the right number here"
+an hour of ours,6000,naira,"Invented. Put your own here"
+a dollar,1390,naira,"Invented. The Central Bank has the real one, and its list is in raw/"
+a gigabyte for a month,0.025,dollars,"Invented, and near to what a depot costs in Cape Town"
+an hour of a computer,0.62,dollars,"Invented"
+a terabyte read,6.25,dollars,"BigQuery, on demand, read on 30 December 2026"
+free each month,1024,gigabytes,"BigQuery, the first terabyte"
+least for a question,0.01,gigabytes,"BigQuery, 10 megabytes"

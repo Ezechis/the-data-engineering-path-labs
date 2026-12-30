@@ -1,0 +1,5 @@
+door,caretaker,choir,treasurer
+open the hall,yes,yes,no
+open the store,yes,no,no
+switch the generator on,yes,no,no
+open the cash box,no,no,yes

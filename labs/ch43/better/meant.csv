@@ -1,0 +1,19 @@
+door,fetcher,evening,reader,copier,ada
+bring a list in,yes,no,no,no,no
+write elsewhere in raw,no,no,no,no,no
+read a list,no,yes,no,yes,no
+delete a list,no,no,no,no,no
+read the clients,no,yes,no,yes,no
+write a table,no,yes,no,no,no
+read what is shared,no,yes,yes,yes,no
+add to the second copy,no,no,no,yes,no
+delete from the second copy,no,no,no,no,no
+rent a computer,no,no,no,no,no
+delete a table,no,no,no,no,no
+change what is shared,no,yes,no,no,no
+read the second copy,no,no,no,yes,no
+show the copy to everybody,no,no,no,no,no
+read the wages,no,no,no,no,no
+borrow the evening's card,no,no,no,no,yes
+borrow the one for all,no,no,no,no,no
+write the evening more rights,no,no,no,no,no

@@ -4,7 +4,7 @@
 #     bash start_after.sh 14                  the project after Lab 14, in ~/naija-markets
 #     bash start_after.sh 14 ~/other-folder   the same, somewhere else
 #
-# It never touches a project that is there already. The labs are 7 to 42.
+# It never touches a project that is there already. The labs are 7 to 45.
 set -euo pipefail
 
 here=$(cd "$(dirname "$0")" && pwd)
@@ -12,7 +12,7 @@ labs=$(dirname "$here")
 lab=${1:-}
 home=${2:-$HOME/naija-markets}
 
-if ! [[ "$lab" =~ ^[0-9]+$ ]] || [ "$lab" -lt 7 ] || [ "$lab" -gt 42 ]; then
+if ! [[ "$lab" =~ ^[0-9]+$ ]] || [ "$lab" -lt 7 ] || [ "$lab" -gt 45 ]; then
     echo "Which lab? For example: bash start_after.sh 14" >&2
     exit 2
 fi

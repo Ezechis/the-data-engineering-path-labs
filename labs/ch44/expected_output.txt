@@ -1,0 +1,414 @@
+==== 44.1 Print it again ====
+
+$ bash begin.sh
+Thursday, 15 April 2027. 69 evenings have come in, and there are 69 files in the folder.
+
+$ cat printed/january.txt
+January 2027      trades             naira
+Abuja                176     91,354,930.00
+Kano                 140     76,900,320.00
+Lagos                404    200,032,780.00
+Port Harcourt        127     65,207,010.00
+all                  847    433,495,040.00
+
+$ duckdb < sample/january.sql
+┌───────────────┬────────┬────────────────┐
+│ January 2027  │ trades │     naira      │
+│    varchar    │ int64  │    varchar     │
+├───────────────┼────────┼────────────────┤
+│ Abuja         │    175 │ 90,606,900.00  │
+│ Kano          │    142 │ 78,006,100.00  │
+│ Lagos         │    404 │ 199,697,926.00 │
+│ Port Harcourt │    126 │ 65,109,840.00  │
+│ all           │    847 │ 433,420,766.00 │
+└───────────────┴────────┴────────────────┘
+
+$ cut -d, -f1-3 in/changes.csv
+came_on,what,why
+2027-02-03,add,A slip from Kano was found under a printer
+2027-02-11,change,Lagos had typed one nought too many
+2027-02-17,change,Lagos had typed one nought too many
+2027-03-08,take away,Port Harcourt had entered it twice
+2027-04-06,change,Abuja had booked what belongs to Kano
+
+==== 44.3 A table is a list ====
+
+$ duckdb < sample/first_day.sql
+┌────────┬───────────────┐
+│ trades │     naira     │
+│ int64  │    varchar    │
+├────────┼───────────────┤
+│     43 │ 23,215,360.00 │
+└────────┴───────────────┘
+
+$ duckdb < sample/register.sql
+┌─────────┬───────────────────────┐
+│ version │          why          │
+│  int64  │        varchar        │
+├─────────┼───────────────────────┤
+│       0 │ NULL                  │
+│       1 │ NULL                  │
+│       2 │ Evening of 2027-01-04 │
+└─────────┴───────────────────────┘
+┌───────┬─────────────┬───────┬────────┐
+│ paper │ counts_from │ until │ trades │
+│ int64 │    int64    │ int64 │ int64  │
+├───────┼─────────────┼───────┼────────┤
+│     0 │           2 │  NULL │     43 │
+└───────┴─────────────┴───────┴────────┘
+
+==== 44.4 One line makes it true ====
+
+$ duckdb < sample/look_first.sql
+┌────────┬──────────┐
+│ trades │ branches │
+│ int64  │  int64   │
+├────────┼──────────┤
+│     12 │        2 │
+└────────┴──────────┘
+┌─────────────────────┐
+│ trades_in_the_table │
+│        int64        │
+├─────────────────────┤
+│                  43 │
+└─────────────────────┘
+
+$ python crash.py
+the paper lies in files/. Now somebody pulls the plug
+
+$ duckdb < sample/who_counts.sql
+┌───────────────────────┬───────────────────┬────────┐
+│ papers_that_lie_there │ papers_that_count │ trades │
+│         int64         │       int64       │ int64  │
+├───────────────────────┼───────────────────┼────────┤
+│                     2 │                 1 │     43 │
+└───────────────────────┴───────────────────┴────────┘
+
+$ python two.py
+Two evenings
+  both begin at version 2
+  Tunde  version 3
+  Ada    version 4
+One trade
+  both begin at version 4
+  Tunde  version 5
+  Ada    REFUSED: somebody else has changed the same paper meanwhile
+  the trade has a quantity of 700
+
+==== 44.5 As it was then ====
+
+$ python replay.py
+The register is at version 80.
+
+$ duckdb < sample/versions.sql
+┌─────────┬─────────┐
+│  month  │ version │
+│ varchar │  int32  │
+├─────────┼─────────┤
+│ 2027-01 │      23 │
+│ 2027-02 │      47 │
+│ 2027-03 │      68 │
+└─────────┴─────────┘
+┌─────────┬───────────┬────────────────────────────────────────────────────────┐
+│ version │  author   │                          why                           │
+│  int64  │  varchar  │                        varchar                         │
+├─────────┼───────────┼────────────────────────────────────────────────────────┤
+│      24 │ Mr Ekanem │ 2027-01 is closed: it was version 23                   │
+│      27 │ Tunde     │ 2027-02-03: A slip from Kano was found under a printer │
+│      34 │ Tunde     │ 2027-02-11: Lagos had typed one nought too many        │
+│      39 │ Tunde     │ 2027-02-17: Lagos had typed one nought too many        │
+│      48 │ Mr Ekanem │ 2027-02 is closed: it was version 47                   │
+│      54 │ Tunde     │ 2027-03-08: Port Harcourt had entered it twice         │
+│      69 │ Mr Ekanem │ 2027-03 is closed: it was version 68                   │
+│      73 │ Tunde     │ 2027-04-06: Abuja had booked what belongs to Kano      │
+└─────────┴───────────┴────────────────────────────────────────────────────────┘
+
+$ duckdb < sample/january_then.sql
+┌───────────────┬────────┬────────────────┐
+│ January 2027  │ trades │     naira      │
+│    varchar    │ int64  │    varchar     │
+├───────────────┼────────┼────────────────┤
+│ Abuja         │    176 │ 91,354,930.00  │
+│ Kano          │    140 │ 76,900,320.00  │
+│ Lagos         │    404 │ 200,032,780.00 │
+│ Port Harcourt │    127 │ 65,207,010.00  │
+│ all           │    847 │ 433,495,040.00 │
+└───────────────┴────────┴────────────────┘
+
+$ duckdb < sample/what_changed.sql
+┌───────┬─────────┬────────┬───────────────┬─────────┬────────────────────────────────────────────┐
+│ entry │  paper  │ trade  │    branch     │  naira  │                    why                     │
+│ int64 │ varchar │ int32  │    varchar    │ varchar │                  varchar                   │
+├───────┼─────────┼────────┼───────────────┼─────────┼────────────────────────────────────────────┤
+│    27 │ insert  │ 199001 │ Kano          │ 357,750 │ A slip from Kano was found under a printer │
+│    39 │ delete  │ 100269 │ Lagos         │ 372,060 │ Lagos had typed one nought too many        │
+│    39 │ insert  │ 100269 │ Lagos         │ 37,206  │ Lagos had typed one nought too many        │
+│    54 │ delete  │ 100630 │ Port Harcourt │ 97,170  │ Port Harcourt had entered it twice         │
+│    73 │ delete  │ 100172 │ Abuja         │ 748,030 │ Abuja had booked what belongs to Kano      │
+│    73 │ insert  │ 100172 │ Kano          │ 748,030 │ Abuja had booked what belongs to Kano      │
+└───────┴─────────┴────────┴───────────────┴─────────┴────────────────────────────────────────────┘
+
+$ python prove.py
+74 versions asked. 74 are what the lists say.
+  2027-01 is version 23: Evening of 2027-01-29
+  2027-02 is version 47: Evening of 2027-02-26
+  2027-03 is version 68: Evening of 2027-03-31
+
+==== 44.6 Taking something back ====
+
+$ duckdb < sample/careless.sql
+┌─────────┬────────┐
+│ branch  │ trades │
+│ varchar │ int64  │
+├─────────┼────────┤
+│ Kano    │    487 │
+└─────────┴────────┘
+
+$ duckdb < sample/take_back.sql
+┌───────────────┬────────┐
+│    branch     │ trades │
+│    varchar    │ int64  │
+├───────────────┼────────┤
+│ Abuja         │    620 │
+│ Kano          │    487 │
+│ Lagos         │   1400 │
+│ Port Harcourt │    432 │
+└───────────────┴────────┘
+┌─────────┬──────────────┬─────────────────────────────┐
+│ version │    author    │             why             │
+│  int64  │   varchar    │           varchar           │
+├─────────┼──────────────┼─────────────────────────────┤
+│      82 │ Ada          │ Everything but Kano is back │
+│      81 │ nobody knows │ Only Kano, please           │
+│      80 │ Ada          │ Evening of 2027-04-14       │
+└─────────┴──────────────┴─────────────────────────────┘
+
+==== 44.7 A better name, and no paper is touched ====
+
+$ duckdb < sample/new_name_in_folder.sql
+┌────────────┬────────┬───────┬────────────┐
+│    day     │ trades │ naira │ naira_paid │
+│    date    │ int64  │ int64 │   int64    │
+├────────────┼────────┼───────┼────────────┤
+│ 2027-04-14 │     41 │    41 │          0 │
+│ 2027-04-15 │     41 │     0 │         41 │
+└────────────┴────────┴───────┴────────────┘
+
+$ duckdb < sample/new_name.sql
+┌───────────────┬──────────────┐
+│ papers_before │ papers_after │
+│     int64     │    int64     │
+├───────────────┼──────────────┤
+│           152 │          152 │
+└───────────────┴──────────────┘
+
+$ duckdb < sample/which_column.sql
+┌────────┬──────────────┐
+│ number │ on_the_paper │
+│ int64  │   varchar    │
+├────────┼──────────────┤
+│      1 │ trade        │
+│      2 │ day          │
+│      3 │ branch       │
+│      4 │ client       │
+│      5 │ company      │
+│      6 │ quantity     │
+│      7 │ naira        │
+└────────┴──────────────┘
+┌────────┬─────────────────┬─────────────┬───────┐
+│ number │ in_the_register │ counts_from │ until │
+│ int64  │     varchar     │    int64    │ int64 │
+├────────┼─────────────────┼─────────────┼───────┤
+│      7 │ naira           │           1 │    83 │
+│      7 │ naira_paid      │          83 │  NULL │
+└────────┴─────────────────┴─────────────┴───────┘
+┌────────┬───────────────┐
+│ trade  │  naira_paid   │
+│ int32  │ decimal(18,2) │
+├────────┼───────────────┤
+│ 100001 │    1126650.00 │
+│ 100002 │     140700.00 │
+└────────┴───────────────┘
+
+==== 44.8 Many small papers ====
+
+$ duckdb < sample/how_many.sql
+┌────────┬────────┬─────────┬────────────────────┐
+│ papers │ trades │ in_each │ seconds_of_waiting │
+│ int64  │ int64  │ double  │   decimal(23,1)    │
+├────────┼────────┼─────────┼────────────────────┤
+│     72 │   2939 │    41.0 │                6.9 │
+└────────┴────────┴─────────┴────────────────────┘
+
+$ python tidy.py
+before: 72 papers, and 69 slips that say what is struck out on them
+after:  2 papers, and 0 slips that say what is struck out on them
+  today     2939 trades   the same
+  2027-01    847 trades   the same
+  2027-02   1701 trades   the same
+  2027-03   2508 trades   the same
+The register is at version 85
+
+$ duckdb < sample/how_many.sql
+┌────────┬────────┬─────────┬────────────────────┐
+│ papers │ trades │ in_each │ seconds_of_waiting │
+│ int64  │ int64  │ double  │   decimal(23,1)    │
+├────────┼────────┼─────────┼────────────────────┤
+│      2 │   2939 │  1470.0 │                0.2 │
+└────────┴────────┴─────────┴────────────────────┘
+
+==== 44.9 What may be thrown away? ====
+
+$ duckdb < sample/forget.sql
+┌─────────────────┬───────────────────────────────┐
+│ on_the_list_now │ and_in_the_version_of_january │
+│      int64      │            varchar            │
+├─────────────────┼───────────────────────────────┤
+│               0 │ Tamuno Briggs                 │
+└─────────────────┴───────────────────────────────┘
+
+$ python clean.py
+87 versions. We keep 5: the month-ends 2027-01, 2027-02, 2027-03, and the last 2 versions
+156 papers lie there
+    69 are needed by what we keep
+    76 are needed only by versions that go
+    11 belong to no version
+Nothing has been thrown away. With --really it is.
+
+$ python clean.py --really
+87 versions. We keep 5: the month-ends 2027-01, 2027-02, 2027-03, and the last 2 versions
+156 papers lie there
+    69 are needed by what we keep
+    76 are needed only by versions that go
+    11 belong to no version
+The register has let go of 82 versions, and 156 papers lie there
+After the cleaning, 69 papers lie there. Missing among those that we need: 0
+
+$ duckdb < sample/january_then.sql
+┌───────────────┬────────┬────────────────┐
+│ January 2027  │ trades │     naira      │
+│    varchar    │ int64  │    varchar     │
+├───────────────┼────────┼────────────────┤
+│ Abuja         │    176 │ 91,354,930.00  │
+│ Kano          │    140 │ 76,900,320.00  │
+│ Lagos         │    404 │ 200,032,780.00 │
+│ Port Harcourt │    127 │ 65,207,010.00  │
+│ all           │    847 │ 433,495,040.00 │
+└───────────────┴────────┴────────────────┘
+
+==== 44.10 Who keeps the register? ====
+
+$ duckdb < sample/without_register.sql
+┌──────────────────────┬─────────────────────┐
+│ trades_in_all_papers │ trades_in_the_table │
+│        int64         │        int64        │
+├──────────────────────┼─────────────────────┤
+│                 5553 │                2939 │
+└──────────────────────┴─────────────────────┘
+
+==== 44.11 Proving it ====
+
+$ python prove.py
+3 versions asked. 3 are what the lists say.
+  2027-01 is version 23: Evening of 2027-01-29
+  2027-02 is version 47: Evening of 2027-02-26
+  2027-03 is version 68: Evening of 2027-03-31
+
+$ python -m pytest -q
+.....                                                                    [100%]
+5 passed
+
+==== Three questions of your own ====
+
+$ duckdb < answers/february.sql
+┌────────────────────┬────────┬────────────────┐
+│      february      │ trades │     naira      │
+│      varchar       │ int64  │    varchar     │
+├────────────────────┼────────┼────────────────┤
+│ when it was closed │    853 │ 461,909,339.00 │
+│ today              │    853 │ 461,909,339.00 │
+└────────────────────┴────────┴────────────────┘
+
+==== Your own piece ====
+
+$ python yours.py sample/first_try
+look  3 versions, and four are better
+good  the versions run on from 1, and none is missing
+look  each version says why it is there
+look  named, but not there: february.csv. Has somebody thrown it away, or written over it?
+look  nothing was ever put right. Put one thing right, with a new paper
+look  no version has a name. Which one did you read out to somebody?
+Something is still missing.
+
+$ python yours.py sample/levy
+good  4 versions
+good  the versions run on from 1, and none is missing
+good  each version says why it is there
+good  every paper that is named lies there
+good  something was put right with a new paper, and the old one is still there
+good  one version has a name: read out at the meeting
+good  this one belongs to no version, and could go: march-first-try.csv
+  read out at the meeting    6 lines      40,000
+  today                      8 lines      45,000
+Now show somebody the first line, and let them ask why it is not the second.
+
+==== Break it on purpose ====
+
+$ python answers/lose_paper.py
+  today     2939 trades
+  2027-01 CANNOT BE READ: a paper is missing
+  2027-02 CANNOT BE READ: a paper is missing
+  2027-03 CANNOT BE READ: a paper is missing
+
+$ duckdb < answers/wrong_name.sql
+Invalid Input Error: No snapshot found at version 24
+
+==== Second reading ====
+
+$ ls iceberg/firm/trades/metadata
+00000-b2a10409-3052-461a-a870-42c833cd1bdd.metadata.json
+00001-ee17d7d9-a9ec-4275-aaf3-aef283bcdcf0.metadata.json
+00002-8e1c2c88-ffac-4753-ae2b-2548bc01b688.metadata.json
+00003-a39161ef-d08a-4ba1-8125-2cc98989166c.metadata.json
+00004-e5c5d420-ad59-455d-a153-a02afdd9ee22.metadata.json
+00005-b82ccf3d-d513-40b9-84f1-8f2d1eaf5d79.metadata.json
+955e0ccd-4076-435b-81d1-50407c93f48b-m0.avro
+e99f886c-5082-431b-9c79-19fb1d7bf47f-m0.avro
+f0666d55-02a9-406a-a2ca-47f68ab13f85-m0.avro
+snap-2194560748608105020-0-e99f886c-5082-431b-9c79-19fb1d7bf47f.avro
+snap-4131766367383295097-0-955e0ccd-4076-435b-81d1-50407c93f48b.avro
+snap-8068450170429321575-0-f0666d55-02a9-406a-a2ca-47f68ab13f85.avro
+
+$ duckdb < sample/iceberg.sql
+┌─────────┬───────────────────────┬─────────┬─────────┐
+│ version │          why          │ papers  │ trades  │
+│  int64  │        varchar        │ varchar │ varchar │
+├─────────┼───────────────────────┼─────────┼─────────┤
+│       1 │ Evening of 2027-01-28 │ 1       │ 41      │
+│       2 │ Evening of 2027-01-29 │ 2       │ 85      │
+│       3 │ Evening of 2027-02-01 │ 3       │ 127     │
+└─────────┴───────────────────────┴─────────┴─────────┘
+┌────────────────┬─────────┬─────────┐
+│      name      │  kind   │ version │
+│    varchar     │ varchar │  int64  │
+├────────────────┼─────────┼─────────┤
+│ closed-2027-01 │ tag     │       2 │
+└────────────────┴─────────┴─────────┘
+┌─────────────┬────────┬────────────┐
+│ description │ number │    name    │
+│    int64    │ int64  │  varchar   │
+├─────────────┼────────┼────────────┤
+│           0 │      7 │ naira      │
+│           1 │      7 │ naira_paid │
+└─────────────┴────────┴────────────┘
+
+$ duckdb < sample/iceberg_papers.sql
+┌──────────────┬────────┐
+│    paper     │ trades │
+│   varchar    │ int64  │
+├──────────────┼────────┤
+│ 3f85.parquet │     41 │
+│ f47f.parquet │     42 │
+│ f48b.parquet │     44 │
+└──────────────┴────────┘
+

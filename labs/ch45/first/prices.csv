@@ -1,0 +1,9 @@
+name,value,unit,where_from
+a terabyte read,6.25,dollars,"BigQuery, on demand, read on 30 December 2026"
+free each month,1024,gigabytes,"BigQuery, the first terabyte"
+least for a question,0.01,gigabytes,"BigQuery, 10 megabytes"
+an hour of running,2.00,dollars,"Invented. The smallest size of a warehouse that is paid by the second"
+least for a start,60,seconds,"Snowflake"
+the contract,2880,dollars,"BigQuery, Standard: 100 slots at 0.04 dollars an hour, for 720 hours"
+a dollar,1390,naira,"Invented"
+an hour of Ada,6000,naira,"Invented. What an hour costs the firm, not what Ada gets"

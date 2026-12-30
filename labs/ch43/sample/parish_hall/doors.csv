@@ -1,0 +1,5 @@
+door,action,thing
+open the hall,hall:Open,hall/main
+open the store,hall:Open,store/chairs
+switch the generator on,hall:Switch,generator
+open the cash box,hall:Open,office/cash box

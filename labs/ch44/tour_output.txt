@@ -1,0 +1,152 @@
+==== Lab 44, Part C. A table that remembers ====
+
+$ LAB=~/the-data-engineering-path-labs/labs/ch44
+
+$ cd ~/naija-markets
+
+$ source .venv/bin/activate
+
+(.venv) $ git switch -c lake
+Switched to a new branch 'lake'
+
+(.venv) $ cp $LAB/project/{lake,second_copy}.py src/
+
+(.venv) $ cp $LAB/project/test_lake.py tests/
+
+(.venv) $ cp $LAB/project/{evening,test_evening}.py flow/
+
+(.venv) $ cp $LAB/project/{the-lake,where-it-lives,evening}.md docs/
+
+(.venv) $ cp $LAB/project/README.md .
+
+(.venv) $ echo "lake/" >> .gitignore
+
+(.venv) $ python -m pytest -q tests/test_lake.py tests/test_second_copy.py
+..............                                                           [100%]
+14 passed in 97.03s (0:01:37)
+
+(.venv) $ bash flow/foreman.sh test
+.........                                                                [100%]
+9 passed in 24.98s
+
+(.venv) $ python src/lake.py keep 2027-02-16
+2027-02-16: version 2, 600 rows brought, 0 struck out
+
+(.venv) $ python src/lake.py keep 2027-02-16
+2027-02-16: nothing is different from version 2
+
+(.venv) $ python src/lake.py close 2027-01
+2027-01 is closed: it is version 2, the evening of 2027-02-16
+
+(.venv) $ python src/lake.py close 2027-02
+REFUSED: 2027-02 is not over. The last evening that was kept is 2027-02-16
+
+(.venv) $ python src/lake.py month 2027-01
+2027-01, version 2
+                            when it was closed                         today
+Abuja                 21          7,282,233.80      21          7,282,233.80
+Kano                  43         37,562,928.60      43         37,562,928.60
+Lagos                 43         16,760,213.90      43         16,760,213.90
+Onitsha               14          5,012,723.40      14          5,012,723.40
+The app               62          6,492,938.00      62          6,492,938.00
+all                  183         73,111,037.70     183         73,111,037.70
+put right since: 0
+
+(.venv) $ cp work/markets.duckdb work/try.duckdb
+
+(.venv) $ python src/lake.py --lake work/try keep 2027-02-16 --from work/try.duckdb
+2027-02-16: version 2, 600 rows brought, 0 struck out
+
+(.venv) $ python src/lake.py --lake work/try close 2027-01
+2027-01 is closed: it is version 2, the evening of 2027-02-16
+
+(.venv) $ duckdb work/try.duckdb "SELECT trade_id, day, branch, naira FROM wide_trades WHERE day = '2027-01-29' ORDER BY naira DESC LIMIT 1"
+┌──────────┬────────────┬─────────┬───────────────┐
+│ trade_id │    day     │ branch  │     naira     │
+│ varchar  │    date    │ varchar │ decimal(18,2) │
+├──────────┼────────────┼─────────┼───────────────┤
+│ T-1484   │ 2027-01-29 │ Kano    │    1565862.00 │
+└──────────┴────────────┴─────────┴───────────────┘
+
+(.venv) $ duckdb work/try.duckdb "UPDATE wide_trades SET naira = naira / 10 WHERE trade_id = (SELECT trade_id FROM wide_trades WHERE day = '2027-01-29' ORDER BY naira DESC LIMIT 1)"
+
+(.venv) $ python src/lake.py --lake work/try keep 2027-02-17 --from work/try.duckdb
+2027-02-17: version 4, 1 rows brought, 1 struck out
+
+(.venv) $ python src/lake.py --lake work/try month 2027-01
+2027-01, version 2
+                            when it was closed                         today
+Abuja                 21          7,282,233.80      21          7,282,233.80
+Kano                  43         37,562,928.60      43         36,153,652.80
+Lagos                 43         16,760,213.90      43         16,760,213.90
+Onitsha               14          5,012,723.40      14          5,012,723.40
+The app               62          6,492,938.00      62          6,492,938.00
+all                  183         73,111,037.70     183         71,701,761.90
+put right since: 1
+  T-1484  struck out 2027-01-29  Kano                1,565,862.00
+  T-1484  today      2027-01-29  Kano                  156,586.20
+
+(.venv) $ rm -r work/try work/try.duckdb
+
+(In a second terminal: python3 ~/stick/guard.py ~/stick/depot)
+
+(.venv) $ export DEPOT_KEY=$(cat ~/stick/sender.key)
+
+(.venv) $ python src/second_copy.py send
+0 new files, and a new history
+4 new things of the lake
+
+(.venv) $ mv lake work/gone
+
+(.venv) $ python src/second_copy.py back
+0 files are back in raw/, and 4 in lake/
+
+(.venv) $ python src/lake.py month 2027-01 | head -n 1
+2027-01, version 2
+
+(.venv) $ unset DEPOT_KEY
+
+(.venv) $ rm -r work/gone
+
+(.venv) $ git status --short
+ M .gitignore
+ M README.md
+ M docs/evening.md
+ M docs/where-it-lives.md
+ M flow/evening.py
+ M flow/test_evening.py
+ M src/second_copy.py
+?? docs/the-lake.md
+?? src/lake.py
+?? tests/test_lake.py
+
+(.venv) $ git add .gitignore README.md docs flow src tests
+
+(.venv) $ git commit -q -m "Remember what every evening looked like"
+
+(.venv) $ git push shared lake:main
+Enumerating objects: 28, done.
+Counting objects: 100% (28/28), done.
+Delta compression using up to 4 threads
+Compressing objects: 100% (16/16), done.
+Writing objects: 100% (16/16), 8.45 KiB | 865.00 KiB/s, done.
+Total 16 (delta 12), reused 0 (delta 0), pack-reused 0
+remote: yes   Is it free of known traps?             (Ruff)
+remote: yes   Do the pieces fit together?            (mypy)
+remote: yes   Would the evening begin as planned?    (the tests in flow/)
+remote: yes   Are the answers right?                 (the tests in tests/)
+To /home/ada/shared/naija-markets.git
+   30560e7..af6408e  lake -> main
+
+(.venv) $ git switch main
+Switched to branch 'main'
+
+(.venv) $ git merge -q lake
+
+(.venv) $ git branch -d lake
+Deleted branch lake (was af6408e).
+
+(.venv) $ git --no-pager log --oneline -2 --decorate
+af6408e (HEAD -> main, shared/main) Remember what every evening looked like
+30560e7 Give each program a card of its own
+

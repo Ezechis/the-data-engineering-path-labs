@@ -1,0 +1,20 @@
+# What we would rent first. Nothing of it is rented yet. python src/wish.py says what it would cost, and what is wrong.
+
+[budget.all]
+dollars = 5
+
+[depot.share]                    # the tables for others
+region = "af-south-1"
+gigabytes = 1
+public = false
+people = false                   # is anything about a person in it?
+bought_for = "the branch in Kano"
+owner = "ada"
+
+[depot.second-copy]              # raw/ and lake/, out of town at last
+region = "af-south-1"
+gigabytes = 1
+public = false
+people = true
+bought_for = "the second copy"
+owner = "ada"

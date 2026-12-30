@@ -1,0 +1,6 @@
+what,how_many,hours_from_the_inside,hours_with_our_files,why
+"the data, 140 gigabytes",1,12,0,"Inside, they lie in the product's own format and have to be written out. Ours are Parquet, in our depot"
+"questions in SQL",46,60,12,"Ordinary SQL needs a look. The product's own functions need another idea"
+"programs that run inside",14,90,0,"We have none: the foreman runs ours, and he lives with us"
+"pages for the branches",9,36,36,"They have to be drawn again in either case"
+"people who have to learn the new one",6,24,24,"Four hours each"

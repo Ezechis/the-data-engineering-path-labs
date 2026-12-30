@@ -1,0 +1,11 @@
+door,fetcher,evening,reader,copier,ada
+bring a list in,yes,no,no,no,no
+write elsewhere in raw,no,no,no,no,no
+read a list,no,yes,no,yes,no
+delete a list,no,no,no,no,no
+read the clients,no,yes,no,yes,no
+write a table,no,yes,no,no,no
+read what is shared,no,yes,yes,yes,no
+add to the second copy,no,no,no,yes,no
+delete from the second copy,no,no,no,no,no
+rent a computer,no,no,no,no,no

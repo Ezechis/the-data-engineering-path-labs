@@ -1,0 +1,158 @@
+==== Lab 43, Part C. Somebody at the door ====
+
+$ LAB=~/the-data-engineering-path-labs/labs/ch43
+
+$ cd ~/naija-markets
+
+$ source .venv/bin/activate
+
+(.venv) $ git switch -c cards
+Switched to a new branch 'cards'
+
+(.venv) $ cp -r $LAB/project/rights .
+
+(.venv) $ cp $LAB/project/{rights,guard,visitor}.py src/
+
+(.venv) $ cp $LAB/project/test_{rights,guard}.py tests/
+
+(.venv) $ cp $LAB/project/{where-it-lives,if-we-rent}.md docs/
+
+(.venv) $ cp $LAB/project/README.md .
+
+(.venv) $ cat rights/branch.json
+{
+  "Version": "2012-10-17",
+  "Statement": [
+    {
+      "Sid": "ReadTheTables",
+      "Effect": "Allow",
+      "Action": "s3:GetObject",
+      "Resource": "arn:aws:s3:::naija-share/*"
+    },
+    {
+      "Sid": "SeeWhatIsThere",
+      "Effect": "Allow",
+      "Action": "s3:ListBucket",
+      "Resource": "arn:aws:s3:::naija-share"
+    }
+  ]
+}
+
+(.venv) $ python src/rights.py all
+                                     sender    evening     branch
+add to the second copy                  yes          -          -
+fetch the second copy                   yes          -          -
+see what is in the second copy          yes          -          -
+delete from the second copy               -          -          -
+publish a table                           -        yes          -
+read a published table                    -        yes        yes
+see what is published                     -        yes        yes
+delete a published table                  -          -          -
+
+(.venv) $ python src/rights.py compare
+every card may do what we meant, and nothing else
+
+(.venv) $ python -m pytest -q tests/test_rights.py tests/test_guard.py tests/test_second_copy.py
+.................                                                        [100%]
+17 passed in 25.92s
+
+(.venv) $ cp -r src/{depot,guard,rights}.py rights ~/stick/
+
+(In a second terminal: python3 ~/stick/guard.py ~/stick/depot)
+
+(.venv) $ python src/second_copy.py send
+REFUSED at the door of naija-second-copy: no key, or not one of ours
+
+(.venv) $ export DEPOT_KEY=$(cat ~/stick/sender.key)
+
+(.venv) $ python src/second_copy.py send
+71 new files, and a new history
+
+(.venv) $ python src/second_copy.py check
+files of raw/ fetched: 94, 8,682,404 bytes, all as they came
+commits that are only here: 0
+files that are not committed: 14
+    README.md
+    docs/where-it-lives.md
+    src/visitor.py
+    docs/if-we-rent.md
+    rights/branch.json
+    rights/cards.csv
+    rights/evening.json
+    rights/meant.csv
+    rights/never.json
+    rights/sender.json
+    src/guard.py
+    src/rights.py
+    tests/test_guard.py
+    tests/test_rights.py
+
+(.venv) $ THING=http://127.0.0.1:8929/naija-second-copy/raw/clients/2026-02-02/1/clients.csv
+
+(.venv) $ curl -s -X DELETE -H "Authorization: Bearer $DEPOT_KEY" $THING
+sender may not: never.json, NobodyDeletes
+
+(.venv) $ export DEPOT_KEY=$(cat ~/stick/branch.key)
+
+(.venv) $ python src/publish.py read rates
+rates: page 1, 1 file, 62,840 rows
+
+(.venv) $ python src/second_copy.py check
+REFUSED at the door of naija-second-copy: branch may not: no line says anything about it
+
+(.venv) $ export DEPOT_KEY=$(cat ~/stick/evening.key)
+
+(.venv) $ python src/publish.py
+branch_months page 1
+inflation  as before
+prices     as before
+rates      as before
+
+(.venv) $ unset DEPOT_KEY
+
+(.venv) $ tail -n 3 ~/stick/depot/visitors.txt
+GET naija-share/prices/book/000001.json 200
+GET naija-share 200
+GET naija-share/rates/book/000001.json 200
+
+(.venv) $ git status --short
+ M README.md
+ M docs/where-it-lives.md
+ M src/visitor.py
+?? docs/if-we-rent.md
+?? rights/
+?? src/guard.py
+?? src/rights.py
+?? tests/test_guard.py
+?? tests/test_rights.py
+
+(.venv) $ git add README.md docs rights src tests
+
+(.venv) $ git commit -q -m "Give each program a card of its own"
+
+(.venv) $ git push shared cards:main
+Enumerating objects: 27, done.
+Counting objects: 100% (27/27), done.
+Delta compression using up to 4 threads
+Compressing objects: 100% (20/20), done.
+Writing objects: 100% (20/20), 8.09 KiB | 259.00 KiB/s, done.
+Total 20 (delta 9), reused 0 (delta 0), pack-reused 0
+remote: yes   Is it free of known traps?             (Ruff)
+remote: yes   Do the pieces fit together?            (mypy)
+remote: yes   Would the evening begin as planned?    (the tests in flow/)
+remote: yes   Are the answers right?                 (the tests in tests/)
+To /home/ada/shared/naija-markets.git
+   60abf2c..30560e7  cards -> main
+
+(.venv) $ git switch main
+Switched to branch 'main'
+
+(.venv) $ git merge -q cards
+
+(.venv) $ git branch -d cards
+Deleted branch cards (was 30560e7).
+
+(.venv) $ git --no-pager log --oneline -2 --decorate
+30560e7 (HEAD -> main, shared/main) Give each program a card of its own
+60abf2c Say whose every table is, and who reads it
+

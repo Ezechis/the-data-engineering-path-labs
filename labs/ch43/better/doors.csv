@@ -1,0 +1,19 @@
+door,action,thing
+bring a list in,s3:PutObject,arn:aws:s3:::naija-raw/incoming/2027-03-30.csv
+write elsewhere in raw,s3:PutObject,arn:aws:s3:::naija-raw/clients.csv
+read a list,s3:GetObject,arn:aws:s3:::naija-raw/incoming/2027-03-30.csv
+delete a list,s3:DeleteObject,arn:aws:s3:::naija-raw/incoming/2027-03-30.csv
+read the clients,s3:GetObject,arn:aws:s3:::naija-tables/clients.parquet
+write a table,s3:PutObject,arn:aws:s3:::naija-tables/trades.parquet
+read what is shared,s3:GetObject,arn:aws:s3:::naija-tables/share/rates.parquet
+add to the second copy,s3:PutObject,arn:aws:s3:::naija-copy/2027-03-30/clients.csv
+delete from the second copy,s3:DeleteObject,arn:aws:s3:::naija-copy/2027-03-30/clients.csv
+rent a computer,ec2:RunInstances,arn:aws:ec2:us-west-2:123456789012:instance/new
+delete a table,s3:DeleteObject,arn:aws:s3:::naija-tables/trades.parquet
+change what is shared,s3:PutObject,arn:aws:s3:::naija-tables/share/rates.parquet
+read the second copy,s3:GetObject,arn:aws:s3:::naija-copy/2027-03-30/clients.csv
+show the copy to everybody,s3:PutObjectAcl,arn:aws:s3:::naija-copy/2027-03-30/clients.csv
+read the wages,s3:GetObject,arn:aws:s3:::naija-wages/2027-03.csv
+borrow the evening's card,sts:AssumeRole,arn:aws:iam::123456789012:role/evening
+borrow the one for all,sts:AssumeRole,arn:aws:iam::123456789012:role/everything
+write the evening more rights,iam:PutRolePolicy,arn:aws:iam::123456789012:role/evening

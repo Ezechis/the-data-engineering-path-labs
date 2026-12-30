@@ -1,0 +1,325 @@
+==== 43.1 Forty computers in Oregon ====
+
+$ bash begin.sh
+Tuesday, 30 March 2027, eight in the morning. 777 lines in the meter's book, and 8 files of rights.
+
+$ duckdb < sample/weekend.sql
+┌────────────┬──────────────────────┬─────────┬───────┬───────────┬────────────┐
+│   place    │         what         │ at_once │ hours │  dollars  │   naira    │
+│  varchar   │       varchar        │  int64  │ int64 │  varchar  │  varchar   │
+├────────────┼──────────────────────┼─────────┼───────┼───────────┼────────────┤
+│ us-west-2  │ computer, very large │      40 │    92 │ 15,088.00 │ 20,972,320 │
+│ af-south-1 │ computer, middle     │       1 │   514 │ 318.68    │ 442,965    │
+│ af-south-1 │ computer, small      │       1 │   128 │ 26.88     │ 37,363     │
+│ af-south-1 │ the depot            │       1 │    27 │ 24.30     │ 33,777     │
+│ af-south-1 │ sent out             │       1 │    16 │ 8.80      │ 12,232     │
+└────────────┴──────────────────────┴─────────┴───────┴───────────┴────────────┘
+
+==== 43.4 Where does it stand? ====
+
+$ python far.py
+                        km   there and back   2,000 questions   one large one
+in the next room         0             0 ms               0 s          0.00 s
+Cape Town            4,759            48 ms              95 s          0.05 s
+Johannesburg         4,500            45 ms              90 s          0.05 s
+London               5,021            50 ms             100 s          0.05 s
+Oregon              11,932           119 ms             239 s          0.12 s
+
+==== 43.5 Which card opens which door ====
+
+$ cat rights/reader.json
+{
+  "Version": "2012-10-17",
+  "Statement": [
+    {
+      "Sid": "ReadWhatIsShared",
+      "Effect": "Allow",
+      "Action": "s3:GetObject",
+      "Resource": "arn:aws:s3:::naija-tables/share/*"
+    }
+  ]
+}
+
+$ python rights.py all
+                              everything    fetcher    evening     reader     copier        ada
+bring a list in                      yes        yes        yes          -          -          -
+write elsewhere in raw               yes          -          -          -          -          -
+read a list                          yes          -        yes          -        yes          -
+delete a list                        yes          -          -          -          -          -
+read the clients                     yes          -        yes          -        yes          -
+write a table                        yes          -        yes          -          -          -
+read what is shared                  yes          -        yes        yes        yes          -
+add to the second copy               yes          -          -          -        yes          -
+delete from the second copy          yes          -          -          -          -          -
+rent a computer                      yes          -          -          -          -          -
+
+$ python rights.py why reader "read what is shared"
+YES
+    Allow  reader.json, ReadWhatIsShared
+
+$ python rights.py why reader "read the clients"
+NO
+    no line says anything about it
+
+$ python rights.py why evening "delete a list"
+NO
+    Deny   never.json, NobodyDeletesWhatCame
+    Allow  evening.json, ReadTheLists
+
+$ python rights.py compare
+evening may: bring a list in
+
+$ diff rights/evening.json better/evening.json
+7c7
+<       "Action": "s3:*",
+---
+>       "Action": "s3:GetObject",
+
+$ cp better/evening.json rights/
+
+$ python rights.py compare
+every card may do what was meant, and nothing else
+
+==== 43.6 A key that is good for an hour ====
+
+$ python keys.py lend evening "2027-03-30 18:00" > key.txt
+
+$ cat key.txt
+eyJjYXJkIjoiZXZlbmluZyIsImZvciI6ImFkYSIsInVudGlsIjoiMjAyNy0wMy0zMCAxOTowMCJ9.40c7fc276652
+
+$ python keys.py open $(cat key.txt)
+{"card": "evening", "for": "ada", "until": "2027-03-30 19:00"}
+
+$ python keys.py ask $(cat key.txt) "2027-03-30 18:40" "read a list"
+YES: evening, borrowed by ada
+
+$ python keys.py ask $(cat key.txt) "2027-03-30 18:40" "rent a computer"
+NO: evening, borrowed by ada
+
+$ python keys.py ask $(cat key.txt) "2027-03-30 19:05" "read a list"
+NO: the key was good until 2027-03-30 19:00
+
+$ python keys.py change $(cat key.txt) until "2027-12-31 23:59" > longer.txt
+
+$ python keys.py open $(cat longer.txt)
+{"card": "evening", "for": "ada", "until": "2027-12-31 23:59"}
+
+$ python keys.py ask $(cat longer.txt) "2027-03-30 19:05" "read a list"
+NO: this seal does not belong to this text
+
+==== 43.7 What goes out through the door ====
+
+$ duckdb < sample/out_of_the_door.sql
+┌──────────────────────────────────────────┬─────────┬─────────┐
+│                   way                    │   gb    │ dollars │
+│                 varchar                  │ varchar │ varchar │
+├──────────────────────────────────────────┼─────────┼─────────┤
+│ the evening is made beside the depot     │ 0       │ 0.00    │
+│ only the shared files go to Lagos        │ 9       │ 0.00    │
+│ a copy goes to another region            │ 1320    │ 52.80   │
+│ all tables go to Lagos, to be made there │ 1320    │ 146.40  │
+└──────────────────────────────────────────┴─────────┴─────────┘
+
+==== 43.8 By the month, or by the minute ====
+
+$ duckdb < sample/month_or_minute.sql
+┌────────────────────────────┬─────────┬──────────────┬───────────────┬───────────────┐
+│            what            │  hours  │ by_the_month │ by_the_minute │    cheaper    │
+│          varchar           │ varchar │   varchar    │    varchar    │    varchar    │
+├────────────────────────────┼─────────┼──────────────┼───────────────┼───────────────┤
+│ reports, from nine to five │ 176     │ 186.00       │ 105.60        │ by the minute │
+│ a shop that never closes   │ 744     │ 186.00       │ 446.40        │ by the month  │
+│ the evening, 25 minutes    │ 9       │ 186.00       │ 5.50          │ by the minute │
+└────────────────────────────┴─────────┴──────────────┴───────────────┴───────────────┘
+
+==== 43.9 In which country is it? ====
+
+$ duckdb < sample/abroad.sql
+┌──────────────┬──────────────┬─────────┬────────────────────────────┐
+│    depot     │   country    │  holds  │      in_the_register       │
+│   varchar    │   varchar    │ varchar │          varchar           │
+├──────────────┼──────────────┼─────────┼────────────────────────────┤
+│ naija-raw    │ South Africa │ people  │ since 2027-03-04           │
+│ naija-tables │ South Africa │ people  │ since 2027-03-04           │
+│ naija-copy   │ Ireland      │ people  │ since 2027-03-11           │
+│ naija-show   │ Ireland      │ people  │ NOBODY HAS WRITTEN IT DOWN │
+└──────────────┴──────────────┴─────────┴────────────────────────────┘
+
+==== 43.10 The meter, and somebody who looks at it ====
+
+$ duckdb < sample/warnings.sql
+┌───────────────────┬───────────────────────┬─────────┬─────────────┐
+│       rang        │         said          │  spent  │ month_ahead │
+│      varchar      │        varchar        │ varchar │   varchar   │
+├───────────────────┼───────────────────────┼─────────┼─────────────┤
+│ Thu 11 Mar, 00:00 │ it will not be enough │ 43.15   │ 172.60      │
+│ Fri 12 Mar, 18:00 │ half of it is spent   │ 75.24   │ 264.74      │
+│ Mon 15 Mar, 12:00 │ four fifths are spent │ 120.25  │ 378.17      │
+│ Wed 17 Mar, 02:00 │ all of it is spent    │ 150.47  │ 417.54      │
+└───────────────────┴───────────────────────┴─────────┴─────────────┘
+
+$ duckdb < sample/whose.sql
+┌────────────────┬─────────┬─────────┐
+│   bought_for   │ dollars │  part   │
+│    varchar     │ varchar │ varchar │
+├────────────────┼─────────┼─────────┤
+│ (nobody knows) │ 308.76  │ 82 %    │
+│ reports        │ 26.88   │ 7 %     │
+│ depot          │ 24.30   │ 6 %     │
+│ evening        │ 9.92    │ 3 %     │
+│ branches       │ 8.80    │ 2 %     │
+└────────────────┴─────────┴─────────┘
+
+==== 43.11 Proving it ====
+
+$ python prove.py
+26 times something was wrong, and 13 times it was noticed.
+  not noticed: never.json, NobodyDeletesWhatCame, taken away (fetcher, evening, reader, copier, ada)
+  not noticed: evening.json, ReadTheLists, for every thing (evening)
+  not noticed: evening.json, MakeTheTables, with every action (evening)
+  not noticed: reader.json, ReadWhatIsShared, with every action (reader)
+  not noticed: copier.json, ReadEverythingWeKeep, for every thing (copier)
+  not noticed: copier.json, AddToTheSecondCopy, with every action (copier)
+  not noticed: ada.json, BorrowACard, taken away (ada)
+  not noticed: ada.json, BorrowACard, with every action (ada)
+  not noticed: ada.json, BorrowACard, for every thing (ada)
+
+$ diff meant.csv better/meant.csv
+11a12,19
+> delete a table,no,no,no,no,no
+> change what is shared,no,yes,no,no,no
+> read the second copy,no,no,no,yes,no
+> show the copy to everybody,no,no,no,no,no
+> read the wages,no,no,no,no,no
+> borrow the evening's card,no,no,no,no,yes
+> borrow the one for all,no,no,no,no,no
+> write the evening more rights,no,no,no,no,no
+
+$ cp better/*.csv .
+
+$ python rights.py compare
+every card may do what was meant, and nothing else
+
+$ python prove.py
+26 times something was wrong, and 21 times it was noticed.
+  not noticed: never.json, NobodyDeletesWhatCame, taken away (fetcher, evening, reader, copier, ada)
+
+$ python -m pytest -q
+...............                                                          [100%]
+15 passed
+
+==== Three questions of your own ====
+
+$ cp answers/visitor.json rights/
+
+$ cp answers/cards_with_visitor.csv cards.csv
+
+$ python rights.py why visitor "read what is shared"
+YES
+    Allow  visitor.json, OnlyTheRates
+
+$ python rights.py why visitor "read the clients"
+NO
+    no line says anything about it
+
+$ duckdb < answers/without_the_trial.sql
+┌─────────┬─────────────┐
+│ dollars │ whole_month │
+│ varchar │   varchar   │
+├─────────┼─────────────┤
+│ 69.90   │ 74.33       │
+└─────────┴─────────────┘
+
+$ python far.py 20
+                        km   there and back      20 questions   one large one
+in the next room         0             0 ms               0 s          0.00 s
+Cape Town            4,759            48 ms               1 s          0.05 s
+Johannesburg         4,500            45 ms               1 s          0.05 s
+London               5,021            50 ms               1 s          0.05 s
+Oregon              11,932           119 ms               2 s          0.12 s
+
+$ bash begin.sh
+Tuesday, 30 March 2027, eight in the morning. 777 lines in the meter's book, and 8 files of rights.
+
+==== Your own piece ====
+
+$ python yours.py sample/first_try
+look  2 cards, and three are better: somebody has to be refused somewhere
+look  3 doors, and four are better
+look  this one may do everything: caretaker.json, Everything
+look  no line says what may never happen, whatever else is written
+look  everybody may do this, so it needs no card: open the hall
+look  that is not what you meant: choir may: switch the light on
+Something is still missing.
+
+$ python yours.py sample/parish_hall
+good  3 cards
+good  4 doors
+good  no card may do everything
+good  one line says what may never happen
+good  nobody has a card for nothing
+good  every card may do what was meant
+Now give it to somebody who holds one of the cards. What would they miss?
+
+==== Break it on purpose ====
+
+$ cp better/evening.json rights/
+
+$ diff rights/never.json answers/never.json
+7c7
+<       "Action": "s3:DeleteObject",
+---
+>       "Action": "s3:DeleteObjects",
+
+$ cp answers/never.json rights/
+
+$ python rights.py compare
+every card may do what was meant, and nothing else
+
+$ cp first/rights/evening.json rights/
+
+$ python rights.py compare
+evening may: bring a list in
+evening may: delete a list
+
+$ python rights.py why evening "delete a list"
+YES
+    Allow  evening.json, ReadTheLists
+
+$ bash begin.sh
+Tuesday, 30 March 2027, eight in the morning. 777 lines in the meter's book, and 8 files of rights.
+
+$ python keys.py lend evening "2027-03-30 18:00" --to reader
+NO: reader may not borrow the card of evening
+
+==== Second reading ====
+
+$ cat first/rights/doorstep.json
+{
+  "Version": "2012-10-17",
+  "Statement": [
+    {
+      "Sid": "OnlyFromInside",
+      "Effect": "Deny",
+      "Action": "s3:*",
+      "Resource": "arn:aws:s3:::*",
+      "Condition": {
+        "StringNotEquals": {
+          "aws:SourceVpce": "vpce-0naija"
+        }
+      }
+    }
+  ]
+}
+
+$ cp answers/cards_with_doorstep.csv cards.csv
+
+$ python rights.py why evening "read the clients"
+YES
+    Allow  evening.json, MakeTheTables
+
+$ python rights.py why evening "read the clients" --from laptop
+NO
+    Deny   doorstep.json, OnlyFromInside
+    Allow  evening.json, MakeTheTables
+

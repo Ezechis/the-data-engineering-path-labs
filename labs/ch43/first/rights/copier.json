@@ -1,0 +1,17 @@
+{
+  "Version": "2012-10-17",
+  "Statement": [
+    {
+      "Sid": "ReadEverythingWeKeep",
+      "Effect": "Allow",
+      "Action": "s3:GetObject",
+      "Resource": ["arn:aws:s3:::naija-raw/*", "arn:aws:s3:::naija-tables/*", "arn:aws:s3:::naija-copy/*"]
+    },
+    {
+      "Sid": "AddToTheSecondCopy",
+      "Effect": "Allow",
+      "Action": "s3:PutObject",
+      "Resource": "arn:aws:s3:::naija-copy/*"
+    }
+  ]
+}

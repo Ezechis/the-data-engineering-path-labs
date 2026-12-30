@@ -1,0 +1,36 @@
+# What the firm rents, and what for. Nobody rents anything by hand.
+# Bola has added two things for the branches. Ada has read it, and four lines are different now.
+
+[budget.all]
+dollars = 150
+
+[depot.curated]
+region = "af-south-1"
+gigabytes = 140
+public = false
+tags = { bought_for = "evening", owner = "ada" }
+
+[computer.evening]
+region = "af-south-1"
+an_hour = 0.62
+hours_a_month = 9
+off_after_minutes = 10
+tags = { bought_for = "evening", owner = "ada" }
+
+[computer.reports]
+region = "af-south-1"
+an_hour = 0.21
+hours_a_month = 176
+off_after_minutes = 10
+tags = { bought_for = "reports", owner = "emeka" }
+
+[depot.branches]
+region = "af-south-1"
+gigabytes = 20
+public = false
+tags = { bought_for = "branches", owner = "bola" }
+
+[warehouse.branches]
+region = "af-south-1"
+most_gigabytes_a_day = 300
+tags = { bought_for = "branches", owner = "bola" }

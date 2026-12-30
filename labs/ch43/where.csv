@@ -1,0 +1,6 @@
+depot,place,country,holds
+naija-raw,af-south-1,South Africa,people
+naija-tables,af-south-1,South Africa,people
+naija-copy,eu-west-1,Ireland,people
+naija-share,af-south-1,South Africa,no people
+naija-show,eu-west-1,Ireland,people

@@ -7,3 +7,6 @@ labs/ch10/expected_output.txt -text
 # Not text at all.
 *.gz binary
 *.bundle binary
+*.avro binary
+*.parquet binary
+*.db binary

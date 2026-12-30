@@ -1,0 +1,338 @@
+==== 45.1 The page that cost more than the person who made it ====
+
+$ bash begin.sh
+Wednesday, 5 May 2027. In April the warehouse was asked 9340 questions.
+
+$ head -n 4 in/april.csv
+moment,who,seconds,gigabytes
+2027-04-01 08:00:00,reports,5,0.6
+2027-04-01 08:00:06,reports,5,0.6
+2027-04-01 08:00:12,reports,5,0.6
+
+$ duckdb < sample/who_asked.sql
+┌──────────┬───────────┬───────────┬─────────┐
+│   who    │ questions │ gigabytes │ dollars │
+│ varchar  │   int64   │  varchar  │ varchar │
+├──────────┼───────────┼───────────┼─────────┤
+│ the wall │      7132 │ 83,523    │ 509.79  │
+│ people   │      1020 │ 1,944     │ 11.87   │
+│ evening  │       308 │ 572       │ 3.49    │
+│ reports  │       880 │ 528       │ 3.22    │
+└──────────┴───────────┴───────────┴─────────┘
+
+$ duckdb < sample/by_day.sql
+┌─────────────────────┬───────────┬───────────┬─────────┬───────────────────────┐
+│       on_day        │ questions │ gigabytes │ dollars │   each_is_5_dollars   │
+│       varchar       │   int64   │  varchar  │ varchar │        varchar        │
+├─────────────────────┼───────────┼───────────┼─────────┼───────────────────────┤
+│ Monday, 19 April    │        99 │ 122       │ 0.74    │                       │
+│ Tuesday, 20 April   │        99 │ 122       │ 0.74    │                       │
+│ Wednesday, 21 April │       699 │ 7,322     │ 44.69   │ #########             │
+│ Thursday, 22 April  │      1539 │ 17,402    │ 106.21  │ ##################### │
+│ Friday, 23 April    │      1539 │ 17,402    │ 106.21  │ ##################### │
+│ Saturday, 24 April  │      1440 │ 17,280    │ 105.47  │ ##################### │
+│ Sunday, 25 April    │      1440 │ 17,280    │ 105.47  │ ##################### │
+│ Monday, 26 April    │       727 │ 7,323     │ 44.69   │ #########             │
+│ Tuesday, 27 April   │       135 │ 123       │ 0.75    │                       │
+└─────────────────────┴───────────┴───────────┴─────────┴───────────────────────┘
+
+$ duckdb < sample/the_wall.sql
+┌────────────────────────┬───────────┬───────────┬─────────┐
+│        the_wall        │ questions │ gigabytes │  naira  │
+│        varchar         │   int64   │  varchar  │ varchar │
+├────────────────────────┼───────────┼───────────┼─────────┤
+│ the first page         │      6960 │ 83,520.0  │ 708,574 │
+│ since Monday, 26 April │       172 │ 3.4       │ 29      │
+└────────────────────────┴───────────┴───────────┴─────────┘
+
+==== 45.3 The same month, priced three times ====
+
+$ python three_ways.py
+                                          April, as it was  without the first wall
+questions                                            9,340                   2,380
+gigabytes read                                      86,567                   3,047
+hours awake                                            143                      31
+the grid: by what is read                   522.12 dollars           12.35 dollars
+the generator: by the hours awake           286.81 dollars           61.85 dollars
+the contract: by the month                2,880.00 dollars        2,880.00 dollars
+
+$ python three_ways.py --sleep 600
+                                          April, as it was  without the first wall
+questions                                            9,340                   2,380
+gigabytes read                                      86,567                   3,047
+hours awake                                            250                     150
+the grid: by what is read                   522.12 dollars           12.35 dollars
+the generator: by the hours awake           499.18 dollars          300.97 dollars
+the contract: by the month                2,880.00 dollars        2,880.00 dollars
+
+$ duckdb < sample/turning.sql
+┌───────────┬────────────┬────────────┬─────────────┬───────────────┐
+│ terabytes │ by_reading │ by_running │ by_contract │   cheapest    │
+│   int32   │  varchar   │  varchar   │   varchar   │    varchar    │
+├───────────┼────────────┼────────────┼─────────────┼───────────────┤
+│         1 │ 0          │ 62         │ 2,880       │ the grid      │
+│         3 │ 12         │ 62         │ 2,880       │ the grid      │
+│        10 │ 56         │ 62         │ 2,880       │ the grid      │
+│        12 │ 69         │ 62         │ 2,880       │ the generator │
+│       100 │ 619        │ 118        │ 2,880       │ the generator │
+│      1000 │ 6,244      │ 1,176      │ 2,880       │ the generator │
+│      3000 │ 18,744     │ 3,529      │ 2,880       │ the contract  │
+└───────────┴────────────┴────────────┴─────────────┴───────────────┘
+
+==== 45.4 What does one evening cost? ====
+
+$ cat in/bill.csv
+what,dollars,bought_for
+"the depot, room and visits",27.00,shared
+the second copy,3.40,shared
+the computer for the evening,5.46,evening
+the watch and its letters,4.40,evening
+the computer for the reports,36.96,reports
+sent out to the branches,12.10,reports
+
+$ duckdb < sample/one_evening.sql
+┌───────────────────────────────────────────────────────────┬──────────┬─────────────┐
+│                           part                            │ in_april │ one_evening │
+│                          varchar                          │ varchar  │   varchar   │
+├───────────────────────────────────────────────────────────┼──────────┼─────────────┤
+│ its own things, rented                                    │ 13,705   │ 623         │
+│ its share of the depot, the second copy and the warehouse │ 11,154   │ 507         │
+│ people                                                    │ 88,800   │ 4,036       │
+│ together                                                  │ 113,659  │ 5,166       │
+└───────────────────────────────────────────────────────────┴──────────┴─────────────┘
+
+$ sed "s/naira = 1390/naira = 1900/" sample/one_evening.sql | duckdb
+┌───────────────────────────────────────────────────────────┬──────────┬─────────────┐
+│                           part                            │ in_april │ one_evening │
+│                          varchar                          │ varchar  │   varchar   │
+├───────────────────────────────────────────────────────────┼──────────┼─────────────┤
+│ its own things, rented                                    │ 18,734   │ 852         │
+│ its share of the depot, the second copy and the warehouse │ 15,246   │ 693         │
+│ people                                                    │ 88,800   │ 4,036       │
+│ together                                                  │ 122,780  │ 5,581       │
+└───────────────────────────────────────────────────────────┴──────────┴─────────────┘
+
+==== 45.5 The meter jumps ====
+
+$ python jump.py in/march.csv
+Friday, 26 March, 13:00  RING. One hour cost 164.62 dollars. In the week before, the dearest was 1.52
+                            Spent since the beginning: 482.64 dollars
+632 hours looked at, 1 call
+
+$ duckdb < sample/hours.sql
+
+$ python jump.py in/april_hours.csv
+Monday, 12 April, 11:00  RING. One hour cost 2.22 dollars. In the week before, the dearest was 0.18
+                            Spent since the beginning: 7.55 dollars
+Wednesday, 21 April, 15:00  RING. One hour cost 4.50 dollars. In the week before, the dearest was 0.25
+                            Spent since the beginning: 17.46 dollars
+720 hours looked at, 2 calls
+
+==== 45.6 Do it yourself, or have it done? ====
+
+$ duckdb < sample/two_ways.sql
+┌─────────────────┬─────────┬───────┬─────────┬─────────┐
+│       way       │ dollars │ hours │ at_1390 │ at_1900 │
+│     varchar     │  int64  │ int64 │ varchar │ varchar │
+├─────────────────┼─────────┼───────┼─────────┼─────────┤
+│ have it done    │     135 │     2 │ 199,650 │ 268,500 │
+│ do it ourselves │      60 │    22 │ 215,400 │ 246,000 │
+└─────────────────┴─────────┴───────┴─────────┴─────────┘
+┌────────────┬────────────────┬───────────────┬─────────┐
+│ more_hours │ naira_for_them │ dollars_saved │ same_at │
+│   int32    │     int32      │     int32     │  int32  │
+├────────────┼────────────────┼───────────────┼─────────┤
+│         10 │          60000 │            75 │     800 │
+│         15 │          90000 │            75 │    1200 │
+│         20 │         120000 │            75 │    1600 │
+│         25 │         150000 │            75 │    2000 │
+│         30 │         180000 │            75 │    2400 │
+└────────────┴────────────────┴───────────────┴─────────┘
+
+==== 45.7 How do you get out again? ====
+
+$ duckdb < sample/leaving.sql
+┌──────────────────────────────────────┬──────────┬────────┬───────────┐
+│                 what                 │ how_many │ inside │ our_files │
+│               varchar                │  int64   │ int64  │   int64   │
+├──────────────────────────────────────┼──────────┼────────┼───────────┤
+│ the data, 140 gigabytes              │        1 │     12 │         0 │
+│ questions in SQL                     │       46 │     60 │        12 │
+│ programs that run inside             │       14 │     90 │         0 │
+│ pages for the branches               │        9 │     36 │        36 │
+│ people who have to learn the new one │        6 │     24 │        24 │
+└──────────────────────────────────────┴──────────┴────────┴───────────┘
+┌──────────────┬─────────────────┬──────────────┬─────────────────┬────────────────────┐
+│ hours_inside │ hours_our_files │ naira_inside │ naira_our_files │ naira_for_the_door │
+│    int128    │     int128      │   varchar    │     varchar     │      varchar       │
+├──────────────┼─────────────────┼──────────────┼─────────────────┼────────────────────┤
+│          222 │              72 │ 1,332,000    │ 432,000         │ 5,004              │
+└──────────────┴─────────────────┴──────────────┴─────────────────┴────────────────────┘
+
+==== 45.8 A table for deciding ====
+
+$ python choose.py
+OUT  the contract. one can end it within a month? no: a year
+
+the grid         36
+the generator    31
+what we have     29
+
+the grid wins. What would have to change?
+  what a bad day costs: with a weight of 6 and not 2, what we have
+  branches can ask by themselves: with a weight of 0 and not 3, what we have
+  our people know it: with a weight of 9 and not 2, the grid and what we have
+
+==== 45.9 What is rented stands in a file ====
+
+$ python rent.py plan
+  + depot.branches      0.50 dollars a month
+  + warehouse.branches  without a limit
+  ~ computer.evening    off_after_minutes: 600 -> 10
+  - depot.old-copy      1.50 dollars a month
+  ? computer.trial-2    rented, and in no file of ours, 151.20 dollars a month
+
+  All that is in the file, at most: without a limit. The budget is 150
+  NO  depot.branches: nobody has written down what it is for, and who answers for it
+  NO  depot.branches: it would lie in eu-west-1, and nobody has said yes to that
+  NO  depot.branches: anybody in the world could read it
+  NO  warehouse.branches: it has no limit for a day
+  NO  all together: more than the budget of 150 dollars
+Nothing has been rented, and nothing given back.
+
+$ diff wanted.toml better/wanted.toml
+2c2
+< # Bola has added two things for the branches, on Tuesday evening.
+---
+> # Bola has added two things for the branches. Ada has read it, and four lines are different now.
+28c28
+< region = "eu-west-1"
+---
+> region = "af-south-1"
+30,31c30,31
+< public = true
+< tags = { bought_for = "branches" }
+---
+> public = false
+> tags = { bought_for = "branches", owner = "bola" }
+34a35
+> most_gigabytes_a_day = 300
+
+$ cp better/wanted.toml wanted.toml
+
+$ python rent.py plan
+  + depot.branches      0.50 dollars a month
+  + warehouse.branches  48.68 dollars a month
+  ~ computer.evening    off_after_minutes: 600 -> 10
+  - depot.old-copy      1.50 dollars a month
+  ? computer.trial-2    rented, and in no file of ours, 151.20 dollars a month
+
+  All that is in the file, at most: 95.22 dollars a month. The budget is 150
+
+$ python rent.py apply
+  + depot.branches      0.50 dollars a month
+  + warehouse.branches  48.68 dollars a month
+  ~ computer.evening    off_after_minutes: 600 -> 10
+  - depot.old-copy      1.50 dollars a month
+  ? computer.trial-2    rented, and in no file of ours, 151.20 dollars a month
+
+  All that is in the file, at most: 95.22 dollars a month. The budget is 150
+  Done.
+
+$ python rent.py give-back computer.trial-2
+  computer.trial-2 is given back.
+
+$ python rent.py plan
+  Nothing to do. What is rented is what stands in the file.
+  All that is in the file, at most: 95.22 dollars a month. The budget is 150
+
+==== 45.10 Proving it ====
+
+$ python prove.py
+The invoice has 30 days, and 30 agree with our list to two cents.
+  the invoice 522.08 dollars, our list 522.12
+
+How often does the alarm ring, if an hour must cost so many times the dearest of the week?
+  times   March   April   the strangers   the wall
+    1.5       1       2       after 1 h  after 1 h
+      3       1       2       after 1 h  after 1 h
+      5       1       2       after 1 h  after 1 h
+     10       1       2       after 1 h  after 1 h
+     15       1       1       after 1 h  after 1 h
+     20       1       0       after 1 h      never
+    120       0       0           never      never
+
+$ python -m pytest -q
+..............                                                           [100%]
+14 passed
+
+==== Three questions of your own ====
+
+$ duckdb < answers/more_branches.sql
+┌──────────┬─────────────┬─────────────────┐
+│ branches │ one_evening │ for_each_branch │
+│  int32   │   varchar   │     varchar     │
+├──────────┼─────────────┼─────────────────┤
+│        4 │ 5,166       │ 1,292           │
+│        6 │ 5,527       │ 921             │
+└──────────┴─────────────┴─────────────────┘
+
+$ python three_ways.py --sleep 5
+                                          April, as it was  without the first wall
+questions                                            9,340                   2,380
+gigabytes read                                      86,567                   3,047
+hours awake                                            141                      27
+the grid: by what is read                   522.12 dollars           12.35 dollars
+the generator: by the hours awake           282.36 dollars           54.73 dollars
+the contract: by the month                2,880.00 dollars        2,880.00 dollars
+
+==== Your own piece ====
+
+$ python yours.py sample/first_try
+good  2 ways to pay
+good  6 months counted
+look  where does this price come from? our own tank
+good  with 121 a month, the cheapest is: our own tank, 4,853
+look  one of the two is cheaper for every amount. Has a cost been left out?
+Something is still missing.
+
+$ python yours.py sample/water
+good  2 ways to pay
+good  6 months counted
+good  each price says where it comes from
+good  with 121 a month, the cheapest is: by the jerrycan, 12,133
+good  the two cost the same at 158 a month
+good  look again: When we use 150 in two months in a row, or when the lorry gets dearer
+Now ask somebody who pays for it whether a cost is missing.
+
+==== Break it on purpose ====
+
+$ python answers/without_a_block.py
+wanted.toml is 6 lines shorter, and it looks tidier.
+
+$ python rent.py plan
+  - depot.curated       3.50 dollars a month
+
+  All that is in the file, at most: 91.72 dollars a month. The budget is 150
+
+$ python answers/keep.py
+  NO  depot.curated: 140 gigabytes lie in it. Empty it by hand first, or put it back into the file
+
+$ cp better/wanted.toml wanted.toml
+
+$ python answers/creeping.py
+The first day costs 2.00 dollars, and the last one 21.04. Together 497
+The alarm for jumps: 0 calls
+The forecast, with a budget of 150 dollars for 30 days: 28 May
+
+==== Second reading B: the file and the world ====
+
+$ python answers/by_hand.py
+Two clicks, and the evening went through.
+
+$ python rent.py plan
+  ~ computer.evening    off_after_minutes: 240 -> 10
+  ? depot.for-tunde     rented, and in no file of ours, 0.08 dollars a month
+
+  All that is in the file, at most: 95.22 dollars a month. The budget is 150
+

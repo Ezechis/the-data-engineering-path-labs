@@ -1,0 +1,97 @@
+==== Lab 45, Part C. What does a month cost? ====
+
+$ LAB=~/the-data-engineering-path-labs/labs/ch45
+
+$ cd ~/naija-markets
+
+$ source .venv/bin/activate
+
+(.venv) $ git switch -c costs
+Switched to a new branch 'costs'
+
+(.venv) $ cp $LAB/project/{cost,wish}.py src/
+
+(.venv) $ cp $LAB/project/test_cost.py tests/
+
+(.venv) $ cp -r $LAB/project/rent .
+
+(.venv) $ cp $LAB/project/{if-we-rent,where-it-lives}.md docs/
+
+(.venv) $ cp $LAB/project/README.md .
+
+(.venv) $ python src/cost.py
+| In a month | How much | If we rented it |
+| --- | --- | --- |
+| Room for the second copy | 0.014 GB | 0.00 dollars |
+| A computer for the evening | 1.8 hours | 1.14 dollars |
+| A warehouse for the questions | 242 questions, 18.5 GB read | 0.00 dollars |
+| Our own hours | 6 hours | 25.90 dollars |
+| **Together** | | **27.04 dollars** |
+
+What can be rented is 1.14 dollars of it. That is 4 in a hundred. The rest is people.
+
+**Look again** when the second copy reaches 173 gigabytes, or when an evening takes 19 minutes. From there on, one rented thing costs as much as an hour of ours.
+
+(.venv) $ python src/wish.py
+  depot.share              0.03 dollars a month
+  depot.second-copy        0.03 dollars a month
+  Together 0.05 dollars a month, and the budget is 5
+  NO  depot.second-copy: there are people in it, and nobody has said yes to af-south-1. rent/yes.csv
+
+(.venv) $ python -m pytest -q tests/test_cost.py | tail -n 2
+FAILED tests/test_cost.py::test_nothing_is_wrong_with_what_we_want_today - As...
+1 failed, 8 passed in 5.03s
+
+(.venv) $ cp $LAB/project/better/wanted.toml rent/
+
+(.venv) $ python src/wish.py
+  depot.share              0.03 dollars a month
+  Together 0.03 dollars a month, and the budget is 5
+
+(.venv) $ python -m pytest -q tests/test_cost.py
+.........                                                                [100%]
+9 passed in 0.98s
+
+(.venv) $ python src/cost.py page
+docs/what-it-costs.md is written
+
+(.venv) $ git status --short
+ M README.md
+ M docs/if-we-rent.md
+ M docs/where-it-lives.md
+?? docs/what-it-costs.md
+?? rent/
+?? src/cost.py
+?? src/wish.py
+?? tests/test_cost.py
+
+(.venv) $ git add README.md docs rent src tests
+
+(.venv) $ git commit -q -m "Say what a month costs, and what we may rent"
+
+(.venv) $ git push shared costs:main
+Enumerating objects: 23, done.
+Counting objects: 100% (23/23), done.
+Delta compression using up to 4 threads
+Compressing objects: 100% (15/15), done.
+Writing objects: 100% (16/16), 6.85 KiB | 175.00 KiB/s, done.
+Total 16 (delta 7), reused 0 (delta 0), pack-reused 0
+remote: yes   Is it free of known traps?             (Ruff)
+remote: yes   Do the pieces fit together?            (mypy)
+remote: yes   Would the evening begin as planned?    (the tests in flow/)
+remote: yes   Are the answers right?                 (the tests in tests/)
+To /home/ada/shared/naija-markets.git
+   af6408e..7cc72c5  costs -> main
+
+(.venv) $ git switch main
+Switched to branch 'main'
+
+(.venv) $ git merge -q costs
+
+(.venv) $ git branch -d costs
+Deleted branch costs (was 7cc72c5).
+
+(.venv) $ git --no-pager log --oneline -2 --decorate
+7cc72c5 (HEAD -> main, shared/main) Say what a month costs, and what we may rent
+af6408e Remember what every evening looked like
+

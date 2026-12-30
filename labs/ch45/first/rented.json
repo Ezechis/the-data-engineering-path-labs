@@ -1,0 +1,8 @@
+{
+  "budget.all": {"dollars": 150},
+  "computer.evening": {"region": "af-south-1", "an_hour": 0.62, "hours_a_month": 9, "off_after_minutes": 600, "tags": {"bought_for": "evening", "owner": "ada"}},
+  "computer.reports": {"region": "af-south-1", "an_hour": 0.21, "hours_a_month": 176, "off_after_minutes": 10, "tags": {"bought_for": "reports", "owner": "emeka"}},
+  "computer.trial-2": {"region": "af-south-1", "an_hour": 0.21, "hours_a_month": 720, "tags": {}},
+  "depot.curated": {"region": "af-south-1", "gigabytes": 140, "public": false, "tags": {"bought_for": "evening", "owner": "ada"}},
+  "depot.old-copy": {"region": "af-south-1", "gigabytes": 60, "public": false, "tags": {"bought_for": "evening", "owner": "ada"}}
+}

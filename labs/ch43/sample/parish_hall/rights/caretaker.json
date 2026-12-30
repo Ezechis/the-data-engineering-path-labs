@@ -1,0 +1,17 @@
+{
+  "Version": "2012-10-17",
+  "Statement": [
+    {
+      "Sid": "OpenEverything",
+      "Effect": "Allow",
+      "Action": "hall:Open",
+      "Resource": ["hall/*", "store/*"]
+    },
+    {
+      "Sid": "LightAndWater",
+      "Effect": "Allow",
+      "Action": "hall:Switch",
+      "Resource": "*"
+    }
+  ]
+}

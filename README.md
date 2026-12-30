@@ -111,13 +111,21 @@ Each folder has a `README.md`. Begin with that one. From Lab 6 on, it says what 
 | 41. Seeing the Pipeline | [`labs/ch41`](labs/ch41) | Ring when it matters, and only then | As Lab 12 |
 | 42. Metadata, Lineage and Contracts | [`labs/ch42`](labs/ch42) | Find everybody who hangs on a column before you change it | As Lab 12, and two small libraries |
 
+### Part 10. The Cloud
+
+| Chapter | Folder | What you will do | What you need |
+| --- | --- | --- | --- |
+| 43. Cloud Foundations | [`labs/ch43`](labs/ch43) | Give each program a card of its own, and find out what a month costs | As Lab 12. No account anywhere |
+| 44. Lakehouse Tables | [`labs/ch44`](labs/ch44) | Print a month as it was, take a mistake back, and decide what may be thrown away | As Lab 12, and the internet once, for a part of DuckDB |
+| 45. Choosing and Costing Technology | [`labs/ch45`](labs/ch45) | Price a month in three ways, find out what one evening costs, and see a price before you rent | As Lab 12 |
+
 The labs for later chapters are added as those chapters are finished.
 
 ### The project
 
 | For | Folder | What it does |
 | --- | --- | --- |
-| Everybody who has skipped a lab, or wants to begin a step again | [`labs/project`](labs/project) | Gives you the project as it stood at the end of any lab from 7 to 42 |
+| Everybody who has skipped a lab, or wants to begin a step again | [`labs/project`](labs/project) | Gives you the project as it stood at the end of any lab from 7 to 45 |
 
 You can do every lab without the one before it. If you want to go on with the project after a gap, the folder `labs/project` closes the gap for you.
 

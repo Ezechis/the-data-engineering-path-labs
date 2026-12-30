@@ -1,0 +1,9 @@
+door,action,thing,sender,evening,branch
+add to the second copy,s3:PutObject,naija-second-copy/raw/clients/2027-04-01/1/clients.csv,yes,no,no
+fetch the second copy,s3:GetObject,naija-second-copy/raw/clients/2027-04-01/1/clients.csv,yes,no,no
+see what is in the second copy,s3:ListBucket,naija-second-copy,yes,no,no
+delete from the second copy,s3:DeleteObject,naija-second-copy/raw/clients/2027-04-01/1/clients.csv,no,no,no
+publish a table,s3:PutObject,naija-share/rates/data/0f3a.parquet,no,yes,no
+read a published table,s3:GetObject,naija-share/rates/data/0f3a.parquet,no,yes,yes
+see what is published,s3:ListBucket,naija-share,no,yes,yes
+delete a published table,s3:DeleteObject,naija-share/rates/data/0f3a.parquet,no,no,no

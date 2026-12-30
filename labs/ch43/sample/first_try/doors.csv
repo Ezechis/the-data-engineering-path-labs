@@ -1,0 +1,4 @@
+door,action,thing
+open the hall,hall:Open,hall/main
+switch the light on,hall:Switch,hall/light
+open the cash box,hall:Open,office/cash box
